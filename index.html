@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Abou Isaac Store - شحن جواهر فري فاير وكوينز eFootball وبطاقات رقمية">
-<style>[hidden]{display:none!important}img{max-width:100%}body{margin:0}</style>
 <title>Abou Isaac Store</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@600;700&display=swap">
 <style>
-/* Layout: liquid-glass floating dock (bottom), aurora backdrop, glass package tiles, order panel beside catalog on desktop and below it on phones with a floating summary pill */
+[hidden]{display:none!important}
+/* Layout: glass top bar, one view at a time (shop / orders / wallet / account / admin), liquid-glass dock with 4 tabs + WhatsApp button */
 :root{
   --bg:#e9e7f7; --fg:#171436; --muted:#5d5a82; --accent:#f59e0b; --accent-ink:#2a1a00; --violet:#5b3fd6; --ok:#12915a; --warn:#c2410c;
   --glass:rgba(255,255,255,.55); --glass2:rgba(255,255,255,.35); --glass-b:rgba(255,255,255,.75); --glass-hi:rgba(255,255,255,.95); --shadow:rgba(60,40,140,.16);
@@ -28,126 +28,129 @@
   --o1:rgba(110,80,255,.42); --o2:rgba(255,150,30,.22); --o3:rgba(30,170,255,.26); color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.6;direction:rtl;padding-bottom:150px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.6;direction:rtl;padding-bottom:150px}
 .aurora{position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(48% 40% at 85% 8%,var(--o1),transparent 70%),radial-gradient(40% 36% at 8% 38%,var(--o2),transparent 70%),radial-gradient(50% 40% at 70% 95%,var(--o3),transparent 70%)}
 .wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
-button,input{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--violet);outline-offset:2px}
-section{scroll-margin-top:84px}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
   border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 rgba(0,0,0,.06),0 12px 32px var(--shadow)}
 svg.i{width:1.4em;height:1.4em;flex:none;display:block}
+.muted{color:var(--muted)}
+.view{padding-block:18px 24px;display:grid;gap:16px}
+.vh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.vh h2{font-size:1.5rem}
 
 /* top bar */
 .top{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5;margin-top:8px}
 .top .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-radius:999px}
-.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:1.2rem;font-weight:700}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:1.2rem;font-weight:700;white-space:nowrap}
 .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#ff6b3d);color:#fff;font-size:1.05rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
-.status{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.bal{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:600;border:0;background:none;cursor:pointer}
+.bal b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:420px){.bal span{display:none}.brand{font-size:1.05rem}}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
 
-/* hero */
-.hero{padding-block:34px 14px;display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center}
-.hero h1{font-size:clamp(1.9rem,5vw,3.2rem)}
+/* shop */
+.hero h1{font-size:clamp(1.8rem,5vw,3rem)}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),#ff6b3d);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:var(--muted);max-width:50ch;margin:12px 0 0}
-.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
-.steps li{display:flex;gap:12px;align-items:center;border-radius:18px;padding:11px 14px}
-.steps li::before{counter-increment:s;content:counter(s);font-family:var(--display);width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--glass-b);color:var(--violet)}
-.steps b{display:block;font-size:.95rem}
-.steps span{font-size:.8rem;color:var(--muted)}
-
-/* categories */
-.cats{display:flex;gap:8px;overflow-x:auto;padding-block:10px 18px;scrollbar-width:none}
+.hero p{color:var(--muted);max-width:52ch;margin:10px 0 0}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-block:4px 6px;scrollbar-width:none}
 .cat{flex:none;border-radius:999px;padding:8px 18px;cursor:pointer;font-weight:600;transition:background .2s,color .2s,transform .2s}
 .cat:active{transform:scale(.96)}
 .cat[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-
-/* layout */
 .main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
-.game{margin-bottom:26px}
-.game-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.badge{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-family:var(--display);font-size:1.1rem;color:#fff;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px var(--shadow)}
-.game-head h2{font-size:1.3rem}
-.game-head p{margin:0;color:var(--muted);font-size:.84rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .pkg{position:relative;text-align:right;border-radius:var(--r);padding:14px;cursor:pointer;display:grid;gap:3px;transition:transform .2s cubic-bezier(.3,.9,.4,1.2),border-color .2s,background .2s}
 .pkg:hover{transform:translateY(-3px)}
 .pkg:active{transform:scale(.97)}
 .pkg[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--glass))}
-.pkg .amt{font-family:var(--display);font-size:1.4rem;display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+.pkg .amt{font-family:var(--display);font-size:1.3rem;display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
 .pkg .unit{font-size:.8rem;color:var(--muted)}
-.pkg .price{font-weight:700;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:6px}
-.pkg .usd{font-size:.76rem;color:var(--muted);font-weight:500}
-.pkg .tag{position:absolute;top:-9px;left:12px;font-size:.7rem;font-weight:700;background:var(--accent);color:var(--accent-ink);padding:1px 10px;border-radius:999px;box-shadow:0 4px 10px var(--shadow)}
-.pkg .chk{position:absolute;top:12px;left:12px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--glass-b);display:grid;place-items:center;transition:background .2s}
-.pkg[aria-pressed="true"] .chk{background:var(--accent);border-color:var(--accent)}
-.pkg[aria-pressed="true"] .chk::after{content:"";width:6px;height:10px;border:solid var(--accent-ink);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
-
-/* order panel */
+.pkg .price{font-weight:700;font-variant-numeric:tabular-nums}
+.pkg .tag{position:absolute;top:-9px;left:12px;font-size:.7rem;font-weight:700;background:var(--accent);color:var(--accent-ink);padding:1px 10px;border-radius:999px}
 .panel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 80px);border-radius:26px;padding:18px;display:grid;gap:14px}
 .panel h3{font-size:1.15rem}
 .sel{background:var(--glass2);border:1px solid var(--glass-b);border-radius:16px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.sel .empty{color:var(--muted);font-size:.9rem}
 .sel small{display:block;color:var(--muted);font-size:.8rem}
 .field{display:grid;gap:6px}
 .field label{font-weight:600;font-size:.9rem}
 .field small{color:var(--muted);font-size:.78rem}
-.field input{width:100%;background:var(--glass2);border:1px solid var(--glass-b);border-radius:14px;padding:11px 14px;transition:border-color .2s}
-.field input:focus{border-color:var(--violet);outline:none}
+.field input,.field select,.field textarea{width:100%;background:var(--glass2);border:1px solid var(--glass-b);border-radius:14px;padding:11px 14px}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--violet);outline:none}
+.field select{appearance:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--glass-b);background:var(--glass2);border-radius:999px;padding:3px 12px;font-size:.8rem;cursor:pointer}
 .pays{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .pay{border:1.5px solid var(--glass-b);background:var(--glass2);border-radius:14px;padding:9px 4px;cursor:pointer;font-size:.84rem;font-weight:600;transition:all .2s}
 .pay[aria-pressed="true"]{border-color:var(--violet);color:var(--violet);background:color-mix(in srgb,var(--violet) 14%,var(--glass2))}
+.pay[disabled]{opacity:.45;cursor:not-allowed}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--glass-b);padding-top:12px}
+.total b{font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.fee{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:16px;padding:13px;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#ff8a3d);color:var(--accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
+.btn.ghost{background:var(--glass2);border:1px solid var(--glass-b);color:var(--fg)}
+.btn.sm{padding:7px 14px;border-radius:12px;font-size:.85rem}
+.btn.bad{background:color-mix(in srgb,var(--warn) 18%,var(--glass2));border:1px solid var(--warn);color:var(--warn)}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.err{color:var(--warn);font-size:.85rem;margin:0}
+.note{font-size:.78rem;color:var(--muted);margin:0}
+
+/* lists */
+.list{display:grid;gap:10px}
+.item{border-radius:18px;padding:14px;display:grid;gap:8px}
+.item .r{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.item b{font-variant-numeric:tabular-nums}
+.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:700;background:var(--glass-b)}
+.badge.ok{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
+.badge.wait{background:color-mix(in srgb,var(--accent) 25%,transparent);color:var(--accent)}
+.badge.no{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.code{font-family:ui-monospace,Menlo,monospace;direction:ltr;font-weight:700;user-select:all;word-break:break-all}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.big{font-family:var(--display);font-size:2.2rem;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:none;border:1px solid var(--glass-b);background:var(--glass2);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600;font-size:.88rem}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.authbox{max-width:420px;border-radius:26px;padding:20px;display:grid;gap:14px;margin-inline:auto;width:100%}
+.link{background:none;border:0;color:var(--violet);cursor:pointer;font-weight:600;padding:0}
 .payinfo{background:var(--glass2);border:1px solid var(--glass-b);border-radius:16px;padding:12px;display:grid;gap:8px;font-size:.85rem}
 .payinfo .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .payinfo .row span{color:var(--muted)}
 .payinfo code{font-family:ui-monospace,Menlo,monospace;font-size:.88rem;font-weight:700;direction:ltr;user-select:all;word-break:break-all}
 .mini{border:1px solid var(--glass-b);background:var(--glass);border-radius:10px;padding:2px 12px;font-size:.75rem;cursor:pointer}
-.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--glass-b);padding-top:12px}
-.total b{font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums}
-.btn{display:flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:16px;padding:13px;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;transition:transform .15s,opacity .2s}
-.btn:active{transform:scale(.97)}
-.btn.primary{background:linear-gradient(135deg,var(--accent),#ff8a3d);color:var(--accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
-.btn.ghost{background:var(--glass2);border:1px solid var(--glass-b);color:var(--fg)}
-.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
-.err{color:var(--warn);font-size:.85rem;margin:0}
-.note{font-size:.78rem;color:var(--muted);margin:0}
-.toast{font-size:.85rem;color:var(--ok);margin:0;min-height:1.2em}
+.setup{max-width:560px;margin:40px auto;border-radius:24px;padding:22px;display:grid;gap:10px}
 
-/* support */
-.support{padding-block:36px 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.support .head{grid-column:1/-1}
-.support .head h2{font-size:1.4rem}
-.support .head p{margin:4px 0 0;color:var(--muted)}
-.card{border-radius:20px;padding:16px}
-.card b{display:block;font-family:var(--display);font-size:1.05rem;margin-bottom:2px}
-.card span{color:var(--muted);font-size:.86rem}
-.support .cta{grid-column:1/-1}
-footer{padding-block:26px;color:var(--muted);font-size:.82rem}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+/* modal sheet */
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(10,8,30,.5);display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.sheet{width:min(520px,100%);max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;background:var(--bg);border:1px solid var(--glass-b)}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:28px}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:30;padding:10px 18px;border-radius:999px;font-weight:600;max-width:90vw;text-align:center}
 
-/* floating summary pill */
+/* summary pill */
 .pill{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none;transform:translateY(20px);opacity:0;transition:transform .35s cubic-bezier(.3,.9,.4,1.2),opacity .25s}
 .pill.on{transform:none;opacity:1}
-.pill a{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(440px,100%);border-radius:999px;padding:8px 8px 8px 18px;text-decoration:none;color:var(--fg)}
+.pill a{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(440px,100%);border-radius:999px;padding:8px 8px 8px 18px;text-decoration:none;color:var(--fg);cursor:pointer}
 .pill .go{background:linear-gradient(135deg,var(--accent),#ff8a3d);color:var(--accent-ink);border-radius:999px;padding:8px 16px;font-weight:700;white-space:nowrap}
 .pill .t{min-width:0;line-height:1.3}
 .pill .t b{display:block;font-variant-numeric:tabular-nums}
 .pill .t small{color:var(--muted)}
 
-/* liquid glass dock: tab pill with a lens that stretches while it moves, plus a round chat button */
+/* liquid glass dock */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:center;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
-.dockrow{display:flex;align-items:center;gap:10px;width:min(440px,100%)}
-.tabs{pointer-events:auto;flex:1;min-width:0;position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:6px;border-radius:999px;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+.dockrow{display:flex;align-items:center;gap:10px;width:min(480px,100%)}
+.tabs{pointer-events:auto;flex:1;min-width:0;position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:6px;border-radius:999px;touch-action:pan-y;user-select:none;-webkit-user-select:none;
   -webkit-backdrop-filter:blur(26px) saturate(200%) brightness(1.05);backdrop-filter:blur(26px) saturate(200%) brightness(1.05)}
 .tabs::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 45%)}
 .round{pointer-events:auto;flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:var(--fg);text-decoration:none;transition:transform .2s cubic-bezier(.3,1.4,.4,1);
   -webkit-backdrop-filter:blur(26px) saturate(200%);backdrop-filter:blur(26px) saturate(200%)}
 .round:active{transform:scale(.9)}
 .round svg.i{width:26px;height:26px}
-.lens{position:absolute;top:6px;bottom:6px;right:6px;width:calc((100% - 12px)/3);border-radius:999px;z-index:0;translate:var(--x,0%) 0;
+.lens{position:absolute;top:6px;bottom:6px;right:6px;width:calc((100% - 12px)/4);border-radius:999px;z-index:0;translate:var(--x,0%) 0;
   background:color-mix(in srgb,var(--fg) 12%,transparent);
   box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),0 4px 14px var(--shadow);
   -webkit-backdrop-filter:blur(3px) saturate(2) brightness(1.15);backdrop-filter:blur(3px) saturate(2) brightness(1.15);
@@ -158,39 +161,31 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
   0%{scale:1}
   35%{scale:1.3 1.2;box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),-3px 0 0 rgba(255,70,130,.35),3px 0 0 rgba(60,190,255,.4),0 6px 20px var(--shadow)}
   100%{scale:1}}
-.tabs a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;color:var(--muted);text-decoration:none;font-size:.7rem;font-weight:600;border-radius:999px;transition:color .25s}
-.tabs a svg.i{width:26px;height:26px;transition:transform .35s cubic-bezier(.3,1.4,.4,1),color .25s}
+.tabs a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;color:var(--muted);text-decoration:none;font-size:.68rem;font-weight:600;border-radius:999px;transition:color .25s;cursor:pointer}
+.tabs a svg.i{width:25px;height:25px;transition:transform .35s cubic-bezier(.3,1.4,.4,1),color .25s}
 .tabs a.on{color:var(--fg)}
 .tabs a.on svg.i{transform:translateY(-1px) scale(1.1);color:var(--violet)}
-.tabs .cnt{position:absolute;top:2px;right:50%;margin-right:-24px;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:.62rem;display:grid;place-items:center;font-weight:700}
-.fee{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
-.fee b{font-variant-numeric:tabular-nums}
+.tabs .cnt{position:absolute;top:2px;right:50%;margin-right:-22px;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:.62rem;display:grid;place-items:center;font-weight:700;padding:0 4px}
 
-@media (max-width:900px){
-  .hero{grid-template-columns:1fr}
-  .main{grid-template-columns:1fr}
-  .panel{position:static}
-  .support{grid-template-columns:1fr}
-}
+@media (max-width:900px){.main{grid-template-columns:1fr}.panel{position:static}}
 @media (min-width:901px){.pill{display:none}}
-@media (max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.status span{display:none}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+@media (max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
-
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
 
-<!-- Glass icon sprite: translucent body, crisp outline, specular highlight -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="gGem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8f1ff"/><stop offset=".55" stop-color="#4cc3ff"/><stop offset="1" stop-color="#2a6df4"/></linearGradient>
     <linearGradient id="gCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".6" stop-color="#ffb627"/><stop offset="1" stop-color="#e07a0a"/></linearGradient>
     <linearGradient id="gCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2d9ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient>
   </defs>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.2H9.2v5.2H5A1.5 1.5 0 0 1 3.5 19z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 11.6 12 6.6" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.2H9.2v5.2H5A1.5 1.5 0 0 1 3.5 19z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 11.6 12 6.6" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round" fill="none"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.2 8.2h13.6l-1 11.2a1.5 1.5 0 0 1-1.5 1.4H7.7a1.5 1.5 0 0 1-1.5-1.4z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8.2V7a3 3 0 0 1 6 0v1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 11.5v4" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13.5" rx="3.2" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6"/><path d="M3.4 10h17.2" stroke="currentColor" stroke-width="1.6"/><circle cx="16.8" cy="14.6" r="1.3" fill="currentColor"/><path d="M6 8.3h5" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 20c.6-3.6 3.7-5.6 7.5-5.6s6.9 2 7.5 5.6" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 7.4a2 2 0 0 1 1.6-.8" stroke="#fff" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round" fill="none"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.8h14a1.8 1.8 0 0 1 1.8 1.8v8.6a1.8 1.8 0 0 1-1.8 1.8H11l-4.6 3.5v-3.5H5a1.8 1.8 0 0 1-1.8-1.8V6.6A1.8 1.8 0 0 1 5 4.8z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.4 8.2h6" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-gem" viewBox="0 0 24 24"><path d="M12 2.8 21 9.4 12 21.4 3 9.4z" fill="url(#gGem)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1" stroke-linejoin="round"/><path d="M3 9.4h18M12 2.8 8.4 9.4 12 21.4l3.6-12L12 2.8" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".9" stroke-linejoin="round"/><path d="M6.6 8.6 9.6 5" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".9"/></symbol>
   <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="url(#gCoin)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/><path d="M7 7.6A7 7 0 0 1 11 5.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/></symbol>
@@ -200,227 +195,492 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 <header class="wrap top">
   <div class="bar glass">
     <div class="brand"><span class="logo"><svg class="i"><use href="#i-gem"/></svg></span><span dir="ltr">Abou Isaac Store</span></div>
-    <div class="status"><i class="dot"></i><span>الشحن متاح الآن · 24/7</span></div>
+    <button type="button" class="bal" id="balBtn" hidden><i class="dot"></i><span>رصيدي</span><b id="balTop">0 دج</b></button>
   </div>
 </header>
 
-<section id="home" class="wrap hero">
-  <div>
-    <h1>اشحن جواهرك وكوينزاتك <em>في دقائق</em></h1>
-    <p>جواهر فري فاير، كوينز بيس موبايل eFootball، وبطاقات رقمية. اختر الباقة، أدخل الـ ID، وأرسل طلبك مباشرة عبر واتساب.</p>
+<div id="setup" class="wrap" hidden>
+  <div class="setup glass">
+    <h2>اربط قاعدة البيانات</h2>
+    <p class="muted">افتح ملف index.html، وفي أعلى السكربت ضع رابط مشروع Supabase والمفتاح العلني (anon public) مكان القيمتين المكتوبتين، ثم أعد رفعه.</p>
+    <code dir="ltr">SUPABASE_URL = "https://xxxx.supabase.co"</code>
   </div>
-  <ol class="steps">
-    <li class="glass"><div><b>اختر الباقة</b><span>من فري فاير أو eFootball أو البطاقات</span></div></li>
-    <li class="glass"><div><b>أدخل ID اللاعب</b><span>تجده في ملفك الشخصي داخل اللعبة</span></div></li>
-    <li class="glass"><div><b>ادفع وأرسل الطلب</b><span>بريدي موب، CCP، فليكسي أو فيزا</span></div></li>
-  </ol>
-</section>
+</div>
 
-<div class="wrap"><nav class="cats" id="cats" aria-label="الأقسام"></nav></div>
-
-<main class="wrap main">
-  <section id="shop" aria-label="الباقات"><div id="catalog"></div></section>
-
-  <aside class="panel glass" id="order" aria-label="الطلب">
-    <h3>طلبك</h3>
-    <div class="sel" id="sel"><span class="empty">لم تختر باقة بعد</span></div>
-    <div class="field">
-      <label for="pid" id="pidLabel">ID اللاعب</label>
-      <input id="pid" inputmode="numeric" autocomplete="off" placeholder="مثال: 5123456789">
-      <small id="pidHint">تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small>
+<main id="app" hidden>
+  <!-- المتجر -->
+  <section class="wrap view" id="v-shop">
+    <div class="hero">
+      <h1>اشحن جواهرك وكوينزاتك <em>في دقائق</em></h1>
+      <p>اختر الباقة، أدخل الـ ID، وادفع بالمحفظة أو بريدي موب أو CCP أو الفليكسي.</p>
     </div>
-    <div class="field">
-      <label for="pname">اسمك أو اسم الحساب (اختياري)</label>
-      <input id="pname" autocomplete="off" placeholder="مثال: Yacine_DZ">
+    <nav class="cats" id="cats" aria-label="الألعاب"></nav>
+    <div class="main">
+      <div id="catalog"></div>
+      <aside class="panel glass" id="order" aria-label="الطلب">
+        <h3>طلبك</h3>
+        <div class="sel" id="sel"><span class="muted">لم تختر باقة بعد</span></div>
+        <div class="field" id="pidBox">
+          <label for="pid" id="pidLabel">ID اللاعب</label>
+          <input id="pid" inputmode="numeric" autocomplete="off" placeholder="مثال: 5123456789">
+          <div class="chips" id="savedChips"></div>
+          <small id="pidHint">تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small>
+        </div>
+        <div class="field" id="saveBox"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="saveId" type="checkbox" style="width:auto"> احفظ هذا الـ ID في حساباتي المحفوظة</label></div>
+        <div class="field">
+          <label>طريقة الدفع</label>
+          <div class="pays" id="pays"></div>
+        </div>
+        <div class="fee" id="fee" hidden><span>رسوم تحويل الفليكسي</span><b id="feeV"></b></div>
+        <div class="total"><span>المجموع</span><b id="total">0 دج</b></div>
+        <p class="err" id="err" hidden></p>
+        <button type="button" class="btn primary" id="placeBtn">تأكيد الطلب</button>
+        <p class="note">السعر النهائي يُحسب في الخادم عند تأكيد الطلب.</p>
+      </aside>
     </div>
-    <div class="field">
-      <label>طريقة الدفع</label>
-      <div class="pays" id="pays">
-        <button type="button" class="pay" aria-pressed="true" data-p="بريدي موب">بريدي موب</button>
-        <button type="button" class="pay" aria-pressed="false" data-p="CCP">CCP</button>
-        <button type="button" class="pay" aria-pressed="false" data-p="فليكسي">فليكسي</button>
-        <button type="button" class="pay" aria-pressed="false" data-p="بطاقة فيزا">بطاقة فيزا</button>
+  </section>
+
+  <!-- طلباتي -->
+  <section class="wrap view" id="v-orders" hidden>
+    <div class="vh"><h2>طلباتي</h2><button class="btn ghost sm" type="button" id="refOrders">تحديث</button></div>
+    <div class="list" id="ordersList"></div>
+  </section>
+
+  <!-- محفظتي -->
+  <section class="wrap view" id="v-wallet" hidden>
+    <div class="vh"><h2>محفظتي</h2></div>
+    <div class="item glass">
+      <span class="muted">الرصيد الحالي</span>
+      <div class="big" id="walBig">0 دج</div>
+      <div class="r"><span class="badge" id="vipBadge">برونزي</span><span class="muted" id="ptsTxt">0 نقطة</span></div>
+    </div>
+    <div class="item glass">
+      <b>شحن المحفظة</b>
+      <span class="muted">حوّل المبلغ إلى حساب المتجر (بريدي موب أو CCP)، ثم أرسل الوصل على واتساب وسنضيف الرصيد.</span>
+      <a class="btn primary sm" id="topupWa" href="#" target="_blank" rel="noopener">طلب شحن الرصيد عبر واتساب</a>
+    </div>
+    <h3>الحركات</h3>
+    <div class="list" id="walList"></div>
+  </section>
+
+  <!-- حسابي -->
+  <section class="wrap view" id="v-account" hidden>
+    <div id="authBox" class="authbox glass" hidden>
+      <h2 id="authTitle">تسجيل الدخول</h2>
+      <div class="field" id="nameF" hidden><label for="aName">الاسم</label><input id="aName" autocomplete="name"></div>
+      <div class="field" id="phoneF" hidden><label for="aPhone">رقم الهاتف</label><input id="aPhone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX"></div>
+      <div class="field"><label for="aMail">البريد الإلكتروني</label><input id="aMail" type="email" autocomplete="email" dir="ltr"></div>
+      <div class="field"><label for="aPass">كلمة السر</label><input id="aPass" type="password" autocomplete="current-password" dir="ltr"></div>
+      <div class="field" id="refF" hidden><label for="aRef">كود الإحالة (اختياري)</label><input id="aRef" dir="ltr"></div>
+      <p class="err" id="authErr" hidden></p>
+      <button type="button" class="btn primary" id="authGo">دخول</button>
+      <p class="note" style="text-align:center"><span id="authAsk">ليس عندك حساب؟</span> <button type="button" class="link" id="authSwap">أنشئ حساباً</button></p>
+    </div>
+    <div id="profBox" hidden>
+      <div class="vh"><h2>حسابي</h2><button class="btn ghost sm" type="button" id="logoutBtn">خروج</button></div>
+      <div class="item glass" style="margin-top:12px">
+        <b id="pName">—</b><span class="muted" id="pMail" dir="ltr"></span><span class="muted" id="pPhone" dir="ltr"></span>
+        <div class="r"><span class="muted">كود الإحالة:</span><code class="code" id="pRef"></code><button class="mini" type="button" id="copyRef">نسخ</button></div>
       </div>
+      <h3 style="margin-top:16px">حساباتي المحفوظة</h3>
+      <div class="list" id="savedList"></div>
+      <div id="adminLink" hidden style="margin-top:16px"><button class="btn primary" type="button" id="goAdmin">لوحة الإدارة</button></div>
     </div>
-    <div class="payinfo" id="payinfo"></div>
-    <div class="fee" id="fee" hidden><span>رسوم تحويل الفليكسي (16%)</span><b id="feeV"></b></div>
-    <div class="total"><span>المجموع</span><b id="total">0 دج</b></div>
-    <p class="err" id="err" hidden></p>
-    <a class="btn primary" id="wa" href="#" target="_blank" rel="noopener" aria-disabled="true">إرسال الطلب عبر واتساب</a>
-    <button type="button" class="btn ghost" id="copy">نسخ نص الطلب</button>
-    <p class="toast" id="toast" aria-live="polite"></p>
-  </aside>
+  </section>
+
+  <!-- الإدارة -->
+  <section class="wrap view" id="v-admin" hidden>
+    <div class="vh"><h2>لوحة الإدارة</h2><button class="btn ghost sm" type="button" id="admBack">رجوع</button></div>
+    <div class="seg" id="admSeg"></div>
+    <div id="admBody" class="list"></div>
+  </section>
 </main>
 
-<section id="support" class="wrap support">
-  <div class="head"><h2>الدعم والأسئلة</h2><p>نرد على واتساب طوال اليوم.</p></div>
-  <div class="card glass"><b>أين أجد الـ ID؟</b><span>افتح اللعبة، ثم ملفك الشخصي، وستجد الرقم تحت اسمك.</span></div>
-  <div class="card glass"><b>كم يستغرق الشحن؟</b><span>غالباً من 5 إلى 15 دقيقة بعد تأكيد الدفع.</span></div>
-  <div class="card glass"><b>هل تطلبون كلمة السر؟</b><span>لا. نحتاج الـ ID فقط، ولا تشارك كلمة سر حسابك مع أحد.</span></div>
-  <div class="cta"><a class="btn primary" href="https://wa.me/213558805531" target="_blank" rel="noopener">تواصل معنا على واتساب · <span dir="ltr">0558 80 55 31</span></a></div>
-</section>
-
-<footer><div class="wrap"><span dir="ltr">© 2026 Abou Isaac Store</span><span>واتساب: <span dir="ltr">0558 80 55 31</span></span></div></footer>
-
-<div class="pill" id="pill"><a class="glass" href="#order" data-nav="order"><span class="t"><b id="pillT">—</b><small id="pillS"></small></span><span class="go">أكمل الطلب</span></a></div>
+<div class="pill" id="pill"><a class="glass" id="pillA"><span class="t"><b id="pillT">—</b><small id="pillS"></small></span><span class="go">أكمل الطلب</span></a></div>
 
 <div class="dock"><div class="dockrow">
   <nav class="tabs glass" id="tabs" aria-label="التنقل">
     <span class="lens" id="lens" aria-hidden="true"></span>
-    <a href="#home" data-s="home" class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</a>
-    <a href="#shop" data-s="shop"><svg class="i"><use href="#i-gem"/></svg>الباقات</a>
-    <a href="#order" data-s="order"><svg class="i"><use href="#i-bag"/></svg>طلبي<span class="cnt" id="cnt" hidden>1</span></a>
+    <a data-v="shop" class="on"><svg class="i"><use href="#i-shop"/></svg>المتجر</a>
+    <a data-v="orders"><svg class="i"><use href="#i-bag"/></svg>طلباتي<span class="cnt" id="cnt" hidden>0</span></a>
+    <a data-v="wallet"><svg class="i"><use href="#i-wallet"/></svg>محفظتي</a>
+    <a data-v="account"><svg class="i"><use href="#i-user"/></svg>حسابي</a>
   </nav>
-  <a class="round glass" href="https://wa.me/213558805531" target="_blank" rel="noopener" aria-label="تواصل معنا على واتساب"><svg class="i"><use href="#i-chat"/></svg></a>
+  <a class="round glass" id="chatBtn" href="#" target="_blank" rel="noopener" aria-label="تواصل معنا على واتساب"><svg class="i"><use href="#i-chat"/></svg></a>
 </div></div>
 
+<div id="toast" class="toast glass" hidden role="status"></div>
+<div id="modal" class="scrim" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-/* ===== الإعدادات ===== */
+/* ============ الإعدادات: عدّل هذه القيم فقط ============ */
+const SUPABASE_URL = "https://pscumjkmnsbvdeaftzgc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WzrdFx5gjVMkJpQkecZ0VA_hCbSupXT";
 const STORE_WHATSAPP = "213558805531";
-const CURRENCY = "دج";
 const ACCOUNT = { name:"MEZAG IBRAHIM ELKHALIL", rip:"00799999004550979761", ccp:"45509797", cle:"17", flexy:"0558805531" };
-// أسعار فري فاير كما هي في الجدول، والفليكسي يُضاف إليه 16% رسوم تحويل
-const FLEXY_FEE = 0.16;
-const ffGem = (a,p) => ({ a, p, d: +(a/100).toFixed(1) });
-const CATALOG = [
-  { id:"ff", name:"فري فاير", sub:"جواهر وعضويات · شحن عبر ID", color:"linear-gradient(135deg,#ff7a2f,#e8420c)", short:"FF", icon:"gem", unit:"جوهرة", idLabel:"ID لاعب فري فاير",
-    items:[ ffGem(100,250), ffGem(110,300), ffGem(210,490), ffGem(231,600), ffGem(310,730), {...ffGem(520,1200),t:"الأكثر طلباً"}, ffGem(583,1500), ffGem(1060,2400), ffGem(1188,2990), ffGem(2180,4800), ffGem(2420,5980), ffGem(5600,12000),
-      {a:"العضوية الأسبوعية",p:490,u:"اشتراك"},{a:"العضوية الشهرية",p:2400,u:"اشتراك"},{a:"تصريح بوياه",p:730,u:"Booyah Pass"} ]},
-  { id:"efootball", name:"بيس موبايل eFootball", sub:"كوينز · شحن عبر ID", color:"linear-gradient(135deg,#3b8cff,#1747b8)", short:"eF", icon:"coin", unit:"كوينز", idLabel:"ID لاعب eFootball",
-    items:[ {a:"لويس سواريز (Suárez)",p:230,u:"50 كوينز"},{a:"إيكر كاسياس (Casillas)",p:690,u:"100 كوينز"},{a:100,p:300},{a:300,p:810},{a:500,p:1330},{a:1000,p:2500,t:"الأكثر طلباً"},{a:2000,p:4950},{a:3000,p:7000},{a:5000,p:11150},{a:10000,p:20900},{a:15000,p:30900} ]},
-  { id:"cards", name:"بطاقات رقمية", sub:"أكواد تصلك على واتساب", color:"linear-gradient(135deg,#8b6bff,#4a2fc4)", short:"$", icon:"card", unit:"", idLabel:"بريدك الإلكتروني أو رقمك", noId:true,
-    items:[ {a:"Google Play 10$",p:2300,u:"بطاقة"},{a:"Google Play 25$",p:5600,u:"بطاقة"},{a:"iTunes 10$",p:2400,u:"بطاقة"},{a:"PSN 10$",p:2500,u:"بطاقة"},{a:"Netflix شهر",p:1500,u:"اشتراك"},{a:"Spotify شهر",p:900,u:"اشتراك"} ]}
-];
-/* ===================== */
+/* ======================================================== */
 
 const $ = s => document.querySelector(s);
-const fmt = n => n.toLocaleString("en") + " " + CURRENCY;
-let state = { cat:"all", game:null, item:null, pay:"بريدي موب" };
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n||0).toLocaleString("en") + " دج";
+const dt = s => new Date(s).toLocaleString("fr-DZ",{dateStyle:"short",timeStyle:"short"});
+const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", flexy:"فليكسي"};
+const ERR = {
+  AUTH_REQUIRED:"سجّل الدخول أولاً.", BAD_PLAYER_ID:"الـ ID غير صحيح، يجب أن يكون أرقاماً (6 إلى 15 رقماً).",
+  DUPLICATE_ORDER:"أرسلت هذا الطلب قبل قليل. انتظر دقيقتين ثم أعد المحاولة.", INSUFFICIENT_BALANCE:"رصيد المحفظة لا يكفي.",
+  OUT_OF_STOCK:"نفد المخزون من هذه البطاقة حالياً.", DUPLICATE_TX_REF:"رقم العملية هذا مستعمل من قبل.", PACKAGE_NOT_FOUND:"هذه الباقة غير متوفرة.",
+  GAME_NOT_AVAILABLE:"هذه اللعبة غير متوفرة حالياً.", ALREADY_PAID:"هذا الطلب مدفوع.", ORDER_NOT_FOUND:"الطلب غير موجود.", FORBIDDEN:"ليست لديك صلاحية.",
+  ALREADY_REVIEWED:"تمت مراجعة هذا الوصل من قبل.", ORDER_NOT_PENDING:"هذا الطلب ليس بانتظار الدفع.", ORDER_NOT_PAYABLE:"لا يمكن إتمام هذا الطلب في حالته الحالية.",
+  "Invalid login credentials":"البريد أو كلمة السر غير صحيحة.", "User already registered":"هذا البريد مسجّل من قبل.", "Email not confirmed":"أكّد بريدك الإلكتروني من الرسالة التي وصلتك أولاً."
+};
+const errText = e => { const m = (e && e.message) || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return "حدث خطأ: " + m; };
 
-function renderCats(){
-  const cats = [{id:"all",name:"الكل"}, ...CATALOG];
-  $("#cats").innerHTML = cats.map(c=>`<button type="button" class="cat glass" data-c="${c.id}" aria-pressed="${state.cat===c.id}">${c.name}</button>`).join("");
+let sb = null;
+const S = { user:null, profile:null, games:[], packages:[], flexyFee:.16, game:null, pkg:null, method:"wallet", view:"shop",
+            saved:[], orders:[], authMode:"in", adminTab:"receipts" };
+
+function toast(msg, ok=true){
+  const t=$("#toast"); t.textContent=msg; t.style.color = ok ? "var(--fg)" : "var(--warn)"; t.hidden=false;
+  clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true, 3500);
 }
-function renderCatalog(){
-  const list = state.cat==="all" ? CATALOG : CATALOG.filter(g=>g.id===state.cat);
-  $("#catalog").innerHTML = list.map(g=>`
-    <div class="game">
-      <div class="game-head"><div class="badge" style="background:${g.color}">${g.short}</div>
-        <div><h2>${g.name}</h2><p>${g.sub}</p></div></div>
-      <div class="grid">${g.items.map((it,i)=>{
-        const sel = state.game===g.id && state.item===i;
-        const num = typeof it.a==="number";
-        return `<button type="button" class="pkg glass" data-g="${g.id}" data-i="${i}" aria-pressed="${sel}">
-          ${it.t?`<span class="tag">${it.t}</span>`:""}<span class="chk"></span>
-          <span class="amt" style="${num?"":"font-size:1.02rem;padding-left:26px"}"><svg class="i"><use href="#i-${g.icon}"/></svg>${num?it.a.toLocaleString("en"):it.a}</span>
-          <span class="unit">${it.u||g.unit}</span>
-          <span class="price">${fmt(it.p)}${it.d?`<span class="usd">${it.d}$</span>`:""}</span></button>`}).join("")}
-      </div></div>`).join("");
+async function run(fn, btn){
+  if(btn) btn.disabled = true;
+  try { return await fn(); } catch(e){ toast(errText(e), false); return undefined; } finally { if(btn) btn.disabled = false; }
 }
-function current(){ const g=CATALOG.find(x=>x.id===state.game); return g?{g,it:g.items[state.item]}:null }
-function label(c){ return typeof c.it.a==="number" ? `${c.it.a.toLocaleString("en")} ${c.g.unit}` : c.it.a }
-function total(){ const c=current(); if(!c) return 0; return state.pay==="فليكسي" ? Math.round(c.it.p*(1+FLEXY_FEE)) : c.it.p }
-function message(){
-  const c=current(); if(!c) return "";
-  const fx=state.pay==="فليكسي";
-  return `طلب جديد - Abou Isaac Store\nالقسم: ${c.g.name}\nالباقة: ${label(c)}\nالسعر: ${fmt(c.it.p)}${fx?`\nرسوم تحويل الفليكسي (16%): ${fmt(total()-c.it.p)}\nالمجموع: ${fmt(total())}`:""}\n${c.g.idLabel}: ${$("#pid").value.trim()}\n`+
-    ($("#pname").value.trim()?`الاسم: ${$("#pname").value.trim()}\n`:"")+`طريقة الدفع: ${state.pay}`;
-}
-function row(l,v){ return `<div class="row"><span>${l}</span><code>${v}</code><button type="button" class="mini" data-copy="${v}">نسخ</button></div>` }
-function renderPay(){
-  let h="";
-  if(state.pay==="بريدي موب") h=`<b>حوّل المبلغ عبر بريدي موب إلى RIP:</b>${row("RIP",ACCOUNT.rip)}<div class="row"><span>الاسم</span><code>${ACCOUNT.name}</code></div>`;
-  else if(state.pay==="CCP") h=`<b>ادفع في مكتب البريد إلى الحساب:</b>${row("CCP",ACCOUNT.ccp)}${row("المفتاح Clé",ACCOUNT.cle)}<div class="row"><span>الاسم</span><code>${ACCOUNT.name}</code></div>`;
-  else if(state.pay==="فليكسي") h=`<b>أرسل الفليكسي إلى الرقم:</b>${row("الرقم",ACCOUNT.flexy)}<span>سعر الفليكسي أعلى بنسبة 16% بسبب رسوم التحويل، وهي مضافة في المجموع أدناه.</span>`;
-  else h=`<b>الدفع بالبطاقة (فيزا):</b><span>سنرسل لك رابط الدفع على واتساب بعد استلام طلبك. لا تكتب معلومات بطاقتك في الموقع أو في الرسائل.</span>`;
-  $("#payinfo").innerHTML=h+`<span style="color:var(--muted)">بعد الدفع أرسل صورة الوصل مع الطلب على واتساب.</span>`;
-}
-function update(){
-  const c=current();
-  renderPay();
-  if(c){
-    $("#sel").innerHTML=`<div><b>${label(c)}</b><small>${c.g.name}</small></div><b>${fmt(c.it.p)}</b>`;
-    $("#pidLabel").textContent=c.g.idLabel;
-    $("#pid").inputMode = c.g.noId ? "text" : "numeric";
-    $("#pidHint").textContent = c.g.noId ? "سنرسل لك الكود على واتساب، هذا الحقل للتأكيد فقط." : "تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.";
-    $("#pillT").textContent = label(c); $("#pillS").textContent = fmt(total());
-  }
-  $("#pill").classList.toggle("on", !!c);
-  $("#cnt").hidden = !c;
-  const t=total();
-  $("#total").textContent = fmt(t);
-  $("#fee").hidden = !(c && state.pay==="فليكسي");
-  if(c) $("#feeV").textContent = "+ " + fmt(t - c.it.p);
-  const pid=$("#pid").value.trim();
-  let err="";
-  if(c && pid && !c.g.noId && !/^\d{6,12}$/.test(pid)) err="الـ ID يجب أن يكون أرقاماً فقط (من 6 إلى 12 رقماً).";
-  $("#err").hidden=!err; $("#err").textContent=err;
-  const ok = c && pid && !err;
-  $("#wa").setAttribute("aria-disabled", ok?"false":"true");
-  $("#wa").href = ok ? `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(message())}` : "#";
+async function rpc(name, args){ const {data,error} = await sb.rpc(name, args||{}); if(error) throw error; return data; }
+async function q(builder){ const {data,error} = await builder; if(error) throw error; return data; }
+function copyText(t, btn){
+  navigator.clipboard?.writeText(t).then(()=>{ if(btn){ const o=btn.textContent; btn.textContent="تم"; setTimeout(()=>btn.textContent=o,1200);} else toast("تم النسخ"); })
+    .catch(()=>toast("انسخ يدوياً", false));
 }
 
-/* dock: lens that slides, stretches while moving, and can be dragged */
-const tabs=["home","shop","order"];
-const lens=$("#lens"), tabsEl=$("#tabs");
-let cur=0, lock=0, suppress=0, drag=null;
-function setActive(id){
-  const i=tabs.indexOf(id); if(i<0) return;
-  tabsEl.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.dataset.s===id));
+/* ---------- التنقل ---------- */
+const VIEWS = ["shop","orders","wallet","account"];
+const lens = $("#lens"), tabsEl = $("#tabs");
+let cur = 0, suppress = 0, drag = null;
+function setLens(i){
   if(i!==cur){ lens.classList.remove("pop"); void lens.offsetWidth; lens.classList.add("pop"); }
-  cur=i; lens.style.setProperty("--x",`${-100*i}%`);
+  cur = i; lens.style.setProperty("--x", `${-100*i}%`);
 }
-const io = new IntersectionObserver(es=>{
-  if(Date.now()<lock) return;
-  const v=es.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-  if(v) setActive(v.target.id);
-},{rootMargin:"-30% 0px -50% 0px",threshold:[0,.1,.5,1]});
-["home","shop","order"].forEach(id=>{ const el=document.getElementById(id); if(el) io.observe(el); });
-
-tabsEl.addEventListener("pointerdown",e=>{ drag={x:e.clientX,moved:false,idx:cur}; });
-tabsEl.addEventListener("pointermove",e=>{
+async function go(v){
+  S.view = v;
+  $$("main > section").forEach(s => s.hidden = s.id !== "v-"+v);
+  const tab = v==="admin" ? "account" : v;
+  $$(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.v===tab));
+  setLens(Math.max(0,VIEWS.indexOf(tab)));
+  $("#pill").classList.toggle("on", v==="shop" && !!S.pkg);
+  window.scrollTo({top:0});
+  if(v==="orders") await run(loadOrders);
+  if(v==="wallet") await run(renderWallet);
+  if(v==="account") await run(renderAccount);
+  if(v==="admin") await run(renderAdmin);
+}
+tabsEl.addEventListener("click", e => { const a=e.target.closest("a[data-v]"); if(a && Date.now()>=suppress) go(a.dataset.v); });
+tabsEl.addEventListener("pointerdown", e => { drag = {x:e.clientX, moved:false, idx:cur}; });
+tabsEl.addEventListener("pointermove", e => {
   if(!drag) return;
   if(!drag.moved){ if(Math.abs(e.clientX-drag.x)<8) return; drag.moved=true; tabsEl.setPointerCapture(e.pointerId); lens.classList.add("drag"); }
-  const r=tabsEl.getBoundingClientRect(), w=(r.width-12)/3;
-  const fromRight=r.right-6-e.clientX;
-  lens.style.translate=`${-Math.max(0,Math.min(2*w,fromRight-w/2))}px 0`;
-  drag.idx=Math.max(0,Math.min(2,Math.floor(fromRight/w)));
+  const r=tabsEl.getBoundingClientRect(), w=(r.width-12)/4, fromRight=r.right-6-e.clientX;
+  lens.style.translate = `${-Math.max(0,Math.min(3*w,fromRight-w/2))}px 0`;
+  drag.idx = Math.max(0,Math.min(3,Math.floor(fromRight/w)));
 });
 function endDrag(){
-  if(!drag) return; const d=drag; drag=null;
-  if(!d.moved) return;
-  lens.classList.remove("drag"); lens.style.translate="";
-  const id=tabs[d.idx]; setActive(id); lock=Date.now()+900; suppress=Date.now()+350;
-  document.getElementById(id).scrollIntoView({behavior:"smooth",block:"start"});
+  if(!drag) return; const d=drag; drag=null; if(!d.moved) return;
+  lens.classList.remove("drag"); lens.style.translate=""; suppress = Date.now()+350; go(VIEWS[d.idx]);
 }
-tabsEl.addEventListener("pointerup",endDrag);
-tabsEl.addEventListener("pointercancel",endDrag);
-tabsEl.addEventListener("click",e=>{ if(Date.now()<suppress){ e.preventDefault(); e.stopPropagation(); } },true);
+tabsEl.addEventListener("pointerup", endDrag); tabsEl.addEventListener("pointercancel", endDrag);
 
-document.addEventListener("click",e=>{
-  const cp=e.target.closest("[data-copy]");
-  if(cp){ navigator.clipboard?.writeText(cp.dataset.copy).then(()=>cp.textContent="تم").catch(()=>cp.textContent="انسخ يدوياً"); return; }
-  const cat=e.target.closest(".cat");
-  if(cat){ state.cat=cat.dataset.c; renderCats(); renderCatalog(); return; }
-  const p=e.target.closest(".pkg");
-  if(p){ state.game=p.dataset.g; state.item=+p.dataset.i; renderCatalog(); update(); return; }
-  const pay=e.target.closest(".pay");
-  if(pay){ state.pay=pay.dataset.p; document.querySelectorAll(".pay").forEach(b=>b.setAttribute("aria-pressed",b===pay)); update(); return; }
-  const nav=e.target.closest(".tabs a");
-  if(nav){ lock=Date.now()+900; setActive(nav.dataset.s); }
+/* ---------- المتجر ---------- */
+const iconOf = g => g.input_type==="gift_card" ? "card" : (g.slug==="efootball" ? "coin" : "gem");
+function renderCats(){
+  const cats = [{id:"all",name:"الكل"}, ...S.games.map(g=>({id:g.id,name:g.name}))];
+  $("#cats").innerHTML = cats.map(c=>`<button type="button" class="cat glass" data-c="${esc(c.id)}" aria-pressed="${(S.catFilter||"all")===c.id}">${esc(c.name)}</button>`).join("");
+}
+function renderCatalog(){
+  const list = (S.catFilter && S.catFilter!=="all") ? S.games.filter(g=>g.id===S.catFilter) : S.games;
+  $("#catalog").innerHTML = list.map(g => {
+    const pk = S.packages.filter(p=>p.game_id===g.id);
+    if(!pk.length) return "";
+    return `<div style="margin-bottom:24px"><div class="vh" style="margin-bottom:10px"><h2 style="font-size:1.25rem">${esc(g.name)}</h2></div>
+      <div class="grid">${pk.map(p=>`<button type="button" class="pkg glass" data-p="${esc(p.id)}" aria-pressed="${S.pkg&&S.pkg.id===p.id}">
+        <span class="amt"><svg class="i"><use href="#i-${iconOf(g)}"/></svg>${p.amount?Number(p.amount).toLocaleString("en"):esc(p.name)}</span>
+        <span class="unit">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span>
+        <span class="price">${fmt(p.price_dzd)}</span></button>`).join("")}</div></div>`;
+  }).join("") || `<div class="empty">لا توجد باقات حالياً.</div>`;
+}
+function curTotal(){
+  if(!S.pkg) return {base:0,fee:0,total:0};
+  const base = Number(S.pkg.price_dzd);
+  const total = S.method==="flexy" ? Math.round(base*(1+S.flexyFee)) : base;
+  return {base, fee: total-base, total};
+}
+function renderPanel(){
+  const p=S.pkg, g=S.game, t=curTotal();
+  $("#sel").innerHTML = p ? `<div><b>${esc(p.name)}</b><small>${esc(g.name)}</small></div><b>${fmt(p.price_dzd)}</b>` : `<span class="muted">لم تختر باقة بعد</span>`;
+  const isCard = g && g.input_type==="gift_card";
+  $("#pidBox").hidden = isCard; $("#saveBox").hidden = isCard || !S.user;
+  if(g && !isCard) $("#pidLabel").textContent = "ID لاعب " + g.name;
+  const chips = S.saved.filter(s=>g && s.game_id===g.id);
+  $("#savedChips").innerHTML = chips.map(c=>`<button type="button" class="chip" data-id="${esc(c.player_id)}">${esc(c.nickname||c.player_id)}</button>`).join("");
+  const bal = S.profile ? Number(S.profile.wallet_balance) : 0;
+  $("#pays").innerHTML = Object.keys(PAY).map(k=>{
+    const off = k==="wallet" && (!S.user || bal < t.total);
+    return `<button type="button" class="pay" data-m="${k}" aria-pressed="${S.method===k}" ${off?"disabled":""}>${PAY[k]}${k==="wallet"&&S.user?` <small>(${fmt(bal)})</small>`:""}</button>`;
+  }).join("");
+  if(S.method==="wallet" && (!S.user || bal < t.total)){ S.method = "baridimob"; return renderPanel(); }
+  $("#fee").hidden = !(p && S.method==="flexy"); $("#feeV").textContent = "+ " + fmt(t.fee);
+  $("#total").textContent = fmt(t.total);
+  $("#pill").classList.toggle("on", S.view==="shop" && !!p);
+  if(p){ $("#pillT").textContent = p.name; $("#pillS").textContent = fmt(t.total); }
+}
+async function placeOrder(){
+  if(!S.pkg) return toast("اختر باقة أولاً.", false);
+  if(!S.user){ toast("سجّل الدخول لإكمال الطلب.", false); return go("account"); }
+  const isCard = S.game.input_type==="gift_card";
+  const pid = $("#pid").value.trim();
+  if(!isCard && !/^[0-9]{6,15}$/.test(pid)) { $("#err").hidden=false; $("#err").textContent="الـ ID يجب أن يكون أرقاماً فقط (6 إلى 15 رقماً)."; return; }
+  $("#err").hidden = true;
+  const id = await run(()=>rpc("create_order",{p_package:S.pkg.id,p_player:isCard?null:pid,p_server:null,p_method:S.method}), $("#placeBtn"));
+  if(!id) return;
+  if(!isCard && $("#saveId").checked && !S.saved.some(s=>s.game_id===S.game.id && s.player_id===pid)){
+    await run(async()=>{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:S.game.id,player_id:pid})); await loadSaved(); });
+  }
+  await refreshProfile();
+  if(S.method==="wallet"){ toast("تم الدفع من المحفظة."); await go("orders"); }
+  else { await go("orders"); openPay(id); }
+}
+
+/* ---------- نافذة الدفع ورفع الوصل ---------- */
+function showModal(html){ const m=$("#modal"); m.innerHTML=`<div class="sheet glass">${html}</div>`; m.hidden=false; }
+function closeModal(){ $("#modal").hidden = true; $("#modal").innerHTML=""; }
+$("#modal").addEventListener("click", e => { if(e.target.id==="modal" || e.target.closest("[data-close]")) closeModal(); });
+function row(l,v){ return `<div class="row"><span>${l}</span><code>${esc(v)}</code><button type="button" class="mini" data-copy="${esc(v)}">نسخ</button></div>`; }
+async function openPay(orderId){
+  const o = await run(()=>q(sb.from("orders").select("id,total_price,payment_method,payment_status,player_id,packages(name)").eq("id",orderId).single()));
+  if(!o) return;
+  const name = o.packages?.name || "";
+  let body = "";
+  if(o.payment_method==="baridimob") body = `<b>حوّل ${fmt(o.total_price)} عبر بريدي موب إلى RIP:</b>${row("RIP",ACCOUNT.rip)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
+  else if(o.payment_method==="ccp") body = `<b>ادفع ${fmt(o.total_price)} إلى الحساب البريدي:</b>${row("CCP",ACCOUNT.ccp)}${row("المفتاح Clé",ACCOUNT.cle)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
+  else body = `<b>أرسل فليكسي بقيمة ${fmt(o.total_price)} إلى الرقم:</b>${row("الرقم",ACCOUNT.flexy)}<span class="muted">المبلغ يشمل رسوم التحويل. بعد الإرسال اضغط الزر أدناه لتأكيد الدفع على واتساب.</span>`;
+  const manual = o.payment_method==="baridimob" || o.payment_method==="ccp";
+  const waText = encodeURIComponent(`طلب رقم ${o.id.slice(0,8)} - ${name}\nالمبلغ: ${fmt(o.total_price)}\nطريقة الدفع: ${PAY[o.payment_method]}`);
+  showModal(`<h3>أكمل الدفع</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)}</div>
+    <div class="payinfo">${body}</div>
+    ${manual ? `<div class="field"><label for="rcFile">صورة الوصل</label><input id="rcFile" type="file" accept="image/*"></div>
+      <div class="field"><label for="rcRef">رقم العملية (اختياري لكن يسرّع القبول)</label><input id="rcRef" dir="ltr" autocomplete="off"></div>
+      <p class="err" id="rcErr" hidden></p>
+      <button class="btn primary" id="rcSend" type="button">إرسال الوصل</button>` : ""}
+    <a class="btn ${manual?"ghost":"primary"}" target="_blank" rel="noopener" href="https://wa.me/${STORE_WHATSAPP}?text=${waText}">${manual?"أرسل الوصل أيضاً على واتساب":"تأكيد الدفع على واتساب"}</a>
+    <button class="btn ghost" data-close type="button">لاحقاً</button>`);
+  const send = $("#rcSend");
+  if(send) send.onclick = () => run(async()=>{
+    const f=$("#rcFile").files[0], err=$("#rcErr"); err.hidden=true;
+    if(!f){ err.textContent="اختر صورة الوصل أولاً."; err.hidden=false; return; }
+    if(f.size > 6*1024*1024){ err.textContent="الصورة كبيرة (الحد 6 ميغابايت)."; err.hidden=false; return; }
+    const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"jpg";
+    const path=`${S.user.id}/${o.id}-${Date.now()}.${ext}`;
+    const up = await sb.storage.from("receipts").upload(path, f, {contentType:f.type||"image/jpeg"});
+    if(up.error) throw up.error;
+    await rpc("submit_receipt",{p_order:o.id,p_image_path:path,p_tx_ref:$("#rcRef").value.trim()||null,p_amount:Number(o.total_price)});
+    closeModal(); toast("وصلنا الوصل، سنراجعه قريباً."); await loadOrders();
+  }, send);
+}
+
+/* ---------- الطلبات ---------- */
+const PST = {pending:["بانتظار الدفع","wait"], paid:["مدفوع","ok"], failed:["فشل الدفع","no"]};
+const FST = {queued:["في الطابور","wait"], processing:["قيد الشحن","wait"], completed:["تم الشحن","ok"], rejected:["مرفوض","no"]};
+async function loadOrders(){
+  const [orders, rcs] = await Promise.all([
+    q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,rejection_reason,player_id,created_at,packages(name,games(name,input_type))").order("created_at",{ascending:false}).limit(60)),
+    q(sb.from("payment_receipts").select("order_id,status"))
+  ]);
+  S.orders = orders;
+  const rc = {}; rcs.forEach(r => rc[r.order_id] = r.status);
+  const open = orders.filter(o=>o.payment_status==="pending").length;
+  $("#cnt").hidden = !open; $("#cnt").textContent = open;
+  $("#ordersList").innerHTML = orders.length ? orders.map(o=>{
+    const p=PST[o.payment_status], f=FST[o.fulfillment_status], isCard=o.packages?.games?.input_type==="gift_card";
+    let act = "";
+    if(o.payment_status==="pending"){
+      const r = rc[o.id];
+      act = (o.payment_method==="baridimob"||o.payment_method==="ccp") && r==="pending_review"
+        ? `<span class="badge wait">الوصل قيد المراجعة</span>`
+        : `<button class="btn primary sm" data-pay="${o.id}" type="button">أكمل الدفع</button>`;
+    }
+    if(o.payment_status==="paid" && o.fulfillment_status==="completed" && isCard) act = `<button class="btn primary sm" data-code="${o.id}" type="button">إظهار الكود</button>`;
+    return `<div class="item glass"><div class="r"><b>${esc(o.packages?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
+      <div class="r"><span class="muted">${esc(o.packages?.games?.name||"")}${o.player_id?` · <span dir="ltr">${esc(o.player_id)}</span>`:""}</span><span class="muted">${dt(o.created_at)}</span></div>
+      <div class="r"><span><span class="badge ${p[1]}">${p[0]}</span> <span class="badge ${f[1]}">${f[0]}</span> <span class="muted">${PAY[o.payment_method]}</span></span>${act}</div>
+      ${o.rejection_reason?`<div class="err">${esc(o.rejection_reason)}</div>`:""}<div class="code" id="code-${o.id}" hidden></div></div>`;
+  }).join("") : `<div class="empty">لا توجد طلبات بعد.</div>`;
+}
+$("#ordersList").addEventListener("click", async e => {
+  const pay = e.target.closest("[data-pay]"); if(pay) return openPay(pay.dataset.pay);
+  const c = e.target.closest("[data-code]");
+  if(c) await run(async()=>{
+    const code = await rpc("get_order_code",{p_order:c.dataset.code});
+    const box = $("#code-"+c.dataset.code);
+    box.hidden=false; box.innerHTML = code ? `${esc(code)} <button class="mini" type="button" data-copy="${esc(code)}">نسخ</button>` : "الكود غير متاح.";
+  }, c);
 });
-["#pid","#pname"].forEach(s=>$(s).addEventListener("input",update));
-$("#copy").addEventListener("click",()=>{
-  const m=message();
-  if(!m){ $("#toast").textContent="اختر باقة أولاً."; return; }
-  navigator.clipboard?.writeText(m).then(()=>$("#toast").textContent="تم نسخ نص الطلب.")
-    .catch(()=>$("#toast").textContent="لم يتم النسخ، أرسل الطلب عبر زر واتساب.");
+$("#refOrders").onclick = () => run(loadOrders);
+
+/* ---------- المحفظة ---------- */
+const VIP = {bronze:"برونزي",silver:"فضي",gold:"ذهبي",diamond:"ماسي"};
+const WT = {deposit:"إيداع",purchase:"شراء",cashback:"كاش باك",referral:"مكافأة إحالة",refund:"استرداد"};
+async function renderWallet(){
+  if(!S.user){ $("#walBig").textContent="—"; $("#walList").innerHTML=`<div class="empty">سجّل الدخول لرؤية محفظتك.</div>`; return; }
+  await refreshProfile();
+  const p=S.profile;
+  $("#walBig").textContent = fmt(p.wallet_balance); $("#vipBadge").textContent = VIP[p.vip_tier]||p.vip_tier; $("#ptsTxt").textContent = p.points+" نقطة";
+  const tx = await q(sb.from("wallet_transactions").select("*").order("created_at",{ascending:false}).limit(50));
+  $("#walList").innerHTML = tx.length ? tx.map(t=>`<div class="item glass"><div class="r"><b>${WT[t.type]||t.type}</b><b style="color:${t.amount<0?"var(--warn)":"var(--ok)"}" dir="ltr">${t.amount>0?"+":""}${Number(t.amount).toLocaleString("en")} دج</b></div><span class="muted">${dt(t.created_at)}</span></div>`).join("") : `<div class="empty">لا توجد حركات بعد.</div>`;
+}
+
+/* ---------- الحساب ---------- */
+async function loadSaved(){ S.saved = S.user ? await q(sb.from("saved_player_ids").select("*")) : []; }
+async function refreshProfile(){
+  if(!S.user){ S.profile=null; $("#balBtn").hidden=true; return; }
+  S.profile = await q(sb.from("profiles").select("*").eq("id",S.user.id).single());
+  $("#balBtn").hidden=false; $("#balTop").textContent = fmt(S.profile.wallet_balance);
+}
+function authUI(){
+  const up = S.authMode==="up";
+  $("#authTitle").textContent = up ? "إنشاء حساب" : "تسجيل الدخول";
+  ["nameF","phoneF","refF"].forEach(id=>$("#"+id).hidden=!up);
+  $("#authGo").textContent = up ? "إنشاء الحساب" : "دخول";
+  $("#authAsk").textContent = up ? "عندك حساب؟" : "ليس عندك حساب؟";
+  $("#authSwap").textContent = up ? "سجّل الدخول" : "أنشئ حساباً";
+  $("#aPass").autocomplete = up ? "new-password" : "current-password";
+}
+async function renderAccount(){
+  $("#authBox").hidden = !!S.user; $("#profBox").hidden = !S.user;
+  if(!S.user){ authUI(); return; }
+  await refreshProfile(); await loadSaved();
+  const p=S.profile;
+  $("#pName").textContent = p.full_name || "—"; $("#pMail").textContent = S.user.email||""; $("#pPhone").textContent = p.phone||"";
+  $("#pRef").textContent = p.referral_code; $("#adminLink").hidden = !p.is_admin;
+  $("#savedList").innerHTML = S.saved.length ? S.saved.map(s=>{
+    const g=S.games.find(x=>x.id===s.game_id);
+    return `<div class="item glass"><div class="r"><span>${esc(g?g.name:"")} · <b dir="ltr">${esc(s.player_id)}</b></span><button class="btn bad sm" type="button" data-del="${s.id}">حذف</button></div></div>`;
+  }).join("") : `<div class="empty">لا توجد حسابات محفوظة. فعّل خيار الحفظ عند أي طلب.</div>`;
+}
+$("#authSwap").onclick = () => { S.authMode = S.authMode==="up" ? "in" : "up"; $("#authErr").hidden=true; authUI(); };
+$("#authGo").onclick = () => run(async()=>{
+  const email=$("#aMail").value.trim(), password=$("#aPass").value, err=$("#authErr"); err.hidden=true;
+  if(!email || password.length<6){ err.textContent="أدخل بريداً صحيحاً وكلمة سر من 6 أحرف على الأقل."; err.hidden=false; return; }
+  if(S.authMode==="up"){
+    const {data,error} = await sb.auth.signUp({email,password,options:{data:{full_name:$("#aName").value.trim(),phone:$("#aPhone").value.trim(),referral_code:$("#aRef").value.trim()}}});
+    if(error) throw error;
+    if(!data.session){ toast("تم إنشاء الحساب. أكّد بريدك من الرسالة ثم سجّل الدخول."); S.authMode="in"; authUI(); }
+  } else {
+    const {error} = await sb.auth.signInWithPassword({email,password}); if(error) throw error;
+  }
+}, $("#authGo"));
+$("#logoutBtn").onclick = () => run(async()=>{ await sb.auth.signOut(); });
+$("#copyRef").onclick = e => copyText($("#pRef").textContent, e.target);
+$("#goAdmin").onclick = () => go("admin");
+$("#admBack").onclick = () => go("account");
+$("#savedList").addEventListener("click", e => { const d=e.target.closest("[data-del]"); if(d) run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",d.dataset.del)); await loadSaved(); await renderAccount(); }, d); });
+$("#balBtn").onclick = () => go("wallet");
+
+/* ---------- الإدارة ---------- */
+const ADM = [["receipts","الوصولات"],["orders","الطلبات"],["prices","الأسعار"],["codes","الأكواد"],["credit","شحن رصيد"],["sales","المبيعات"]];
+async function renderAdmin(){
+  $("#admSeg").innerHTML = ADM.map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${S.adminTab===k}">${n}</button>`).join("");
+  const b = $("#admBody"); b.innerHTML = `<div class="empty">جارٍ التحميل…</div>`;
+  const t = S.adminTab;
+  if(t==="receipts"){
+    const rs = await q(sb.from("payment_receipts").select("id,order_id,method,receipt_image_url,extracted_tx_ref,extracted_amount,created_at,orders(total_price,player_id,packages(name),profiles(full_name,phone))").eq("status","pending_review").order("created_at"));
+    b.innerHTML = rs.length ? rs.map(r=>`<div class="item glass"><div class="r"><b>${esc(r.orders?.packages?.name||"")}</b><b>${fmt(r.orders?.total_price)}</b></div>
+      <div class="r"><span class="muted">${esc(r.orders?.profiles?.full_name||"")} <span dir="ltr">${esc(r.orders?.profiles?.phone||"")}</span></span><span class="muted">${PAY[r.method]} · <span dir="ltr">${esc(r.orders?.player_id||"")}</span></span></div>
+      <div class="r"><span class="muted">رقم العملية: <span dir="ltr">${esc(r.extracted_tx_ref||"—")}</span> · المبلغ المصرّح: ${fmt(r.extracted_amount)}</span></div>
+      <div class="r"><button class="btn ghost sm" data-img="${esc(r.receipt_image_url)}" type="button">عرض الوصل</button><span style="display:flex;gap:8px"><button class="btn primary sm" data-rc="${r.id}" data-ok="1" type="button">قبول</button><button class="btn bad sm" data-rc="${r.id}" data-ok="0" type="button">رفض</button></span></div>
+      <img class="rcimg" alt="" hidden style="width:100%;border-radius:14px"></div>`).join("") : `<div class="empty">لا توجد وصولات بانتظار المراجعة.</div>`;
+  } else if(t==="orders"){
+    const os = await q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,player_id,created_at,packages(name,games(name,input_type)),profiles(full_name,phone)").order("created_at",{ascending:false}).limit(80));
+    const todo = os.filter(o=>o.payment_status==="pending" || (o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status)));
+    b.innerHTML = todo.length ? todo.map(o=>`<div class="item glass"><div class="r"><b>${esc(o.packages?.name||"")} · ${esc(o.packages?.games?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
+      <div class="r"><span>ID: <b dir="ltr" class="code">${esc(o.player_id||"—")}</b></span><span class="muted">${esc(o.profiles?.full_name||"")} <span dir="ltr">${esc(o.profiles?.phone||"")}</span></span></div>
+      <div class="r"><span class="badge ${PST[o.payment_status][1]}">${PST[o.payment_status][0]}</span><span class="muted">${PAY[o.payment_method]} · ${dt(o.created_at)}</span></div>
+      <div class="r">${o.payment_status==="pending" ? `<button class="btn primary sm" data-conf="${o.id}" type="button">تأكيد الدفع</button>` : `<button class="btn primary sm" data-done="${o.id}" type="button">تم الشحن</button>`}
+      <button class="btn bad sm" data-rej="${o.id}" type="button">رفض واسترداد</button></div></div>`).join("") : `<div class="empty">لا توجد طلبات تنتظر إجراءً.</div>`;
+  } else if(t==="prices"){
+    b.innerHTML = S.games.map(g=>`<h3>${esc(g.name)}</h3>`+S.packages.filter(p=>p.game_id===g.id).map(p=>`<div class="item glass"><div class="r"><span>${esc(p.name)}</span><span style="display:flex;gap:6px"><input data-pr="${p.id}" type="number" min="1" value="${p.price_dzd}" style="width:110px;background:var(--glass2);border:1px solid var(--glass-b);border-radius:12px;padding:6px 10px"><button class="btn primary sm" data-save="${p.id}" type="button">حفظ</button></span></div></div>`).join("")).join("");
+  } else if(t==="codes"){
+    const cards = S.packages.filter(p=>S.games.find(g=>g.id===p.game_id&&g.input_type==="gift_card"));
+    b.innerHTML = cards.length ? `<div class="item glass"><div class="field"><label for="cdPkg">الباقة</label><select id="cdPkg">${cards.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>
+      <div class="field"><label for="cdTxt">الأكواد (كود في كل سطر)</label><textarea id="cdTxt" rows="6" dir="ltr"></textarea></div><button class="btn primary" id="cdAdd" type="button">إضافة الأكواد</button></div>`
+      : `<div class="empty">لا توجد ألعاب من نوع بطاقات. أضف لعبة بطاقات من Table Editor في Supabase أولاً.</div>`;
+  } else if(t==="credit"){
+    const ps = await q(sb.from("profiles").select("id,full_name,phone,wallet_balance").order("created_at",{ascending:false}).limit(200));
+    b.innerHTML = `<div class="item glass"><div class="field"><label for="crU">الزبون</label><select id="crU">${ps.map(p=>`<option value="${p.id}">${esc(p.full_name||"بدون اسم")} · ${esc(p.phone||"")} · ${fmt(p.wallet_balance)}</option>`).join("")}</select></div>
+      <div class="field"><label for="crA">المبلغ (دج)</label><input id="crA" type="number" min="1"></div><button class="btn primary" id="crGo" type="button">إضافة الرصيد</button></div>`;
+  } else if(t==="sales"){
+    const rows = await q(sb.from("admin_sales_summary").select("*").order("day",{ascending:false}).limit(14));
+    const sum = rows.reduce((a,r)=>a+Number(r.revenue),0);
+    b.innerHTML = `<div class="item glass"><span class="muted">مبيعات آخر ${rows.length} يوم</span><div class="big">${fmt(sum)}</div></div>` + (rows.length ? rows.map(r=>`<div class="item glass"><div class="r"><b>${r.day}</b><span>${r.orders} طلب · <b>${fmt(r.revenue)}</b></span></div></div>`).join("") : `<div class="empty">لا توجد مبيعات مكتملة بعد.</div>`);
+  }
+}
+$("#admSeg").addEventListener("click", e => { const t=e.target.closest("[data-t]"); if(t){ S.adminTab=t.dataset.t; run(renderAdmin); } });
+$("#admBody").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.img){ const {data,error}=await sb.storage.from("receipts").createSignedUrl(t.dataset.img,300); if(error) return toast(errText(error),false); const im=t.closest(".item").querySelector(".rcimg"); im.src=data.signedUrl; im.hidden=false; return; }
+  if(t.dataset.rc) return run(async()=>{ let why=null; if(t.dataset.ok==="0"){ why=prompt?.("سبب الرفض (اختياري)")||null; } await rpc("admin_review_receipt",{p_receipt:t.dataset.rc,p_approve:t.dataset.ok==="1",p_reason:why}); toast("تم"); await renderAdmin(); }, t);
+  if(t.dataset.conf) return run(async()=>{ await rpc("admin_confirm_payment",{p_order:t.dataset.conf}); toast("تم تأكيد الدفع"); await renderAdmin(); }, t);
+  if(t.dataset.done) return run(async()=>{ await rpc("admin_complete_order",{p_order:t.dataset.done,p_provider_tx:null}); toast("تم إكمال الطلب"); await renderAdmin(); }, t);
+  if(t.dataset.rej) return run(async()=>{ await rpc("admin_reject_order",{p_order:t.dataset.rej,p_reason:"تعذّر تنفيذ الطلب"}); toast("تم الرفض والاسترداد"); await renderAdmin(); }, t);
+  if(t.dataset.save) return run(async()=>{ const v=Number(document.querySelector(`[data-pr="${t.dataset.save}"]`).value); await q(sb.from("packages").update({price_dzd:v}).eq("id",t.dataset.save)); const p=S.packages.find(x=>x.id===t.dataset.save); if(p) p.price_dzd=v; toast("تم حفظ السعر"); }, t);
+  if(t.id==="cdAdd") return run(async()=>{ const codes=$("#cdTxt").value.split("\n").map(s=>s.trim()).filter(Boolean); if(!codes.length) return toast("اكتب كوداً واحداً على الأقل",false); const n=await rpc("admin_add_codes",{p_package:$("#cdPkg").value,p_codes:codes}); $("#cdTxt").value=""; toast(`تمت إضافة ${n} كود`); }, t);
+  if(t.id==="crGo") return run(async()=>{ const a=Number($("#crA").value); if(!(a>0)) return toast("أدخل مبلغاً صحيحاً",false); await rpc("admin_credit_wallet",{p_user:$("#crU").value,p_amount:a}); toast("تمت إضافة الرصيد"); await renderAdmin(); }, t);
 });
 
-/* حالة البداية: باقة مختارة كمثال */
-state.game="ff"; state.item=5;
-renderCats(); renderCatalog(); update(); setActive("home");
+/* ---------- ربط الأحداث العامة ---------- */
+document.addEventListener("click", e => {
+  const cp = e.target.closest("[data-copy]"); if(cp) return copyText(cp.dataset.copy, cp);
+  const cat = e.target.closest(".cat"); if(cat){ S.catFilter=cat.dataset.c; renderCats(); renderCatalog(); return; }
+  const pk = e.target.closest(".pkg");
+  if(pk){ S.pkg = S.packages.find(p=>p.id===pk.dataset.p); S.game = S.games.find(g=>g.id===S.pkg.game_id); renderCatalog(); renderPanel(); return; }
+  const pay = e.target.closest(".pay"); if(pay && !pay.disabled){ S.method=pay.dataset.m; renderPanel(); return; }
+  const chip = e.target.closest(".chip"); if(chip){ $("#pid").value = chip.dataset.id; return; }
+});
+$("#placeBtn").onclick = placeOrder;
+$("#pillA").onclick = () => $("#order").scrollIntoView({behavior:"smooth",block:"start"});
+$("#chatBtn").href = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent("مرحباً، عندي استفسار")}`;
+$("#topupWa").href = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent("أريد شحن رصيد محفظتي في Abou Isaac Store")}`;
+
+/* ---------- البدء ---------- */
+async function loadCatalog(){
+  const [games, pk, st] = await Promise.all([
+    q(sb.from("games").select("*").eq("is_active",true).order("sort_order")),
+    q(sb.from("packages").select("id,game_id,name,amount,price_dzd,price_usd,bonus_text,sort_order").eq("is_active",true).order("sort_order")),
+    q(sb.from("app_settings").select("*").eq("key","flexy_fee"))
+  ]);
+  S.games = games; S.packages = pk; if(st[0]) S.flexyFee = Number(st[0].value);
+  renderCats(); renderCatalog(); renderPanel();
+}
+async function onAuth(session){
+  S.user = session ? session.user : null;
+  await run(async()=>{
+    await refreshProfile(); await loadSaved();
+    if(S.user) { const o = await q(sb.from("orders").select("id").eq("payment_status","pending")); $("#cnt").hidden=!o.length; $("#cnt").textContent=o.length; } else $("#cnt").hidden=true;
+    renderPanel();
+    if(S.view==="account") await renderAccount();
+  });
+}
+async function boot(){
+  if(!window.supabase || SUPABASE_URL.startsWith("PASTE") || SUPABASE_KEY.startsWith("PASTE")){ $("#setup").hidden=false; $("#dockHide")?.remove(); document.querySelector(".dock").hidden=true; return; }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  $("#app").hidden = false;
+  await run(loadCatalog);
+  const {data} = await sb.auth.getSession(); await onAuth(data.session);
+  sb.auth.onAuthStateChange((_ev, session) => { if((session?.user?.id||null) !== (S.user?.id||null)){ onAuth(session).then(()=>{ if(S.view==="account"||session) go(session?"shop":"account"); }); } });
+  go("shop");
+}
+boot();
 </script>
-
 </body>
 </html>
