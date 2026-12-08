@@ -40,7 +40,7 @@ body.auth{padding-bottom:0}
 .wrap{max-width:1080px;margin:0 auto;padding-left:16px;padding-right:16px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.3}
 p{margin:0}
-button,input,select,textarea{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit;-webkit-user-select:text;user-select:text;touch-action:manipulation}input,select,textarea{font-size:16px}button{-webkit-user-select:none;user-select:none}
 button{cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--violet);outline-offset:2px}
@@ -64,7 +64,7 @@ a{color:inherit}
 
 /* sections */
 .view{padding-block:16px 8px;display:grid;gap:18px;align-content:start}
-.view.in{animation:vin .26s ease both}
+
 @keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sh h2{font-size:1.25rem}
@@ -195,7 +195,7 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .pr[disabled]{opacity:.5;cursor:not-allowed}
 .sum{position:fixed;left:0;right:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;justify-content:center;padding:0 16px;pointer-events:none;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .3s cubic-bezier(.3,.9,.4,1.2)}
 .sum.on{opacity:1;transform:none}
-.sum .in{pointer-events:auto;width:min(480px,100%);display:flex;align-items:center;gap:12px;border-radius:24px;padding:10px 10px 10px 12px}
+.sum .in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--bg) 88%,var(--violet) 12%)!important;pointer-events:auto;width:min(480px,100%);display:flex;align-items:center;gap:12px;border-radius:24px;padding:10px 10px 10px 12px}
 .sum .tt{min-width:0}
 .sum .tt small{display:block;color:var(--muted);font-size:.74rem;line-height:1.2}
 .sum .tt b{font-family:var(--display);font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -261,7 +261,7 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .auth-logo{width:78px;height:78px;border-radius:26px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 34px color-mix(in srgb,var(--accent) 35%,transparent)}
 .auth-logo .ic{width:44px;height:44px}
 .auth-name{font-family:var(--display);font-size:2.1rem;line-height:1.1}
-.auth-card{width:100%;max-width:420px;margin:0 auto;border-radius:28px;padding:18px;display:grid;gap:14px}
+.auth-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--bg) 80%,var(--violet) 20%)!important;width:100%;max-width:420px;margin:0 auto;border-radius:28px;padding:18px;display:grid;gap:14px}
 .tabs2{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .tabs2 button{border:0;background:none;border-radius:12px;padding:9px;font-weight:700;color:var(--muted)}
 .tabs2 button[aria-pressed="true"]{background:var(--card2);color:var(--fg);box-shadow:0 2px 8px var(--shadow)}
@@ -275,7 +275,7 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 body.auth .top,body.auth .dock,body.auth .sum{display:none}
 
 /* modal + toast */
-.scrim{position:fixed;inset:0;z-index:60;background:rgba(8,6,28,.55);display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:fade .2s ease}
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(8,6,28,.7);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease}
 @keyframes fade{from{opacity:0}}
 .sheet{width:min(520px,100%);max-height:88vh;overscroll-behavior:contain;overflow:auto;border-radius:28px 28px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;background:var(--bg);border:1px solid var(--glass-b);animation:up .3s cubic-bezier(.3,.9,.4,1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -285,7 +285,7 @@ body.auth .top,body.auth .dock,body.auth .sum{display:none}
 .payinfo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px;font-size:.88rem}
 .payinfo .row span{color:var(--muted)}
 .payinfo code{font-family:ui-monospace,Menlo,monospace;font-size:.88rem;font-weight:700;direction:ltr;user-select:all;word-break:break-all}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(168px + env(safe-area-inset-bottom,0px));z-index:70;padding:10px 18px;border-radius:999px;font-weight:600;max-width:90vw;text-align:center}
+.toast{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--bg) 85%,var(--violet) 15%)!important;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(168px + env(safe-area-inset-bottom,0px));z-index:70;padding:10px 18px;border-radius:999px;font-weight:600;max-width:90vw;text-align:center}
 body.auth .toast{bottom:24px}
 
 /* liquid glass dock */
@@ -317,6 +317,44 @@ body.auth .toast{bottom:24px}
 @media (min-width:980px){.games{grid-template-columns:repeat(4,minmax(0,1fr))}.pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:380px){.supcard .btn{width:100%}.chipbtn .lbl{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+
+/* ===== توحيد الشكل بين سفاري وكروم ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,textarea,button{-webkit-appearance:none;appearance:none;border-radius:0}
+.field input,.field textarea,.field select,.search input,.admin input{border-radius:14px}
+.field select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(18px) 50%,calc(24px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-inline-end:14px;padding-inline-start:38px}
+.field input,.search input,.field select{min-height:48px}
+input[type=file]{padding:10px;font-size:14px}
+input[type=search]::-webkit-search-cancel-button{display:none}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
+input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px var(--card2) inset;caret-color:var(--fg)}
+.btn,.chipbtn,.fchip,.seg button,.tabs2 button,.mini{border-radius:14px}
+.chipbtn,.fchip{border-radius:999px}
+.btn{min-height:46px;line-height:1.2}
+.btn.sm{min-height:36px;padding:6px 14px}
+.btn .ic{width:1.2em;height:1.2em}
+.ibtn{width:42px;height:42px}
+.ibtn .ic,.chipbtn .ic{width:21px;height:21px}
+.top .bar{min-height:56px}
+.tabs a .ic{width:24px;height:24px}
+.tabs a{min-height:52px;justify-content:center}
+.card,.item,.step,.tr,.prof,.menu{border-radius:20px}
+.item{box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
+:where(a,button){touch-action:manipulation}
+.pk,.pr,.gt,.btn,.ibtn{transition-property:transform,background-color,border-color,box-shadow,opacity}
+/* بدائل للمتصفحات التي لا تدعم color-mix */
+@supports not (background:color-mix(in srgb,red,blue)){
+  [data-theme="dark"] .pk[aria-pressed="true"]{background:rgba(255,182,39,.14);box-shadow:0 0 0 3px rgba(255,182,39,.22)}
+  .pr[aria-pressed="true"]{background:rgba(155,134,255,.14)}
+  .badge.ok{background:rgba(52,211,153,.2)}.badge.wait{background:rgba(255,182,39,.22)}.badge.no,.btn.bad{background:rgba(248,113,113,.18)}
+  .tr .ti,.menu .mi{background:rgba(155,134,255,.18)}
+  .lens{background:rgba(255,255,255,.14)}
+  .auth-card,.sum .in,.toast{background:var(--bg)!important}
+  .supcard{background:var(--card2)}
+}
+/* شكل أخف على الشاشات الصغيرة */
+@media (max-width:360px){.brand span[dir]{font-size:.95rem}.chipbtn{padding:0 10px}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--bg)}}
 </style>
 </head>
 <body>
@@ -381,7 +419,7 @@ body.auth .toast{bottom:24px}
       <div class="art" aria-hidden="true"><svg class="ic"><use href="#i-gem"/></svg><svg class="ic"><use href="#i-coin"/></svg></div>
       <small id="hello">مرحباً بك</small>
       <h1>اشحن ألعابك بالـ ID فقط</h1>
-      <p>جواهر فري فاير، كوينز eFootball وبطاقات رقمية. تدفع بالطريقة التي تناسبك ونتابع طلبك معك.</p>
+      <p>جواهر فري فاير، كوينز eFootball وبطاقات رقمية. تدفع بالطريقة التي تناسبك: بريدي موب أو CCP أو فليكسي أو بطاقة فيزا، ونتابع طلبك معك.</p>
       <div class="cta">
         <button type="button" class="btn primary" id="startBtn">ابدأ الشحن</button>
         <a class="btn onhero" id="heroWa" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>تحدث معنا</a>
@@ -389,7 +427,7 @@ body.auth .toast{bottom:24px}
     </div>
     <div class="trust">
       <div class="tr"><span class="ti"><svg class="ic"><use href="#i-lock"/></svg></span><div><b>بدون كلمة سر</b><small>نحتاج الـ ID فقط</small></div></div>
-      <div class="tr"><span class="ti"><svg class="ic"><use href="#i-wallet"/></svg></span><div><b>دفع محلي</b><small>بريدي موب · CCP · فليكسي</small></div></div>
+      <div class="tr"><span class="ti"><svg class="ic"><use href="#i-wallet"/></svg></span><div><b>دفع محلي ودولي</b><small>بريدي موب · CCP · فليكسي · فيزا</small></div></div>
       <div class="tr"><span class="ti"><svg class="ic"><use href="#i-orders"/></svg></span><div><b>تتبّع طلبك</b><small>من الدفع إلى الشحن</small></div></div>
       <div class="tr"><span class="ti"><svg class="ic"><use href="#i-headset"/></svg></span><div><b>دعم مباشر</b><small>على واتساب</small></div></div>
     </div>
@@ -519,7 +557,7 @@ const FAQ = [
   ["كم يستغرق الشحن؟","يبدأ التنفيذ بعد تأكيد الدفع، وغالباً يتم الشحن بعده بقليل. إذا تأخر طلبك راسلنا على واتساب."],
   ["هل تطلبون كلمة سر حسابي؟","لا. نحتاج الـ ID فقط، ولا تشارك كلمة سر حسابك مع أي شخص."],
   ["ماذا لو كتبت الـ ID بالخطأ؟","الشحن يذهب إلى الـ ID المكتوب، لذلك تأكد منه قبل التأكيد. إن أخطأت راسلنا فوراً على واتساب، فقد نستطيع المساعدة قبل التنفيذ."],
-  ["كيف أدفع؟","من المحفظة، أو بريدي موب، أو CCP مع رفع صورة الوصل، أو الفليكسي. الفليكسي عليه رسوم تحويل تظهر قبل التأكيد."],
+  ["كيف أدفع؟","من المحفظة، أو بريدي موب، أو CCP مع رفع صورة الوصل، أو الفليكسي، أو ببطاقة فيزا / ماستركارد للدفع الدولي. الفليكسي عليه رسوم تحويل تظهر قبل التأكيد."],
   ["كيف أستلم كود البطاقة الرقمية؟","بعد اكتمال الطلب يظهر الكود في صفحة طلباتي، اضغط إظهار الكود ثم نسخ."]
 ];
 const POLICIES = {
@@ -607,7 +645,7 @@ function setDock(v){
   const m={home:0,game:0,orders:1,wallet:2,account:3,auth:3,admin:3}, i = v in m ? m[v] : -1;
   $$(".tabs a").forEach(a=>a.classList.toggle("on", i>=0 && a.dataset.v===TABS[i]));
   lens.style.opacity = i<0 ? 0 : 1;
-  if(i>=0){ if(!lens.dataset.s){ lens.classList.add("nt"); } else if(i!==cur){ lens.classList.remove("pop"); void lens.offsetWidth; lens.classList.add("pop"); } cur=i; lens.style.setProperty("--x", `${-100*i}%`); if(!lens.dataset.s){ lens.dataset.s=1; void lens.offsetWidth; requestAnimationFrame(()=>lens.classList.remove("nt")); } }
+  if(i>=0){ if(!lens.dataset.s){ lens.classList.add("nt"); } cur=i; lens.style.setProperty("--x", `${-100*i}%`); if(!lens.dataset.s){ lens.dataset.s=1; void lens.offsetWidth; requestAnimationFrame(()=>lens.classList.remove("nt")); } }
 }
 tabsEl.addEventListener("click", e => { if(Date.now()<suppress){ e.preventDefault(); e.stopPropagation(); } }, true);
 tabsEl.addEventListener("pointerdown", e => { drag={x:e.clientX,moved:false,idx:cur}; });
@@ -634,9 +672,9 @@ async function render(){
   S.route={v,a};
   document.body.classList.toggle("auth", v==="auth");
   $$("main > section").forEach(s=>s.hidden = s.id!=="v-"+v);
-  const el=$("#v-"+v); if(render.last!==v+"/"+a){ el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); } render.last=v+"/"+a;
+  const changed = render.last!==v+"/"+a; render.last=v+"/"+a;
   setDock(v); paintTop();
-  window.scrollTo({top:0,behavior:"instant"});
+  if(changed) window.scrollTo({top:0,behavior:"instant"});
   try{
     if(v==="home") renderHome();
     else if(v==="game") openGame(a);
@@ -1036,15 +1074,26 @@ async function onAuth(session){
   });
   paintTop();
 }
+const memStore=(()=>{const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}})();
+function mkClient(){
+  let ok=true; try{ localStorage.setItem("_t","1"); localStorage.removeItem("_t"); }catch(e){ ok=false; }
+  return window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, ok ? undefined : {auth:{storage:memStore,persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
+}
+let errShown=false;
+window.addEventListener("error", e=>{ if(errShown) return; errShown=true; toast("خطأ في الصفحة: "+(e.message||""), false); });
+window.addEventListener("unhandledrejection", e=>{ if(errShown) return; errShown=true; toast(errText(e.reason), false); });
 async function boot(){
   if(!window.supabase || SUPABASE_URL.startsWith("PASTE") || SUPABASE_KEY.startsWith("PASTE")){
-    $("#setup").hidden=false; $("#setup").innerHTML=`<div class="item" style="margin-top:40px"><h2>اربط قاعدة البيانات</h2><p class="muted">ضع رابط مشروع Supabase والمفتاح العلني في أعلى السكربت داخل index.html.</p></div>`;
+    $("#setup").hidden=false; $("#setup").innerHTML=`<div class="item" style="margin-top:40px"><h2>تعذّر تحميل المتجر</h2><p class="muted">تحقق من اتصال الإنترنت ثم أعد فتح الصفحة. إن استمرت المشكلة افتح الرابط في Safari مباشرة.</p><button class="btn primary" onclick="location.reload()" type="button">إعادة المحاولة</button></div>`;
     document.querySelector(".dock").hidden=true; return;
   }
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  try{ sb = mkClient(); }catch(e){ sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY,{auth:{storage:memStore,persistSession:false}}); }
   $("#app").hidden=false;
   if(!location.hash) history.replaceState(null,"","#/home");
-  paintGames();
+  paintGames(); paintTop();
+  const v0=parse().v;
+  if(["home","support","auth"].includes(v0)) await render();
+  else { $$("main > section").forEach(x=>x.hidden=x.id!=="v-home"); renderHome(); setDock("home"); }
   const [,ses]=await Promise.all([run(loadCatalog), sb.auth.getSession().catch(()=>({data:{session:null}}))]);
   S.loaded=true;
   await onAuth(ses.data.session);
