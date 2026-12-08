@@ -1,312 +1,502 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Abou Isaac Store - شحن جواهر فري فاير وكوينز eFootball وبطاقات رقمية">
+<meta name="theme-color" content="#0a0920">
+<meta name="description" content="Abou Isaac Store - شحن جواهر فري فاير وكوينز eFootball وبطاقات رقمية بالـ ID فقط">
 <title>Abou Isaac Store</title>
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@600;700&display=swap">
 <style>
 [hidden]{display:none!important}
-/* Layout: glass top bar, one view at a time (shop / orders / wallet / account / admin), liquid-glass dock with 4 tabs + WhatsApp button */
+/* Layout: sticky glass top bar, one view per route (home / game / orders / wallet / account / support / admin / auth),
+   fixed order bar above a liquid-glass dock (4 tabs + direct WhatsApp button). */
+:root,[data-theme="dark"]{
+  --bg:#0a0920; --fg:#f4f2ff; --muted:#a9a5d2; --line:rgba(255,255,255,.11); --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.095);
+  --glass:rgba(26,22,70,.62); --glass-b:rgba(255,255,255,.17); --glass-hi:rgba(255,255,255,.28);
+  --accent:#ffb627; --accent2:#ff7a3d; --accent-ink:#2a1a00; --violet:#9b86ff; --ok:#34d399; --warn:#fb923c; --bad:#f87171;
+  --shadow:rgba(0,0,0,.45); --o1:rgba(110,80,255,.42); --o2:rgba(255,150,30,.16); --o3:rgba(30,170,255,.2);
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --bg:#f0eefb; --fg:#171436; --muted:#5d5a82; --line:rgba(60,40,140,.13); --card:rgba(255,255,255,.72); --card2:rgba(255,255,255,.95);
+  --glass:rgba(255,255,255,.68); --glass-b:rgba(255,255,255,.9); --glass-hi:#fff;
+  --accent:#f59e0b; --accent2:#f0642a; --accent-ink:#2a1a00; --violet:#5b3fd6; --ok:#0f8f5c; --warn:#c2410c; --bad:#dc2626;
+  --shadow:rgba(60,40,140,.16); --o1:rgba(124,92,255,.32); --o2:rgba(255,170,40,.26); --o3:rgba(40,190,255,.24);
+  color-scheme:light;
+}
 :root{
-  --bg:#e9e7f7; --fg:#171436; --muted:#5d5a82; --accent:#f59e0b; --accent-ink:#2a1a00; --violet:#5b3fd6; --ok:#12915a; --warn:#c2410c;
-  --glass:rgba(255,255,255,.55); --glass2:rgba(255,255,255,.35); --glass-b:rgba(255,255,255,.75); --glass-hi:rgba(255,255,255,.95); --shadow:rgba(60,40,140,.16);
-  --o1:rgba(124,92,255,.38); --o2:rgba(255,170,40,.32); --o3:rgba(40,190,255,.30);
   --display:"Reem Kufi","IBM Plex Sans Arabic",Tahoma,sans-serif;
   --body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
-  --r:20px;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0c0a24; --fg:#f2f0ff; --muted:#aeaad8; --accent:#ffb627; --violet:#a592ff; --ok:#3ccf8e; --warn:#fb923c;
-  --glass:rgba(255,255,255,.08); --glass2:rgba(255,255,255,.05); --glass-b:rgba(255,255,255,.16); --glass-hi:rgba(255,255,255,.28); --shadow:rgba(0,0,0,.45);
-  --o1:rgba(110,80,255,.42); --o2:rgba(255,150,30,.22); --o3:rgba(30,170,255,.26); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0c0a24; --fg:#f2f0ff; --muted:#aeaad8; --accent:#ffb627; --violet:#a592ff; --ok:#3ccf8e; --warn:#fb923c;
-  --glass:rgba(255,255,255,.08); --glass2:rgba(255,255,255,.05); --glass-b:rgba(255,255,255,.16); --glass-hi:rgba(255,255,255,.28); --shadow:rgba(0,0,0,.45);
-  --o1:rgba(110,80,255,.42); --o2:rgba(255,150,30,.22); --o3:rgba(30,170,255,.26); color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.6;direction:rtl;padding-bottom:150px}
+
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.65;direction:rtl;padding-bottom:176px;-webkit-text-size-adjust:100%}
+body.auth{padding-bottom:0}
 .aurora{position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(48% 40% at 85% 8%,var(--o1),transparent 70%),radial-gradient(40% 36% at 8% 38%,var(--o2),transparent 70%),radial-gradient(50% 40% at 70% 95%,var(--o3),transparent 70%)}
-.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+  background:radial-gradient(50% 38% at 88% 4%,var(--o1),transparent 70%),radial-gradient(40% 34% at 4% 42%,var(--o2),transparent 70%),radial-gradient(52% 40% at 66% 98%,var(--o3),transparent 70%)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:16px;padding-right:16px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.3}
+p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
 :focus-visible{outline:3px solid var(--violet);outline-offset:2px}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
-  border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 rgba(0,0,0,.06),0 12px 32px var(--shadow)}
-svg.i{width:1.4em;height:1.4em;flex:none;display:block}
 .muted{color:var(--muted)}
-.view{padding-block:18px 24px;display:grid;gap:16px}
-.vh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.vh h2{font-size:1.5rem}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+  border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 var(--glass-hi),0 12px 32px var(--shadow)}
+.ic{width:1.25em;height:1.25em;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic.fill{fill:currentColor;stroke:none}
 
 /* top bar */
-.top{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5;margin-top:8px}
-.top .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-radius:999px}
-.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:1.2rem;font-weight:700;white-space:nowrap}
-.logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#ff6b3d);color:#fff;font-size:1.05rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
-.bal{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:600;border:0;background:none;cursor:pointer}
-.bal b{font-variant-numeric:tabular-nums;white-space:nowrap}
-@media (max-width:420px){.bal span{display:none}.brand{font-size:1.05rem}}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+.top{position:sticky;top:8px;z-index:30;padding-top:8px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px 7px 12px;border-radius:999px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:1.1rem;white-space:nowrap;background:none;border:0;padding:0}
+.logo{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.logo .ic{width:21px;height:21px}
+.acts{display:flex;align-items:center;gap:6px}
+.ibtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--fg);transition:transform .15s,background .2s}
+.ibtn:active{transform:scale(.92)}
+.chipbtn{display:flex;align-items:center;gap:7px;height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chipbtn.pri{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border:0}
 
-/* shop */
-.hero h1{font-size:clamp(1.8rem,5vw,3rem)}
-.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),#ff6b3d);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:var(--muted);max-width:52ch;margin:10px 0 0}
-.cats{display:flex;gap:8px;overflow-x:auto;padding-block:4px 6px;scrollbar-width:none}
-.cat{flex:none;border-radius:999px;padding:8px 18px;cursor:pointer;font-weight:600;transition:background .2s,color .2s,transform .2s}
-.cat:active{transform:scale(.96)}
-.cat[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.pkg{position:relative;text-align:right;border-radius:var(--r);padding:14px;cursor:pointer;display:grid;gap:3px;transition:transform .2s cubic-bezier(.3,.9,.4,1.2),border-color .2s,background .2s}
-.pkg:hover{transform:translateY(-3px)}
-.pkg:active{transform:scale(.97)}
-.pkg[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--glass))}
-.pkg .amt{font-family:var(--display);font-size:1.3rem;display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
-.pkg .unit{font-size:.8rem;color:var(--muted)}
-.pkg .price{font-weight:700;font-variant-numeric:tabular-nums}
-.pkg .tag{position:absolute;top:-9px;left:12px;font-size:.7rem;font-weight:700;background:var(--accent);color:var(--accent-ink);padding:1px 10px;border-radius:999px}
-.panel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 80px);border-radius:26px;padding:18px;display:grid;gap:14px}
-.panel h3{font-size:1.15rem}
-.sel{background:var(--glass2);border:1px solid var(--glass-b);border-radius:16px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.sel small{display:block;color:var(--muted);font-size:.8rem}
+/* sections */
+.view{padding-block:16px 8px;display:grid;gap:18px;align-content:start}
+.view.in{animation:vin .26s ease both}
+@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sh h2{font-size:1.25rem}
+.sh .more{background:none;border:0;color:var(--violet);font-weight:600;padding:0}
+.vh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vh h2{font-size:1.5rem}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:22px 20px 20px;color:#fff;background:linear-gradient(135deg,#2b1d7c 0%,#4a30c8 55%,#7b46ea 100%);box-shadow:0 18px 40px rgba(60,30,160,.35)}
+.hero::before{content:"";position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,182,39,.35),transparent 65%)}
+.hero .art{position:absolute;left:6px;top:10px;display:flex;gap:0;opacity:.95;pointer-events:none}
+.hero .art .ic{width:74px;height:74px}
+.hero .art .ic+.ic{margin-top:34px;margin-right:-18px;width:62px;height:62px}
+.hero small{display:block;opacity:.85;font-weight:600;margin-bottom:6px}
+.hero h1{font-size:clamp(1.6rem,6.2vw,2.4rem);max-width:15ch;position:relative}
+.hero p{margin-top:8px;opacity:.88;max-width:34ch;position:relative}
+.hero .cta{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;position:relative}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:16px;padding:12px 18px;font-weight:700;text-decoration:none;text-align:center;transition:transform .15s,opacity .2s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px color-mix(in srgb,var(--accent) 32%,transparent)}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--fg)}
+.btn.onhero{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.btn.wa{background:linear-gradient(135deg,#3be585,#12a553);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 20px rgba(18,165,83,.35)}
+.btn.sm{padding:7px 14px;border-radius:12px;font-size:.85rem}
+.btn.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);border:1px solid var(--bad);color:var(--bad)}
+.btn.block{width:100%}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+
+/* trust */
+.trust{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tr{display:flex;gap:10px;align-items:center;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.tr .ti{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--violet) 18%,transparent);color:var(--violet);flex:none}
+.tr b{display:block;font-size:.9rem;line-height:1.3}
+.tr small{color:var(--muted);font-size:.76rem;line-height:1.3;display:block}
+
+/* search + chips */
+.search{position:relative}
+.search .ic{position:absolute;top:50%;inset-inline-start:14px;transform:translateY(-50%);color:var(--muted)}
+.search input{width:100%;height:50px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:0 14px;padding-inline-start:44px}
+.search input:focus{outline:none;border-color:var(--violet)}
+.chiprow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:2px}
+.fchip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;font-weight:600;font-size:.88rem;transition:background .2s,color .2s}
+.fchip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+/* game tiles */
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gt{position:relative;overflow:hidden;border:0;border-radius:24px;padding:0;text-align:right;color:#fff;min-height:176px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--g);box-shadow:0 12px 26px var(--shadow);transition:transform .22s cubic-bezier(.3,.9,.4,1.15)}
+.gt:active{transform:scale(.97)}
+.gt::before{content:"";position:absolute;inset:-30% -20% auto auto;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.16)}
+.gt .gi{position:absolute;top:14px;right:14px;width:62px;height:62px;border-radius:20px;display:grid;place-items:center;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.gt .gi .ic{width:38px;height:38px}
+.gt .gb{position:relative;padding:34px 14px 14px;background:linear-gradient(0deg,rgba(0,0,0,.5),transparent)}
+.gt b{display:block;font-family:var(--display);font-size:1.1rem;line-height:1.3}
+.gt small{opacity:.9;font-size:.8rem}
+.gt .go{position:absolute;left:12px;bottom:14px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22)}
+.gt .go .ic{width:17px;height:17px}
+.sk{border-radius:24px;min-height:176px;background:linear-gradient(90deg,var(--card) 25%,var(--card2) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* how + faq + support card */
+.how{display:grid;gap:10px;counter-reset:h}
+.how div{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);counter-increment:h}
+.how div::before{content:counter(h);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink)}
+.how b{display:block;font-size:.95rem}
+.how small{color:var(--muted)}
+.faq{display:grid;gap:8px}
+details{border-radius:16px;background:var(--card);border:1px solid var(--line);padding:0 14px}
+summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;font-weight:600;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary .ic{transition:transform .2s;color:var(--muted)}
+details[open] summary .ic{transform:rotate(180deg)}
+details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
+.supcard{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:16px;border-radius:24px;background:linear-gradient(135deg,color-mix(in srgb,#12a553 22%,var(--card2)),var(--card2));border:1px solid color-mix(in srgb,#12a553 40%,var(--line))}
+.supcard .si{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#3be585,#12a553);color:#fff;flex:none}
+.supcard .si .ic{width:28px;height:28px}
+.supcard h3{font-size:1.05rem}
+.supcard p{color:var(--muted);font-size:.86rem}
+.supcard .btn{flex:none}.supcard>div{flex:1;min-width:140px}
+
+/* footer */
+.foot{border-top:1px solid var(--line);padding:22px 0 8px;display:grid;gap:12px;color:var(--muted);font-size:.85rem;text-align:center;justify-items:center}
+.foot .fl{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
+.foot button{background:none;border:0;color:inherit;padding:2px 0;text-decoration:underline;text-underline-offset:4px}
+.foot .brand{font-size:1.05rem;color:var(--fg)}
+
+/* game page */
+.gh{display:flex;align-items:center;gap:12px}
+.gh .gi{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:var(--g);color:#fff;flex:none}
+.gh .gi .ic{width:32px;height:32px}
+.gh h2{font-size:1.4rem}
+.gh p{color:var(--muted);font-size:.85rem}
+.steps{counter-reset:st;display:grid;gap:14px}
+.step{counter-increment:st;border-radius:24px;padding:16px;background:var(--card);border:1px solid var(--line)}
+.step>h3{display:flex;align-items:center;gap:10px;font-size:1.05rem;margin-bottom:12px}
+.step>h3::before{content:counter(st);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.9rem;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink)}
 .field{display:grid;gap:6px}
 .field label{font-weight:600;font-size:.9rem}
 .field small{color:var(--muted);font-size:.78rem}
-.field input,.field select,.field textarea{width:100%;background:var(--glass2);border:1px solid var(--glass-b);border-radius:14px;padding:11px 14px}
+.field input,.field textarea,.field select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--violet);outline:none}
-.field select{appearance:none}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--glass-b);background:var(--glass2);border-radius:999px;padding:3px 12px;font-size:.8rem;cursor:pointer}
-.pays{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.pay{border:1.5px solid var(--glass-b);background:var(--glass2);border-radius:14px;padding:9px 4px;cursor:pointer;font-size:.84rem;font-weight:600;transition:all .2s}
-.pay[aria-pressed="true"]{border-color:var(--violet);color:var(--violet);background:color-mix(in srgb,var(--violet) 14%,var(--glass2))}
-.pay[disabled]{opacity:.45;cursor:not-allowed}
-.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--glass-b);padding-top:12px}
-.total b{font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums}
-.fee{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
-.btn{display:flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:16px;padding:13px;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;transition:transform .15s,opacity .2s}
-.btn:active{transform:scale(.97)}
-.btn.primary{background:linear-gradient(135deg,var(--accent),#ff8a3d);color:var(--accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
-.btn.ghost{background:var(--glass2);border:1px solid var(--glass-b);color:var(--fg)}
-.btn.sm{padding:7px 14px;border-radius:12px;font-size:.85rem}
-.btn.bad{background:color-mix(in srgb,var(--warn) 18%,var(--glass2));border:1px solid var(--warn);color:var(--warn)}
-.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
-.err{color:var(--warn);font-size:.85rem;margin:0}
-.note{font-size:.78rem;color:var(--muted);margin:0}
+.idrow{position:relative}
+.idrow input{padding-inline-end:44px;font-size:1.05rem;letter-spacing:.04em}
+.idrow .ic{position:absolute;top:50%;inset-inline-end:14px;transform:translateY(-50%);color:var(--ok)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:4px 12px;font-size:.82rem;font-variant-numeric:tabular-nums}
+.chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin-top:10px;color:var(--muted)}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.err{color:var(--bad);font-size:.85rem}
+.note{font-size:.8rem;color:var(--muted)}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pk{position:relative;text-align:right;padding:12px;border-radius:18px;border:1.5px solid var(--line);background:var(--card2);display:grid;gap:1px;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.pk:active{transform:scale(.97)}
+.pk[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card2));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.pk .a{display:flex;align-items:center;gap:7px;font-family:var(--display);font-size:1.2rem;font-variant-numeric:tabular-nums}
+.pk .a .ic{width:22px;height:22px}
+.pk .u{color:var(--muted);font-size:.78rem}
+.pk .p{font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.pk .tag{position:absolute;top:-9px;left:10px;font-size:.68rem;font-weight:700;background:var(--accent);color:var(--accent-ink);padding:0 9px;border-radius:999px}
+.prs{display:grid;gap:8px}
+.pr{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:11px 12px;border-radius:18px;border:1.5px solid var(--line);background:var(--card2);transition:border-color .18s,background .18s}
+.pr .pi{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--card);color:var(--violet);flex:none}
+.pr .pt{flex:1;min-width:0}
+.pr .pt b{display:block;font-size:.95rem}
+.pr .pt small{color:var(--muted);font-size:.78rem}
+.pr .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none}
+.pr[aria-pressed="true"]{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 12%,var(--card2))}
+.pr[aria-pressed="true"] .rd{border-color:var(--violet);background:radial-gradient(circle,var(--violet) 0 5px,transparent 6px)}
+.pr[disabled]{opacity:.5;cursor:not-allowed}
+.sum{position:fixed;left:0;right:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;justify-content:center;padding:0 16px;pointer-events:none;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .3s cubic-bezier(.3,.9,.4,1.2)}
+.sum.on{opacity:1;transform:none}
+.sum .in{pointer-events:auto;width:min(480px,100%);display:flex;align-items:center;gap:12px;border-radius:24px;padding:10px 10px 10px 12px}
+.sum .tt{min-width:0}
+.sum .tt small{display:block;color:var(--muted);font-size:.74rem;line-height:1.2}
+.sum .tt b{font-family:var(--display);font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sum .btn{flex:1;padding:13px 10px}
 
-/* lists */
+/* lists / cards */
 .list{display:grid;gap:10px}
-.item{border-radius:18px;padding:14px;display:grid;gap:8px}
+.item{border-radius:20px;padding:14px;display:grid;gap:10px;background:var(--card);border:1px solid var(--line)}
 .item .r{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .item b{font-variant-numeric:tabular-nums}
-.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:700;background:var(--glass-b)}
-.badge.ok{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
-.badge.wait{background:color-mix(in srgb,var(--accent) 25%,transparent);color:var(--accent)}
-.badge.no{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:700;background:var(--card2)}
+.badge.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.badge.wait{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+.badge.no{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
 .code{font-family:ui-monospace,Menlo,monospace;direction:ltr;font-weight:700;user-select:all;word-break:break-all}
-.empty{text-align:center;padding:30px 10px;color:var(--muted)}
-.big{font-family:var(--display);font-size:2.2rem;font-variant-numeric:tabular-nums}
+.empty{text-align:center;padding:34px 12px;color:var(--muted);display:grid;gap:12px;justify-items:center}
+.empty .ic{width:44px;height:44px;opacity:.6}
 .seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.seg button{flex:none;border:1px solid var(--glass-b);background:var(--glass2);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600;font-size:.88rem}
-.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
-.two{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.authbox{max-width:420px;border-radius:26px;padding:20px;display:grid;gap:14px;margin-inline:auto;width:100%}
-.link{background:none;border:0;color:var(--violet);cursor:pointer;font-weight:600;padding:0}
-.payinfo{background:var(--glass2);border:1px solid var(--glass-b);border-radius:16px;padding:12px;display:grid;gap:8px;font-size:.85rem}
-.payinfo .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.seg button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-weight:600;font-size:.88rem}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mini{border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:2px 12px;font-size:.75rem}
+
+/* order timeline */
+.tl{display:flex;align-items:flex-start;padding-top:2px}
+.tl .s{flex:1;position:relative;display:grid;justify-items:center;gap:4px;font-size:.72rem;color:var(--muted);text-align:center}
+.tl .s i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:2px solid var(--line);z-index:1}
+.tl .s i .ic{width:13px;height:13px;stroke-width:3}
+.tl .s:not(:last-child)::after{content:"";position:absolute;top:11px;right:50%;width:100%;height:2px;background:var(--line)}
+.tl .s.done i{background:var(--ok);border-color:var(--ok);color:#06281c}
+.tl .s.done:not(:last-child)::after{background:var(--ok)}
+.tl .s.done{color:var(--fg)}
+.tl .s.cur i{border-color:var(--accent);animation:pulse 1.6s ease-in-out infinite}
+.tl .s.cur{color:var(--fg);font-weight:600}
+.tl .s.bad i{background:var(--bad);border-color:var(--bad);color:#fff}
+.tl .s.bad{color:var(--bad);font-weight:600}
+@keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 22%,transparent)}}
+.oid{font-family:ui-monospace,Menlo,monospace;direction:ltr;font-size:.8rem;color:var(--muted)}
+
+/* wallet */
+.wcard{position:relative;overflow:hidden;border-radius:26px;padding:20px;color:#fff;background:linear-gradient(135deg,#1c1450,#3b27a8 60%,#6a3fe0);display:grid;gap:12px}
+.wcard::after{content:"";position:absolute;inset:auto auto -70px -40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,182,39,.32),transparent 65%)}
+.wcard small{opacity:.8}
+.wcard .big{font-family:var(--display);font-size:2.3rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.bar2{height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar2 i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+.amts{display:flex;gap:8px;flex-wrap:wrap}
+.amts a{flex:1;min-width:72px;text-align:center;text-decoration:none;font-weight:700;padding:10px 6px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+
+/* account */
+.prof{display:flex;gap:14px;align-items:center;padding:16px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+.av{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:1.6rem;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);flex:none}
+.menu{display:grid;border-radius:22px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.menu>*{display:flex;align-items:center;gap:12px;padding:14px;background:none;border:0;text-align:right;width:100%;text-decoration:none;color:var(--fg);font-weight:600}
+.menu>*+*{border-top:1px solid var(--line)}
+.menu .mi{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--violet) 16%,transparent);color:var(--violet);flex:none}
+.menu .go{margin-inline-start:auto;color:var(--muted)}
+.menu .danger .mi{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+
+/* auth screen */
+#v-auth{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:0;padding-top:34px}
+.auth-top{text-align:center;display:grid;justify-items:center;gap:8px;padding-bottom:22px}
+.auth-logo{width:78px;height:78px;border-radius:26px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 34px color-mix(in srgb,var(--accent) 35%,transparent)}
+.auth-logo .ic{width:44px;height:44px}
+.auth-name{font-family:var(--display);font-size:2.1rem;line-height:1.1}
+.auth-card{width:100%;max-width:420px;margin:0 auto;border-radius:28px;padding:18px;display:grid;gap:14px}
+.tabs2{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.tabs2 button{border:0;background:none;border-radius:12px;padding:9px;font-weight:700;color:var(--muted)}
+.tabs2 button[aria-pressed="true"]{background:var(--card2);color:var(--fg);box-shadow:0 2px 8px var(--shadow)}
+.pw{position:relative}
+.pw input{padding-inline-end:46px}
+.pw button{position:absolute;top:50%;inset-inline-end:8px;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--muted);display:grid;place-items:center}
+.link{background:none;border:0;color:var(--violet);font-weight:700;padding:0}
+.auth-foot{margin-top:auto;padding:30px 0 24px;display:grid;gap:10px;justify-items:center;text-align:center;color:var(--muted);font-size:.82rem}
+.auth-foot .fl{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
+.auth-foot button{background:none;border:0;color:inherit;padding:2px 0;text-decoration:underline;text-underline-offset:4px}
+body.auth .top,body.auth .dock,body.auth .sum{display:none}
+
+/* modal + toast */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(8,6,28,.55);display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:fade .2s ease}
+@keyframes fade{from{opacity:0}}
+.sheet{width:min(520px,100%);max-height:88vh;overscroll-behavior:contain;overflow:auto;border-radius:28px 28px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;background:var(--bg);border:1px solid var(--glass-b);animation:up .3s cubic-bezier(.3,.9,.4,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:28px}}
+.sheet h3{font-size:1.2rem}
+.sheet .pol p{color:var(--muted);font-size:.92rem;margin-top:8px}
+.payinfo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px;font-size:.88rem}
 .payinfo .row span{color:var(--muted)}
 .payinfo code{font-family:ui-monospace,Menlo,monospace;font-size:.88rem;font-weight:700;direction:ltr;user-select:all;word-break:break-all}
-.mini{border:1px solid var(--glass-b);background:var(--glass);border-radius:10px;padding:2px 12px;font-size:.75rem;cursor:pointer}
-.setup{max-width:560px;margin:40px auto;border-radius:24px;padding:22px;display:grid;gap:10px}
-
-/* modal sheet */
-.scrim{position:fixed;inset:0;z-index:20;background:rgba(10,8,30,.5);display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-.sheet{width:min(520px,100%);max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;background:var(--bg);border:1px solid var(--glass-b)}
-@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:28px}}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:30;padding:10px 18px;border-radius:999px;font-weight:600;max-width:90vw;text-align:center}
-
-/* summary pill */
-.pill{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none;transform:translateY(20px);opacity:0;transition:transform .35s cubic-bezier(.3,.9,.4,1.2),opacity .25s}
-.pill.on{transform:none;opacity:1}
-.pill a{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(440px,100%);border-radius:999px;padding:8px 8px 8px 18px;text-decoration:none;color:var(--fg);cursor:pointer}
-.pill .go{background:linear-gradient(135deg,var(--accent),#ff8a3d);color:var(--accent-ink);border-radius:999px;padding:8px 16px;font-weight:700;white-space:nowrap}
-.pill .t{min-width:0;line-height:1.3}
-.pill .t b{display:block;font-variant-numeric:tabular-nums}
-.pill .t small{color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(168px + env(safe-area-inset-bottom,0px));z-index:70;padding:10px 18px;border-radius:999px;font-weight:600;max-width:90vw;text-align:center}
+body.auth .toast{bottom:24px}
 
 /* liquid glass dock */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:center;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
 .dockrow{display:flex;align-items:center;gap:10px;width:min(480px,100%)}
 .tabs{pointer-events:auto;flex:1;min-width:0;position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:6px;border-radius:999px;touch-action:pan-y;user-select:none;-webkit-user-select:none;
-  -webkit-backdrop-filter:blur(26px) saturate(200%) brightness(1.05);backdrop-filter:blur(26px) saturate(200%) brightness(1.05)}
+  -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
 .tabs::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 45%)}
-.round{pointer-events:auto;flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:var(--fg);text-decoration:none;transition:transform .2s cubic-bezier(.3,1.4,.4,1);
-  -webkit-backdrop-filter:blur(26px) saturate(200%);backdrop-filter:blur(26px) saturate(200%)}
+.round{pointer-events:auto;flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;text-decoration:none;background:linear-gradient(135deg,#3be585,#12a553);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px rgba(18,165,83,.45);transition:transform .2s cubic-bezier(.3,1.4,.4,1)}
 .round:active{transform:scale(.9)}
-.round svg.i{width:26px;height:26px}
+.round .ic{width:30px;height:30px}
 .lens{position:absolute;top:6px;bottom:6px;right:6px;width:calc((100% - 12px)/4);border-radius:999px;z-index:0;translate:var(--x,0%) 0;
   background:color-mix(in srgb,var(--fg) 12%,transparent);
   box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),0 4px 14px var(--shadow);
-  -webkit-backdrop-filter:blur(3px) saturate(2) brightness(1.15);backdrop-filter:blur(3px) saturate(2) brightness(1.15);
-  transition:translate .5s cubic-bezier(.3,1.25,.4,1)}
-.lens.drag{transition:none;scale:1.15 1.1}
+  transition:translate .5s cubic-bezier(.3,1.25,.4,1),opacity .25s}
+.lens.drag{transition:none;scale:1.12 1.08}.lens.nt{transition:none}
 .lens.pop{animation:lensPop .55s cubic-bezier(.3,1.2,.4,1)}
 @keyframes lensPop{
   0%{scale:1}
-  35%{scale:1.3 1.2;box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),-3px 0 0 rgba(255,70,130,.35),3px 0 0 rgba(60,190,255,.4),0 6px 20px var(--shadow)}
+  35%{scale:1.18 1.12}
   100%{scale:1}}
-.tabs a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;color:var(--muted);text-decoration:none;font-size:.68rem;font-weight:600;border-radius:999px;transition:color .25s;cursor:pointer}
-.tabs a svg.i{width:25px;height:25px;transition:transform .35s cubic-bezier(.3,1.4,.4,1),color .25s}
+.tabs a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;color:var(--muted);text-decoration:none;font-size:.68rem;font-weight:600;border-radius:999px;transition:color .25s}
+.tabs a .ic{width:25px;height:25px;transition:transform .35s cubic-bezier(.3,1.4,.4,1),color .25s}
 .tabs a.on{color:var(--fg)}
-.tabs a.on svg.i{transform:translateY(-1px) scale(1.1);color:var(--violet)}
+.tabs a.on .ic{transform:translateY(-1px) scale(1.1);color:var(--violet)}
 .tabs .cnt{position:absolute;top:2px;right:50%;margin-right:-22px;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:.62rem;display:grid;place-items:center;font-weight:700;padding:0 4px}
 
-@media (max-width:900px){.main{grid-template-columns:1fr}.panel{position:static}}
-@media (min-width:901px){.pill{display:none}}
-@media (max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media (min-width:640px){.games{grid-template-columns:repeat(3,minmax(0,1fr))}.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.trust{grid-template-columns:repeat(4,1fr)}.how{grid-template-columns:repeat(3,1fr)}.hero{padding:30px 28px}.hero .art .ic{width:110px;height:110px}.hero .art .ic+.ic{width:90px;height:90px;margin-top:50px}}
+@media (min-width:980px){.games{grid-template-columns:repeat(4,minmax(0,1fr))}.pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:380px){.supcard .btn{width:100%}.chipbtn .lbl{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
 
+<!-- أيقونات خطية موحدة (24px) + أيقونات ملونة للألعاب -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="gGem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8f1ff"/><stop offset=".55" stop-color="#4cc3ff"/><stop offset="1" stop-color="#2a6df4"/></linearGradient>
+    <linearGradient id="gGem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4f4ff"/><stop offset=".55" stop-color="#4cc3ff"/><stop offset="1" stop-color="#2a6df4"/></linearGradient>
     <linearGradient id="gCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".6" stop-color="#ffb627"/><stop offset="1" stop-color="#e07a0a"/></linearGradient>
-    <linearGradient id="gCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2d9ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient>
+    <linearGradient id="gCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#efe8ff"/><stop offset="1" stop-color="#8b6bff"/></linearGradient>
   </defs>
-  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.2H9.2v5.2H5A1.5 1.5 0 0 1 3.5 19z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 11.6 12 6.6" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round" fill="none"/></symbol>
-  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.2 8.2h13.6l-1 11.2a1.5 1.5 0 0 1-1.5 1.4H7.7a1.5 1.5 0 0 1-1.5-1.4z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8.2V7a3 3 0 0 1 6 0v1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 11.5v4" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/></symbol>
-  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13.5" rx="3.2" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6"/><path d="M3.4 10h17.2" stroke="currentColor" stroke-width="1.6"/><circle cx="16.8" cy="14.6" r="1.3" fill="currentColor"/><path d="M6 8.3h5" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 20c.6-3.6 3.7-5.6 7.5-5.6s6.9 2 7.5 5.6" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 7.4a2 2 0 0 1 1.6-.8" stroke="#fff" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round" fill="none"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.8h14a1.8 1.8 0 0 1 1.8 1.8v8.6a1.8 1.8 0 0 1-1.8 1.8H11l-4.6 3.5v-3.5H5a1.8 1.8 0 0 1-1.8-1.8V6.6A1.8 1.8 0 0 1 5 4.8z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.4 8.2h6" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/></symbol>
-  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M12 2.8 21 9.4 12 21.4 3 9.4z" fill="url(#gGem)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1" stroke-linejoin="round"/><path d="M3 9.4h18M12 2.8 8.4 9.4 12 21.4l3.6-12L12 2.8" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".9" stroke-linejoin="round"/><path d="M6.6 8.6 9.6 5" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".9"/></symbol>
-  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="url(#gCoin)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/><path d="M7 7.6A7 7 0 0 1 11 5.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/></symbol>
-  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3" fill="url(#gCard)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1"/><path d="M3.4 9.6h17.2" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/><path d="M6.4 7.7h4" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/><path d="M6 6l9-3v3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 13h3v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM17 13h3v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1z"/><path d="M20 19c0 1.7-2 2.5-5 2.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.5 3 7.5 7.5 9 4.5-1.5 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="m16 8 4 4-4 4M20 12H9"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.8"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 6 8-6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3 3.7M6.6 7.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 4.2-1"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4v3a2.5 2.5 0 0 1-4.3 1.7L15 15H9l-1.7 1.7A2.5 2.5 0 0 1 3 15v-3a4 4 0 0 1 4-4z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11.2" r=".7" fill="currentColor"/><circle cx="17.4" cy="13" r=".7" fill="currentColor"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.2 5.6"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-shield2" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.5 3 7.5 7.5 9 4.5-1.5 7.5-4.5 7.5-9V6z"/><path d="M12 8v5M12 16h.01"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path fill="currentColor" stroke="none" d="M9.1 7.6c-.3 0-.6.1-.8.4-.4.5-.7 1.1-.5 1.9.4 1.8 1.7 3.4 3.4 4.4 1 .6 2.4 1.2 3.4.7.5-.3.8-.8.8-1.3 0-.2-.1-.3-.3-.4l-1.6-.8c-.2-.1-.4 0-.5.1l-.6.7c-.1.1-.3.2-.5.1-1-.4-1.9-1.2-2.3-2.2-.1-.2 0-.3.1-.5l.5-.6c.1-.2.1-.3 0-.5l-.7-1.6c-.1-.2-.2-.3-.4-.3z"/></symbol>
+  <!-- ملوّنة -->
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M12 2.8 21 9.4 12 21.4 3 9.4z" fill="url(#gGem)" stroke="#fff" stroke-opacity=".9" stroke-width="1.1" stroke-linejoin="round"/><path d="M3 9.4h18M12 2.8 8.4 9.4 12 21.4l3.6-12L12 2.8" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".9" stroke-linejoin="round"/><path d="M6.6 8.6 9.6 5" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".9"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="url(#gCoin)" stroke="#fff" stroke-opacity=".9" stroke-width="1.1"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/><path d="M7 7.6A7 7 0 0 1 11 5.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3" fill="url(#gCard)" stroke="#fff" stroke-opacity=".9" stroke-width="1.1"/><path d="M3.4 9.6h17.2" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/><path d="M6.4 7.7h4" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></symbol>
 </svg>
 
-<header class="wrap top">
+<header class="top wrap" id="top">
   <div class="bar glass">
-    <div class="brand"><span class="logo"><svg class="i"><use href="#i-gem"/></svg></span><span dir="ltr">Abou Isaac Store</span></div>
-    <button type="button" class="bal" id="balBtn" hidden><i class="dot"></i><span>رصيدي</span><b id="balTop">0 دج</b></button>
+    <button type="button" class="brand" data-go="home" aria-label="الرئيسية"><span class="logo"><svg class="ic"><use href="#i-gem"/></svg></span><span dir="ltr">Abou Isaac Store</span></button>
+    <div class="acts" id="acts"></div>
   </div>
 </header>
 
-<div id="setup" class="wrap" hidden>
-  <div class="setup glass">
-    <h2>اربط قاعدة البيانات</h2>
-    <p class="muted">افتح ملف index.html، وفي أعلى السكربت ضع رابط مشروع Supabase والمفتاح العلني (anon public) مكان القيمتين المكتوبتين، ثم أعد رفعه.</p>
-    <code dir="ltr">SUPABASE_URL = "https://xxxx.supabase.co"</code>
-  </div>
-</div>
+<div id="setup" class="wrap" hidden></div>
 
 <main id="app" hidden>
-  <!-- المتجر -->
-  <section class="wrap view" id="v-shop">
+  <!-- الرئيسية -->
+  <section class="wrap view" id="v-home" hidden>
     <div class="hero">
-      <h1>اشحن جواهرك وكوينزاتك <em>في دقائق</em></h1>
-      <p>اختر الباقة، أدخل الـ ID، وادفع بالمحفظة أو بريدي موب أو CCP أو الفليكسي.</p>
+      <div class="art" aria-hidden="true"><svg class="ic"><use href="#i-gem"/></svg><svg class="ic"><use href="#i-coin"/></svg></div>
+      <small id="hello">مرحباً بك</small>
+      <h1>اشحن ألعابك بالـ ID فقط</h1>
+      <p>جواهر فري فاير، كوينز eFootball وبطاقات رقمية. تدفع بالطريقة التي تناسبك ونتابع طلبك معك.</p>
+      <div class="cta">
+        <button type="button" class="btn primary" id="startBtn">ابدأ الشحن</button>
+        <a class="btn onhero" id="heroWa" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>تحدث معنا</a>
+      </div>
     </div>
-    <nav class="cats" id="cats" aria-label="الألعاب"></nav>
-    <div class="main">
-      <div id="catalog"></div>
-      <aside class="panel glass" id="order" aria-label="الطلب">
-        <h3>طلبك</h3>
-        <div class="sel" id="sel"><span class="muted">لم تختر باقة بعد</span></div>
-        <div class="field" id="pidBox">
-          <label for="pid" id="pidLabel">ID اللاعب</label>
-          <input id="pid" inputmode="numeric" autocomplete="off" placeholder="مثال: 5123456789">
-          <div class="chips" id="savedChips"></div>
-          <small id="pidHint">تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small>
-        </div>
-        <div class="field" id="saveBox"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="saveId" type="checkbox" style="width:auto"> احفظ هذا الـ ID في حساباتي المحفوظة</label></div>
-        <div class="field">
-          <label>طريقة الدفع</label>
-          <div class="pays" id="pays"></div>
-        </div>
-        <div class="fee" id="fee" hidden><span>رسوم تحويل الفليكسي</span><b id="feeV"></b></div>
-        <div class="total"><span>المجموع</span><b id="total">0 دج</b></div>
-        <p class="err" id="err" hidden></p>
-        <button type="button" class="btn primary" id="placeBtn">تأكيد الطلب</button>
-        <p class="note">السعر النهائي يُحسب في الخادم عند تأكيد الطلب.</p>
-      </aside>
+    <div class="trust">
+      <div class="tr"><span class="ti"><svg class="ic"><use href="#i-lock"/></svg></span><div><b>بدون كلمة سر</b><small>نحتاج الـ ID فقط</small></div></div>
+      <div class="tr"><span class="ti"><svg class="ic"><use href="#i-wallet"/></svg></span><div><b>دفع محلي</b><small>بريدي موب · CCP · فليكسي</small></div></div>
+      <div class="tr"><span class="ti"><svg class="ic"><use href="#i-orders"/></svg></span><div><b>تتبّع طلبك</b><small>من الدفع إلى الشحن</small></div></div>
+      <div class="tr"><span class="ti"><svg class="ic"><use href="#i-headset"/></svg></span><div><b>دعم مباشر</b><small>على واتساب</small></div></div>
     </div>
+    <div id="gamesSec" style="display:grid;gap:12px">
+      <div class="sh"><h2>اختر لعبتك</h2></div>
+      <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="gq" type="search" placeholder="ابحث عن لعبة أو بطاقة" autocomplete="off" aria-label="بحث"></div>
+      <div class="chiprow" id="gcats" role="group" aria-label="التصنيف">
+        <button type="button" class="fchip" data-gcat="all" aria-pressed="true">الكل</button>
+        <button type="button" class="fchip" data-gcat="games" aria-pressed="false">ألعاب</button>
+        <button type="button" class="fchip" data-gcat="cards" aria-pressed="false">بطاقات رقمية</button>
+      </div>
+      <div class="games" id="games"></div>
+    </div>
+    <div style="display:grid;gap:12px">
+      <div class="sh"><h2>كيف تشحن؟</h2></div>
+      <div class="how">
+        <div><span><b>اختر اللعبة والباقة</b><small>من القائمة أعلاه</small></span></div>
+        <div><span><b>أدخل الـ ID وادفع</b><small>بالمحفظة أو بريدي موب أو CCP أو فليكسي</small></span></div>
+        <div><span><b>نشحن حسابك</b><small>بعد تأكيد الدفع، وتتابع الحالة في طلباتي</small></span></div>
+      </div>
+    </div>
+    <div style="display:grid;gap:12px">
+      <div class="sh"><h2>أسئلة شائعة</h2><button type="button" class="more" data-go="support">كل الأسئلة</button></div>
+      <div class="faq" id="faqHome"></div>
+    </div>
+    <div class="supcard" id="supHome"></div>
+    <footer class="foot" data-foot></footer>
   </section>
+
+  <!-- صفحة اللعبة -->
+  <section class="wrap view" id="v-game" hidden><div id="gameBody" style="display:grid;gap:16px"></div></section>
 
   <!-- طلباتي -->
   <section class="wrap view" id="v-orders" hidden>
-    <div class="vh"><h2>طلباتي</h2><button class="btn ghost sm" type="button" id="refOrders">تحديث</button></div>
-    <div class="list" id="ordersList"></div>
+    <div class="vh"><h2>طلباتي</h2><button class="ibtn" type="button" id="refOrders" aria-label="تحديث"><svg class="ic"><use href="#i-refresh"/></svg></button></div>
+    <div class="seg" id="oseg"></div>
+    <div class="list" id="ordersBox"></div>
   </section>
 
   <!-- محفظتي -->
   <section class="wrap view" id="v-wallet" hidden>
     <div class="vh"><h2>محفظتي</h2></div>
-    <div class="item glass">
-      <span class="muted">الرصيد الحالي</span>
-      <div class="big" id="walBig">0 دج</div>
-      <div class="r"><span class="badge" id="vipBadge">برونزي</span><span class="muted" id="ptsTxt">0 نقطة</span></div>
-    </div>
-    <div class="item glass">
-      <b>شحن المحفظة</b>
-      <span class="muted">حوّل المبلغ إلى حساب المتجر (بريدي موب أو CCP)، ثم أرسل الوصل على واتساب وسنضيف الرصيد.</span>
-      <a class="btn primary sm" id="topupWa" href="#" target="_blank" rel="noopener">طلب شحن الرصيد عبر واتساب</a>
-    </div>
-    <h3>الحركات</h3>
-    <div class="list" id="walList"></div>
+    <div id="walletBox" style="display:grid;gap:16px"></div>
   </section>
 
   <!-- حسابي -->
   <section class="wrap view" id="v-account" hidden>
-    <div id="authBox" class="authbox glass" hidden>
-      <h2 id="authTitle">تسجيل الدخول</h2>
-      <div class="field" id="nameF" hidden><label for="aName">الاسم</label><input id="aName" autocomplete="name"></div>
-      <div class="field" id="phoneF" hidden><label for="aPhone">رقم الهاتف</label><input id="aPhone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX"></div>
-      <div class="field"><label for="aMail">البريد الإلكتروني</label><input id="aMail" type="email" autocomplete="email" dir="ltr"></div>
-      <div class="field"><label for="aPass">كلمة السر</label><input id="aPass" type="password" autocomplete="current-password" dir="ltr"></div>
-      <div class="field" id="refF" hidden><label for="aRef">كود الإحالة (اختياري)</label><input id="aRef" dir="ltr"></div>
-      <p class="err" id="authErr" hidden></p>
-      <button type="button" class="btn primary" id="authGo">دخول</button>
-      <p class="note" style="text-align:center"><span id="authAsk">ليس عندك حساب؟</span> <button type="button" class="link" id="authSwap">أنشئ حساباً</button></p>
+    <div id="accBox" style="display:grid;gap:16px"></div>
+  </section>
+
+  <!-- الدعم -->
+  <section class="wrap view" id="v-support" hidden>
+    <div class="vh"><h2>مركز الدعم</h2></div>
+    <div class="supcard" id="supMain"></div>
+    <div id="supOrders" style="display:grid;gap:10px"></div>
+    <div style="display:grid;gap:10px"><div class="sh"><h2>أسئلة شائعة</h2></div><div class="faq" id="faqAll"></div></div>
+    <div class="menu">
+      <button type="button" data-policy="terms"><span class="mi"><svg class="ic"><use href="#i-doc"/></svg></span>شروط الاستخدام<svg class="ic go"><use href="#i-left"/></svg></button>
+      <button type="button" data-policy="refund"><span class="mi"><svg class="ic"><use href="#i-refresh"/></svg></span>سياسة الاسترجاع<svg class="ic go"><use href="#i-left"/></svg></button>
+      <button type="button" data-policy="privacy"><span class="mi"><svg class="ic"><use href="#i-shield"/></svg></span>الخصوصية<svg class="ic go"><use href="#i-left"/></svg></button>
     </div>
-    <div id="profBox" hidden>
-      <div class="vh"><h2>حسابي</h2><button class="btn ghost sm" type="button" id="logoutBtn">خروج</button></div>
-      <div class="item glass" style="margin-top:12px">
-        <b id="pName">—</b><span class="muted" id="pMail" dir="ltr"></span><span class="muted" id="pPhone" dir="ltr"></span>
-        <div class="r"><span class="muted">كود الإحالة:</span><code class="code" id="pRef"></code><button class="mini" type="button" id="copyRef">نسخ</button></div>
-      </div>
-      <h3 style="margin-top:16px">حساباتي المحفوظة</h3>
-      <div class="list" id="savedList"></div>
-      <div id="adminLink" hidden style="margin-top:16px"><button class="btn primary" type="button" id="goAdmin">لوحة الإدارة</button></div>
-    </div>
+    <footer class="foot" data-foot></footer>
   </section>
 
   <!-- الإدارة -->
   <section class="wrap view" id="v-admin" hidden>
-    <div class="vh"><h2>لوحة الإدارة</h2><button class="btn ghost sm" type="button" id="admBack">رجوع</button></div>
+    <div class="vh"><h2>لوحة الإدارة</h2><button class="btn ghost sm" type="button" data-go="account">رجوع</button></div>
     <div class="seg" id="admSeg"></div>
     <div id="admBody" class="list"></div>
   </section>
+
+  <!-- الدخول -->
+  <section class="wrap view" id="v-auth" hidden>
+    <div class="auth-top">
+      <div class="auth-logo"><svg class="ic"><use href="#i-gem"/></svg></div>
+      <h1 class="auth-name" dir="ltr">Abou Isaac Store</h1>
+      <p class="muted">شحن الألعاب والبطاقات الرقمية</p>
+    </div>
+    <div class="auth-card glass">
+      <div class="tabs2" role="group" aria-label="نوع الدخول">
+        <button type="button" data-amode="in" aria-pressed="true">تسجيل الدخول</button>
+        <button type="button" data-amode="up" aria-pressed="false">حساب جديد</button>
+      </div>
+      <div class="field" id="nameF" hidden><label for="aName">الاسم</label><input id="aName" autocomplete="name"></div>
+      <div class="field" id="phoneF" hidden><label for="aPhone">رقم الهاتف</label><input id="aPhone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
+      <div class="field"><label for="aMail">البريد الإلكتروني</label><input id="aMail" type="email" autocomplete="email" dir="ltr" placeholder="name@gmail.com"></div>
+      <div class="field"><label for="aPass">كلمة السر</label><div class="pw"><input id="aPass" type="password" autocomplete="current-password" dir="ltr"><button type="button" id="pwEye" aria-label="إظهار كلمة السر"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+      <div class="field" id="refF" hidden><label for="aRef">كود الإحالة (اختياري)</label><input id="aRef" dir="ltr" autocomplete="off"></div>
+      <p class="err" id="authErr" hidden></p>
+      <button type="button" class="btn primary block" id="authGo">دخول</button>
+      <p class="note" style="text-align:center">أو <button type="button" class="link" data-go="home">تصفّح المتجر كزائر</button></p>
+    </div>
+    <div class="auth-foot" data-foot-auth></div>
+  </section>
 </main>
 
-<div class="pill" id="pill"><a class="glass" id="pillA"><span class="t"><b id="pillT">—</b><small id="pillS"></small></span><span class="go">أكمل الطلب</span></a></div>
+<div class="sum" id="sum"><div class="in glass"><div class="tt"><small id="sumL">المجموع</small><b id="sumT">0 دج</b></div><button type="button" class="btn primary" id="sumBtn">اختر باقة</button></div></div>
 
 <div class="dock"><div class="dockrow">
   <nav class="tabs glass" id="tabs" aria-label="التنقل">
     <span class="lens" id="lens" aria-hidden="true"></span>
-    <a data-v="shop" class="on"><svg class="i"><use href="#i-shop"/></svg>المتجر</a>
-    <a data-v="orders"><svg class="i"><use href="#i-bag"/></svg>طلباتي<span class="cnt" id="cnt" hidden>0</span></a>
-    <a data-v="wallet"><svg class="i"><use href="#i-wallet"/></svg>محفظتي</a>
-    <a data-v="account"><svg class="i"><use href="#i-user"/></svg>حسابي</a>
+    <a href="#/home" data-v="home" class="on"><svg class="ic"><use href="#i-home"/></svg>الرئيسية</a>
+    <a href="#/orders" data-v="orders"><svg class="ic"><use href="#i-orders"/></svg>طلباتي<span class="cnt" id="cnt" hidden>0</span></a>
+    <a href="#/wallet" data-v="wallet"><svg class="ic"><use href="#i-wallet"/></svg>محفظتي</a>
+    <a href="#/account" data-v="account"><svg class="ic"><use href="#i-user"/></svg>حسابي</a>
   </nav>
-  <a class="round glass" id="chatBtn" href="#" target="_blank" rel="noopener" aria-label="تواصل معنا على واتساب"><svg class="i"><use href="#i-chat"/></svg></a>
+  <a class="round" id="chatBtn" href="#" target="_blank" rel="noopener" aria-label="تواصل معنا على واتساب"><svg class="ic"><use href="#i-wa"/></svg></a>
 </div></div>
 
 <div id="toast" class="toast glass" hidden role="status"></div>
@@ -314,19 +504,39 @@ svg.i{width:1.4em;height:1.4em;flex:none;display:block}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-/* ============ الإعدادات: عدّل هذه القيم فقط ============ */
+/* ================= الإعدادات: عدّل هذه القيم فقط ================= */
 const SUPABASE_URL = "https://pscumjkmnsbvdeaftzgc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_WzrdFx5gjVMkJpQkecZ0VA_hCbSupXT";
-const STORE_WHATSAPP = "213558805531";
+const STORE_NAME = "Abou Isaac Store";
+const STORE_WHATSAPP = "213558805531";      // رقم واتساب بصيغة دولية بدون +
+const STORE_EMAIL = "abouisaacstore@gmail.com";
+const STORE_PHONE = "0558 80 55 31";        // الصيغة التي تظهر للزبون
+const STORE_CITY = "الجزائر";
 const ACCOUNT = { name:"MEZAG IBRAHIM ELKHALIL", rip:"00799999004550979761", ccp:"45509797", cle:"17", flexy:"0558805531" };
-/* ======================================================== */
+const TIERS = [["bronze","برونزي",0],["silver","فضي",2000],["gold","ذهبي",8000],["diamond","ماسي",20000]];
+const FAQ = [
+  ["أين أجد الـ ID الخاص بي؟","افتح اللعبة ثم ملفك الشخصي، وستجد الرقم تحت اسمك. انسخه كما هو بدون مسافات."],
+  ["كم يستغرق الشحن؟","يبدأ التنفيذ بعد تأكيد الدفع، وغالباً يتم الشحن بعده بقليل. إذا تأخر طلبك راسلنا على واتساب."],
+  ["هل تطلبون كلمة سر حسابي؟","لا. نحتاج الـ ID فقط، ولا تشارك كلمة سر حسابك مع أي شخص."],
+  ["ماذا لو كتبت الـ ID بالخطأ؟","الشحن يذهب إلى الـ ID المكتوب، لذلك تأكد منه قبل التأكيد. إن أخطأت راسلنا فوراً على واتساب، فقد نستطيع المساعدة قبل التنفيذ."],
+  ["كيف أدفع؟","من المحفظة، أو بريدي موب، أو CCP مع رفع صورة الوصل، أو الفليكسي. الفليكسي عليه رسوم تحويل تظهر قبل التأكيد."],
+  ["كيف أستلم كود البطاقة الرقمية؟","بعد اكتمال الطلب يظهر الكود في صفحة طلباتي، اضغط إظهار الكود ثم نسخ."]
+];
+const POLICIES = {
+  terms:{t:"شروط الاستخدام",b:["الشحن يتم عبر ID اللاعب فقط، ولا نطلب كلمة سر حسابك أبداً.","تأكد من صحة الـ ID قبل تأكيد الطلب، فلا نتحمل الشحن إلى ID خاطئ.","يبدأ تنفيذ الطلب بعد تأكيد الدفع.","الأسعار قابلة للتغيير، ويُطبَّق السعر الظاهر وقت تأكيد الطلب."]},
+  refund:{t:"سياسة الاسترجاع",b:["إذا تعذّر تنفيذ طلبك نعيد المبلغ إلى محفظتك في الموقع.","لا يمكن استرجاع طلب تم شحنه بنجاح.","الأكواد الرقمية لا تُسترجع بعد كشفها."]},
+  privacy:{t:"الخصوصية",b:["نحفظ اسمك وبريدك ورقم هاتفك وطلباتك لتنفيذ الخدمة فقط.","لا نحفظ بيانات بطاقتك البنكية.","صور الوصولات يراها المشرف فقط."]}
+};
+/* ================================================================= */
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n||0).toLocaleString("en") + " دج";
-const dt = s => new Date(s).toLocaleString("fr-DZ",{dateStyle:"short",timeStyle:"short"});
-const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", flexy:"فليكسي"};
+const dt = s => { const d=new Date(s), p=n=>String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const ic = (n,c="") => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const wa = t => `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(t)}`;
+const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", flexy:"فليكسي", chargily:"بطاقة فيزا / دولي"};
 const ERR = {
   AUTH_REQUIRED:"سجّل الدخول أولاً.", BAD_PLAYER_ID:"الـ ID غير صحيح، يجب أن يكون أرقاماً (6 إلى 15 رقماً).",
   DUPLICATE_ORDER:"أرسلت هذا الطلب قبل قليل. انتظر دقيقتين ثم أعد المحاولة.", INSUFFICIENT_BALANCE:"رصيد المحفظة لا يكفي.",
@@ -335,50 +545,72 @@ const ERR = {
   ALREADY_REVIEWED:"تمت مراجعة هذا الوصل من قبل.", ORDER_NOT_PENDING:"هذا الطلب ليس بانتظار الدفع.", ORDER_NOT_PAYABLE:"لا يمكن إتمام هذا الطلب في حالته الحالية.",
   "Invalid login credentials":"البريد أو كلمة السر غير صحيحة.", "User already registered":"هذا البريد مسجّل من قبل.", "Email not confirmed":"أكّد بريدك الإلكتروني من الرسالة التي وصلتك أولاً."
 };
-const errText = e => { const m = (e && e.message) || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return "حدث خطأ: " + m; };
+const errText = e => { const m=(e&&e.message)||String(e); for(const k in ERR) if(m.includes(k)) return ERR[k]; return "حدث خطأ: "+m; };
+const GTHEME = {"free-fire":"linear-gradient(135deg,#ff8a3d,#d93a0b)", "efootball":"linear-gradient(135deg,#4aa3ff,#1740b0)"};
+const gTheme = g => GTHEME[g.slug] || (g.input_type==="gift_card" ? "linear-gradient(135deg,#9b82ff,#4a2fc4)" : "linear-gradient(135deg,#17c9a6,#0c6f9e)");
+const gIcon = g => g.slug==="free-fire" ? "gem" : g.slug==="efootball" ? "coin" : g.input_type==="gift_card" ? "card" : "gamepad";
 
 let sb = null;
-const S = { user:null, profile:null, games:[], packages:[], flexyFee:.16, game:null, pkg:null, method:"wallet", view:"shop",
-            saved:[], orders:[], authMode:"in", adminTab:"receipts" };
+const S = { user:null, profile:null, games:[], packages:[], flexyFee:.16, loaded:false, route:{v:"home",a:null},
+  sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", prefill:null };
 
 function toast(msg, ok=true){
-  const t=$("#toast"); t.textContent=msg; t.style.color = ok ? "var(--fg)" : "var(--warn)"; t.hidden=false;
+  const t=$("#toast"); t.textContent=msg; t.style.color = ok ? "var(--fg)" : "var(--bad)"; t.hidden=false;
   clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true, 3500);
 }
 async function run(fn, btn){
   if(btn) btn.disabled = true;
   try { return await fn(); } catch(e){ toast(errText(e), false); return undefined; } finally { if(btn) btn.disabled = false; }
 }
-async function rpc(name, args){ const {data,error} = await sb.rpc(name, args||{}); if(error) throw error; return data; }
-async function q(builder){ const {data,error} = await builder; if(error) throw error; return data; }
+async function rpc(name, args){ const {data,error}=await sb.rpc(name,args||{}); if(error) throw error; return data; }
+async function q(b){ const {data,error}=await b; if(error) throw error; return data; }
 function copyText(t, btn){
-  navigator.clipboard?.writeText(t).then(()=>{ if(btn){ const o=btn.textContent; btn.textContent="تم"; setTimeout(()=>btn.textContent=o,1200);} else toast("تم النسخ"); })
-    .catch(()=>toast("انسخ يدوياً", false));
+  navigator.clipboard?.writeText(t).then(()=>{ if(btn){ const o=btn.textContent; btn.textContent="تم"; setTimeout(()=>btn.textContent=o,1200);} else toast("تم النسخ"); }).catch(()=>toast("انسخ يدوياً", false));
 }
 
-/* ---------- التنقل ---------- */
-const VIEWS = ["shop","orders","wallet","account"];
-const lens = $("#lens"), tabsEl = $("#tabs");
-let cur = 0, suppress = 0, drag = null;
-function setLens(i){
-  if(i!==cur){ lens.classList.remove("pop"); void lens.offsetWidth; lens.classList.add("pop"); }
-  cur = i; lens.style.setProperty("--x", `${-100*i}%`);
+/* ---------- القالب المشترك ---------- */
+function footHtml(){
+  return `<div class="brand" dir="ltr"><span class="logo">${ic("gem")}</span>${STORE_NAME}</div>
+    <div class="fl"><button type="button" data-policy="terms">الشروط</button><button type="button" data-policy="refund">الاسترجاع</button><button type="button" data-policy="privacy">الخصوصية</button><button type="button" data-go="support">الدعم</button></div>
+    <div>${STORE_CITY} · واتساب <span dir="ltr">${STORE_PHONE}</span></div><div><a href="mailto:${STORE_EMAIL}" dir="ltr" style="color:inherit">${STORE_EMAIL}</a></div><div dir="ltr">© 2026 ${STORE_NAME}</div>`;
 }
-async function go(v){
-  S.view = v;
-  $$("main > section").forEach(s => s.hidden = s.id !== "v-"+v);
-  const tab = v==="admin" ? "account" : v;
-  $$(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.v===tab));
-  setLens(Math.max(0,VIEWS.indexOf(tab)));
-  $("#pill").classList.toggle("on", v==="shop" && !!S.pkg);
-  window.scrollTo({top:0});
-  if(v==="orders") await run(loadOrders);
-  if(v==="wallet") await run(renderWallet);
-  if(v==="account") await run(renderAccount);
-  if(v==="admin") await run(renderAdmin);
+function faqHtml(list){ return list.map(([a,b])=>`<details><summary>${esc(a)}${ic("down")}</summary><p>${esc(b)}</p></details>`).join(""); }
+function supHtml(){
+  return `<span class="si">${ic("wa")}</span><div><h3>تحتاج مساعدة؟</h3><p>راسلنا مباشرة على واتساب <span dir="ltr">${STORE_PHONE}</span></p></div>
+    <a class="btn wa" target="_blank" rel="noopener" href="${wa("مرحباً "+STORE_NAME+"، أحتاج مساعدة")}">واتساب</a>
+    <a class="btn ghost" href="mailto:${STORE_EMAIL}?subject=${encodeURIComponent("دعم "+STORE_NAME)}" style="flex-basis:100%">${ic("mail")}<span dir="ltr">${STORE_EMAIL}</span></a>`;
 }
-tabsEl.addEventListener("click", e => { const a=e.target.closest("a[data-v]"); if(a && Date.now()>=suppress) go(a.dataset.v); });
-tabsEl.addEventListener("pointerdown", e => { drag = {x:e.clientX, moved:false, idx:cur}; });
+function needLogin(why){
+  return `<div class="empty">${ic("user")}<div>سجّل دخولك ${why}.</div><button type="button" class="btn primary" data-login="${S.route.v}${S.route.a?"/"+S.route.a:""}">تسجيل الدخول</button></div>`;
+}
+
+/* ---------- الأعلى ---------- */
+function paintTop(){
+  const a=[];
+  if(S.user && S.profile) a.push(`<button type="button" class="chipbtn" data-go="wallet" aria-label="محفظتي">${ic("wallet")}<span>${fmt(S.profile.wallet_balance)}</span></button>`);
+  else a.push(`<button type="button" class="chipbtn pri" data-login="${S.route.v==="auth"?"home":(S.route.v+(S.route.a?"/"+S.route.a:""))}">${ic("user")}<span class="lbl">دخول</span></button>`);
+  a.push(`<button type="button" class="ibtn" data-go="support" aria-label="الدعم">${ic("headset")}</button>`);
+  $("#acts").innerHTML = a.join("");
+}
+
+/* ---------- التوجيه ---------- */
+function parse(){ const p=location.hash.replace(/^#\/?/,"").split("/"); return {v:p[0]||"home", a:p[1]||null}; }
+function nav(path, replace){
+  const t="#/"+path;
+  if(location.hash===t){ render(); return; }
+  if(replace) location.replace(t); else location.hash=t;
+}
+const TABS = ["home","orders","wallet","account"];
+const lens=$("#lens"), tabsEl=$("#tabs");
+let cur=0, suppress=0, drag=null;
+function setDock(v){
+  const m={home:0,game:0,orders:1,wallet:2,account:3,auth:3,admin:3}, i = v in m ? m[v] : -1;
+  $$(".tabs a").forEach(a=>a.classList.toggle("on", i>=0 && a.dataset.v===TABS[i]));
+  lens.style.opacity = i<0 ? 0 : 1;
+  if(i>=0){ if(!lens.dataset.s){ lens.classList.add("nt"); } else if(i!==cur){ lens.classList.remove("pop"); void lens.offsetWidth; lens.classList.add("pop"); } cur=i; lens.style.setProperty("--x", `${-100*i}%`); if(!lens.dataset.s){ lens.dataset.s=1; void lens.offsetWidth; requestAnimationFrame(()=>lens.classList.remove("nt")); } }
+}
+tabsEl.addEventListener("click", e => { if(Date.now()<suppress){ e.preventDefault(); e.stopPropagation(); } }, true);
+tabsEl.addEventListener("pointerdown", e => { drag={x:e.clientX,moved:false,idx:cur}; });
 tabsEl.addEventListener("pointermove", e => {
   if(!drag) return;
   if(!drag.moved){ if(Math.abs(e.clientX-drag.x)<8) return; drag.moved=true; tabsEl.setPointerCapture(e.pointerId); lens.classList.add("drag"); }
@@ -388,297 +620,441 @@ tabsEl.addEventListener("pointermove", e => {
 });
 function endDrag(){
   if(!drag) return; const d=drag; drag=null; if(!d.moved) return;
-  lens.classList.remove("drag"); lens.style.translate=""; suppress = Date.now()+350; go(VIEWS[d.idx]);
+  lens.classList.remove("drag"); lens.style.translate=""; suppress=Date.now()+350; nav(TABS[d.idx]);
 }
 tabsEl.addEventListener("pointerup", endDrag); tabsEl.addEventListener("pointercancel", endDrag);
 
-/* ---------- المتجر ---------- */
-const iconOf = g => g.input_type==="gift_card" ? "card" : (g.slug==="efootball" ? "coin" : "gem");
-function renderCats(){
-  const cats = [{id:"all",name:"الكل"}, ...S.games.map(g=>({id:g.id,name:g.name}))];
-  $("#cats").innerHTML = cats.map(c=>`<button type="button" class="cat glass" data-c="${esc(c.id)}" aria-pressed="${(S.catFilter||"all")===c.id}">${esc(c.name)}</button>`).join("");
+async function render(){
+  let {v,a}=parse();
+  if(!["home","game","orders","wallet","account","support","admin","auth"].includes(v)) v="home";
+  if(v==="account" && !S.user){ S.after="account"; return nav("auth",true); }
+  if(v==="admin" && !(S.profile && S.profile.is_admin)) return nav("home",true);
+  if(v==="auth" && S.user) return nav("home",true);
+  if(v==="game" && !S.games.find(g=>g.id===a)) return nav("home",true);
+  S.route={v,a};
+  document.body.classList.toggle("auth", v==="auth");
+  $$("main > section").forEach(s=>s.hidden = s.id!=="v-"+v);
+  const el=$("#v-"+v); if(render.last!==v+"/"+a){ el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); } render.last=v+"/"+a;
+  setDock(v); paintTop();
+  window.scrollTo({top:0,behavior:"instant"});
+  try{
+    if(v==="home") renderHome();
+    else if(v==="game") openGame(a);
+    else if(v==="orders") await renderOrders();
+    else if(v==="wallet") await renderWallet();
+    else if(v==="account") await renderAccount();
+    else if(v==="support") await renderSupport();
+    else if(v==="admin") await renderAdmin();
+    else if(v==="auth") authUI();
+  }catch(e){ toast(errText(e), false); }
+  paintSum();
 }
-function renderCatalog(){
-  const list = (S.catFilter && S.catFilter!=="all") ? S.games.filter(g=>g.id===S.catFilter) : S.games;
-  $("#catalog").innerHTML = list.map(g => {
-    const pk = S.packages.filter(p=>p.game_id===g.id);
-    if(!pk.length) return "";
-    return `<div style="margin-bottom:24px"><div class="vh" style="margin-bottom:10px"><h2 style="font-size:1.25rem">${esc(g.name)}</h2></div>
-      <div class="grid">${pk.map(p=>`<button type="button" class="pkg glass" data-p="${esc(p.id)}" aria-pressed="${S.pkg&&S.pkg.id===p.id}">
-        <span class="amt"><svg class="i"><use href="#i-${iconOf(g)}"/></svg>${p.amount?Number(p.amount).toLocaleString("en"):esc(p.name)}</span>
-        <span class="unit">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span>
-        <span class="price">${fmt(p.price_dzd)}</span></button>`).join("")}</div></div>`;
-  }).join("") || `<div class="empty">لا توجد باقات حالياً.</div>`;
+window.addEventListener("hashchange", render);
+
+/* ---------- الرئيسية ---------- */
+function renderHome(){
+  const n = S.profile && S.profile.full_name ? S.profile.full_name.trim().split(" ")[0] : "";
+  $("#hello").textContent = n ? `مرحباً ${n}` : "مرحباً بك";
+  $("#heroWa").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
+  $("#supHome").innerHTML = supHtml();
+  $("#faqHome").innerHTML = faqHtml(FAQ.slice(0,3));
+  $$("[data-foot]").forEach(f=>f.innerHTML=footHtml());
+  paintGames();
 }
+function paintGames(){
+  const key=S.q.trim().toLowerCase();
+  $$("#gcats .fchip").forEach(b=>b.setAttribute("aria-pressed", b.dataset.gcat===S.gcat));
+  if(!S.loaded){ $("#games").innerHTML=`<div class="sk"></div><div class="sk"></div>`; return; }
+  const list=S.games.filter(g=>(S.gcat==="all" || (S.gcat==="cards" ? g.input_type==="gift_card" : g.input_type!=="gift_card")) && (!key || g.name.toLowerCase().includes(key)));
+  $("#games").innerHTML = list.length ? list.map(g=>{
+    const ps=S.packages.filter(p=>p.game_id===g.id).map(p=>Number(p.price_dzd));
+    const from = ps.length ? `ابتداءً من ${fmt(Math.min(...ps))}` : "قريباً";
+    return `<button type="button" class="gt" style="--g:${gTheme(g)}" data-game="${esc(g.id)}"><span class="gi">${ic(gIcon(g))}</span><span class="gb"><b>${esc(g.name)}</b><small>${from}</small></span><span class="go">${ic("left")}</span></button>`;
+  }).join("") : `<div class="empty" style="grid-column:1/-1">${ic("search")}<div>لا توجد نتائج لبحثك.</div></div>`;
+}
+
+/* ---------- صفحة اللعبة ---------- */
+const PM = [
+  ["wallet","wallet","المحفظة","دفع فوري من رصيدك"],
+  ["baridimob","phone","بريدي موب","حوّل ثم ارفع صورة الوصل"],
+  ["ccp","mail","CCP","ادفع ثم ارفع صورة الوصل"],
+  ["flexy","bolt","فليكسي","تُضاف رسوم تحويل"],
+  ["chargily","card","بطاقة فيزا / دولي","Visa · Mastercard · دفع دولي"]
+];
+function curG(){ return S.games.find(g=>g.id===S.sel.gameId); }
+function curP(){ return S.packages.find(p=>p.id===S.sel.pkgId); }
 function curTotal(){
-  if(!S.pkg) return {base:0,fee:0,total:0};
-  const base = Number(S.pkg.price_dzd);
-  const total = S.method==="flexy" ? Math.round(base*(1+S.flexyFee)) : base;
-  return {base, fee: total-base, total};
+  const p=curP(); if(!p) return {base:0,fee:0,total:0};
+  const base=Number(p.price_dzd), total = S.sel.method==="flexy" ? Math.round(base*(1+S.flexyFee)) : base;
+  return {base,fee:total-base,total};
 }
-function renderPanel(){
-  const p=S.pkg, g=S.game, t=curTotal();
-  $("#sel").innerHTML = p ? `<div><b>${esc(p.name)}</b><small>${esc(g.name)}</small></div><b>${fmt(p.price_dzd)}</b>` : `<span class="muted">لم تختر باقة بعد</span>`;
-  const isCard = g && g.input_type==="gift_card";
-  $("#pidBox").hidden = isCard; $("#saveBox").hidden = isCard || !S.user;
-  if(g && !isCard) $("#pidLabel").textContent = "ID لاعب " + g.name;
-  const chips = S.saved.filter(s=>g && s.game_id===g.id);
-  $("#savedChips").innerHTML = chips.map(c=>`<button type="button" class="chip" data-id="${esc(c.player_id)}">${esc(c.nickname||c.player_id)}</button>`).join("");
-  const bal = S.profile ? Number(S.profile.wallet_balance) : 0;
-  $("#pays").innerHTML = Object.keys(PAY).map(k=>{
-    const off = k==="wallet" && (!S.user || bal < t.total);
-    return `<button type="button" class="pay" data-m="${k}" aria-pressed="${S.method===k}" ${off?"disabled":""}>${PAY[k]}${k==="wallet"&&S.user?` <small>(${fmt(bal)})</small>`:""}</button>`;
+function openGame(id){
+  const g=S.games.find(x=>x.id===id);
+  if(S.sel.gameId!==id) S.sel={gameId:id,pkgId:null,method:S.sel.method==="wallet"?"baridimob":S.sel.method,pid:""};
+  if(S.prefill){ if(S.prefill.pkgId) S.sel.pkgId=S.prefill.pkgId; if(S.prefill.pid) S.sel.pid=S.prefill.pid; S.prefill=null; }
+  const isCard=g.input_type==="gift_card";
+  if(!isCard && !S.sel.pid){ const sv=S.saved.find(s=>s.game_id===id); if(sv) S.sel.pid=sv.player_id; }
+  $("#gameBody").innerHTML = `
+    <div class="gh"><button type="button" class="ibtn" data-go="home" aria-label="رجوع">${ic("right")}</button>
+      <span class="gi" style="--g:${gTheme(g)}">${ic(gIcon(g))}</span><div><h2>${esc(g.name)}</h2><p>${isCard?"أكواد رقمية تصلك في طلباتي":"شحن مباشر عبر ID اللاعب"}</p></div></div>
+    <div class="steps">
+      ${isCard?"":`<div class="step"><h3>أدخل ID اللاعب</h3>
+        <div class="field"><div class="idrow"><input id="pid" inputmode="numeric" autocomplete="off" placeholder="مثال: 5123456789" value="${esc(S.sel.pid)}" aria-label="ID اللاعب"><span id="idOk" hidden>${ic("checkc")}</span></div>
+          <small>تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small><div class="err" id="idErr" hidden></div></div>
+        <div class="chips" id="savedChips"></div>
+        <label class="chk" id="saveBox"><input id="saveId" type="checkbox"> احفظ هذا الـ ID في حساباتي المحفوظة</label></div>`}
+      <div class="step"><h3>اختر الباقة</h3><div class="pgrid" id="pgrid"></div></div>
+      <div class="step"><h3>اختر طريقة الدفع</h3><div class="prs" id="prs"></div></div>
+    </div>`;
+  paintChips(); paintPkgs(); paintPay(); idState();
+}
+function paintChips(){
+  const box=$("#savedChips"); if(!box) return;
+  const list=S.saved.filter(s=>s.game_id===S.sel.gameId);
+  box.innerHTML = list.map(c=>`<button type="button" class="chip" data-chipid="${esc(c.player_id)}">${esc(c.player_id)}</button>`).join("");
+}
+function paintPkgs(){
+  const g=curG(), grid=$("#pgrid"); if(!grid) return;
+  const ps=S.packages.filter(p=>p.game_id===g.id);
+  grid.innerHTML = ps.length ? ps.map(p=>`<button type="button" class="pk" data-pick="${esc(p.id)}" aria-pressed="${S.sel.pkgId===p.id}">
+      ${p.bonus_text?`<span class="tag">${esc(p.bonus_text)}</span>`:""}
+      <span class="a">${ic(gIcon(g))}${p.amount?Number(p.amount).toLocaleString("en"):esc(p.name)}</span>
+      <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${fmt(p.price_dzd)}</span></button>`).join("")
+    : `<div class="empty" style="grid-column:1/-1">${ic("gamepad")}<div>لا توجد باقات لهذه اللعبة حالياً.</div></div>`;
+}
+function paintPay(){
+  const box=$("#prs"); if(!box) return;
+  const t=curTotal(), bal=S.profile?Number(S.profile.wallet_balance):0;
+  if(S.sel.method==="wallet" && (!S.user || (t.total && bal<t.total))) S.sel.method="baridimob";
+  box.innerHTML = PM.map(([k,icon,name,desc])=>{
+    const off = k==="wallet" && (!S.user || (t.total && bal<t.total));
+    let d=desc;
+    if(k==="wallet") d = S.user ? `رصيدك ${fmt(bal)}${t.total&&bal<t.total?" · لا يكفي":""}` : "سجّل الدخول لاستعمال المحفظة";
+    if(k==="flexy") d = `رسوم تحويل ${Math.round(S.flexyFee*100)}%${t.base?` · المجموع ${fmt(Math.round(t.base*(1+S.flexyFee)))}`:""}`;
+    return `<button type="button" class="pr" data-method="${k}" aria-pressed="${S.sel.method===k}" ${off?"disabled":""}><span class="pi">${ic(icon)}</span><span class="pt"><b>${name}</b><small>${d}</small></span><span class="rd"></span></button>`;
   }).join("");
-  if(S.method==="wallet" && (!S.user || bal < t.total)){ S.method = "baridimob"; return renderPanel(); }
-  $("#fee").hidden = !(p && S.method==="flexy"); $("#feeV").textContent = "+ " + fmt(t.fee);
-  $("#total").textContent = fmt(t.total);
-  $("#pill").classList.toggle("on", S.view==="shop" && !!p);
-  if(p){ $("#pillT").textContent = p.name; $("#pillS").textContent = fmt(t.total); }
+}
+function idOk(){ const g=curG(); if(!g||g.input_type==="gift_card") return true; return /^[0-9]{6,15}$/.test(S.sel.pid.trim()); }
+function idState(){
+  const g=curG(); if(!g||g.input_type==="gift_card") return;
+  const v=S.sel.pid.trim(), ok=idOk();
+  $("#idOk").hidden = !ok; $("#idErr").hidden = ok || !v; $("#idErr").textContent = "الـ ID يجب أن يكون أرقاماً فقط (من 6 إلى 15 رقماً).";
+  const dup = S.saved.some(s=>s.game_id===g.id && s.player_id===v);
+  $("#saveBox").hidden = !S.user || dup || !ok;
+}
+function paintSum(){
+  const on = S.route.v==="game" && !!curG();
+  $("#sum").classList.toggle("on", on);
+  if(!on) return;
+  const p=curP(), t=curTotal(), b=$("#sumBtn");
+  $("#sumT").textContent = p ? fmt(t.total) : "—";
+  $("#sumL").textContent = p ? (S.sel.method==="flexy" ? `شامل رسوم الفليكسي ${fmt(t.fee)}` : p.name) : "المجموع";
+  if(!p){ b.textContent="اختر باقة"; b.disabled=true; }
+  else if(!S.user){ b.textContent="سجّل الدخول للمتابعة"; b.disabled=false; }
+  else if(!idOk()){ b.textContent="أدخل الـ ID"; b.disabled=true; }
+  else { b.textContent="تأكيد الطلب"; b.disabled=false; }
 }
 async function placeOrder(){
-  if(!S.pkg) return toast("اختر باقة أولاً.", false);
-  if(!S.user){ toast("سجّل الدخول لإكمال الطلب.", false); return go("account"); }
-  const isCard = S.game.input_type==="gift_card";
-  const pid = $("#pid").value.trim();
-  if(!isCard && !/^[0-9]{6,15}$/.test(pid)) { $("#err").hidden=false; $("#err").textContent="الـ ID يجب أن يكون أرقاماً فقط (6 إلى 15 رقماً)."; return; }
-  $("#err").hidden = true;
-  const id = await run(()=>rpc("create_order",{p_package:S.pkg.id,p_player:isCard?null:pid,p_server:null,p_method:S.method}), $("#placeBtn"));
+  const g=curG(), p=curP(); if(!g||!p) return;
+  if(!S.user){ S.after="game/"+g.id; return nav("auth"); }
+  const isCard=g.input_type==="gift_card", pid=S.sel.pid.trim();
+  if(!isCard && !idOk()) return idState();
+  const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:isCard?null:pid,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
-  if(!isCard && $("#saveId").checked && !S.saved.some(s=>s.game_id===S.game.id && s.player_id===pid)){
-    await run(async()=>{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:S.game.id,player_id:pid})); await loadSaved(); });
+  if(!isCard && $("#saveId")?.checked && !S.saved.some(s=>s.game_id===g.id && s.player_id===pid)){
+    await run(async()=>{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:g.id,player_id:pid})); await loadSaved(); });
   }
-  await refreshProfile();
-  if(S.method==="wallet"){ toast("تم الدفع من المحفظة."); await go("orders"); }
-  else { await go("orders"); openPay(id); }
+  await refreshProfile(); paintTop();
+  S.sel.pkgId=null;
+  if(S.sel.method==="wallet"){ toast("تم الدفع من المحفظة."); nav("orders"); }
+  else { nav("orders"); setTimeout(()=>openPay(id), 250); }
 }
 
 /* ---------- نافذة الدفع ورفع الوصل ---------- */
-function showModal(html){ const m=$("#modal"); m.innerHTML=`<div class="sheet glass">${html}</div>`; m.hidden=false; }
-function closeModal(){ $("#modal").hidden = true; $("#modal").innerHTML=""; }
+function showModal(html){ const m=$("#modal"); m.innerHTML=`<div class="sheet">${html}</div>`; m.hidden=false; }
+function closeModal(){ $("#modal").hidden=true; $("#modal").innerHTML=""; }
 $("#modal").addEventListener("click", e => { if(e.target.id==="modal" || e.target.closest("[data-close]")) closeModal(); });
-function row(l,v){ return `<div class="row"><span>${l}</span><code>${esc(v)}</code><button type="button" class="mini" data-copy="${esc(v)}">نسخ</button></div>`; }
+const prow = (l,v) => `<div class="row"><span>${l}</span><code>${esc(v)}</code><button type="button" class="mini" data-copy="${esc(v)}">نسخ</button></div>`;
 async function openPay(orderId){
   const o = await run(()=>q(sb.from("orders").select("id,total_price,payment_method,payment_status,player_id,packages(name)").eq("id",orderId).single()));
   if(!o) return;
-  const name = o.packages?.name || "";
-  let body = "";
-  if(o.payment_method==="baridimob") body = `<b>حوّل ${fmt(o.total_price)} عبر بريدي موب إلى RIP:</b>${row("RIP",ACCOUNT.rip)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
-  else if(o.payment_method==="ccp") body = `<b>ادفع ${fmt(o.total_price)} إلى الحساب البريدي:</b>${row("CCP",ACCOUNT.ccp)}${row("المفتاح Clé",ACCOUNT.cle)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
-  else body = `<b>أرسل فليكسي بقيمة ${fmt(o.total_price)} إلى الرقم:</b>${row("الرقم",ACCOUNT.flexy)}<span class="muted">المبلغ يشمل رسوم التحويل. بعد الإرسال اضغط الزر أدناه لتأكيد الدفع على واتساب.</span>`;
-  const manual = o.payment_method==="baridimob" || o.payment_method==="ccp";
-  const waText = encodeURIComponent(`طلب رقم ${o.id.slice(0,8)} - ${name}\nالمبلغ: ${fmt(o.total_price)}\nطريقة الدفع: ${PAY[o.payment_method]}`);
-  showModal(`<h3>أكمل الدفع</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)}</div>
-    <div class="payinfo">${body}</div>
-    ${manual ? `<div class="field"><label for="rcFile">صورة الوصل</label><input id="rcFile" type="file" accept="image/*"></div>
-      <div class="field"><label for="rcRef">رقم العملية (اختياري لكن يسرّع القبول)</label><input id="rcRef" dir="ltr" autocomplete="off"></div>
-      <p class="err" id="rcErr" hidden></p>
-      <button class="btn primary" id="rcSend" type="button">إرسال الوصل</button>` : ""}
-    <a class="btn ${manual?"ghost":"primary"}" target="_blank" rel="noopener" href="https://wa.me/${STORE_WHATSAPP}?text=${waText}">${manual?"أرسل الوصل أيضاً على واتساب":"تأكيد الدفع على واتساب"}</a>
-    <button class="btn ghost" data-close type="button">لاحقاً</button>`);
-  const send = $("#rcSend");
+  const name=o.packages?.name||"", m=o.payment_method, manual=m==="baridimob"||m==="ccp";
+  let body="";
+  if(m==="baridimob") body=`<b>حوّل ${fmt(o.total_price)} عبر بريدي موب إلى RIP:</b>${prow("RIP",ACCOUNT.rip)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
+  else if(m==="ccp") body=`<b>ادفع ${fmt(o.total_price)} إلى الحساب البريدي:</b>${prow("CCP",ACCOUNT.ccp)}${prow("المفتاح Clé",ACCOUNT.cle)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
+  else if(m==="chargily") body=`<b>الدفع بالبطاقة (فيزا / ماستركارد / دولي)</b><span class="muted">أرسل لنا رقم الطلب وسنرسل لك رابط دفع آمن أو طريقة الدفع المناسبة لبلدك، ثم نؤكد الدفع وننفذ طلبك.</span>${prow("رقم الطلب",o.id.slice(0,8))}<div class="row"><span>المبلغ</span><code>${fmt(o.total_price)}</code></div>`;
+  else body=`<b>أرسل فليكسي بقيمة ${fmt(o.total_price)} إلى الرقم:</b>${prow("الرقم",ACCOUNT.flexy)}<span class="muted">المبلغ يشمل رسوم التحويل. بعد الإرسال أكّد الدفع على واتساب.</span>`;
+  const txt = wa(`طلب رقم ${o.id.slice(0,8)} - ${name}\nالمبلغ: ${fmt(o.total_price)}\nطريقة الدفع: ${PAY[m]}`);
+  showModal(`<h3>أكمل الدفع</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)}</div><div class="payinfo">${body}</div>
+    ${manual?`<div class="field"><label for="rcFile">صورة الوصل</label><input id="rcFile" type="file" accept="image/*"></div>
+      <div class="field"><label for="rcRef">رقم العملية (اختياري، يسرّع القبول)</label><input id="rcRef" dir="ltr" autocomplete="off"></div>
+      <p class="err" id="rcErr" hidden></p><button class="btn primary block" id="rcSend" type="button">إرسال الوصل</button>`:""}
+    <a class="btn ${manual?"ghost":"wa"} block" target="_blank" rel="noopener" href="${txt}">${ic("wa")}${manual?"أرسل الوصل أيضاً على واتساب":m==="chargily"?"اطلب رابط الدفع على واتساب":"أكّد الدفع على واتساب"}</a>
+    <a class="btn ghost block" href="mailto:${STORE_EMAIL}?subject=${encodeURIComponent("طلب "+o.id.slice(0,8))}&body=${encodeURIComponent(`طلب رقم ${o.id.slice(0,8)} - ${name}\nالمبلغ: ${fmt(o.total_price)}\nطريقة الدفع: ${PAY[m]}`)}">${ic("mail")}أو راسلنا بالبريد</a>
+    <button class="btn ghost block" data-close type="button">لاحقاً</button>`);
+  const send=$("#rcSend");
   if(send) send.onclick = () => run(async()=>{
     const f=$("#rcFile").files[0], err=$("#rcErr"); err.hidden=true;
     if(!f){ err.textContent="اختر صورة الوصل أولاً."; err.hidden=false; return; }
-    if(f.size > 6*1024*1024){ err.textContent="الصورة كبيرة (الحد 6 ميغابايت)."; err.hidden=false; return; }
+    if(f.size>6*1024*1024){ err.textContent="الصورة كبيرة (الحد 6 ميغابايت)."; err.hidden=false; return; }
     const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"jpg";
     const path=`${S.user.id}/${o.id}-${Date.now()}.${ext}`;
-    const up = await sb.storage.from("receipts").upload(path, f, {contentType:f.type||"image/jpeg"});
-    if(up.error) throw up.error;
+    const up=await sb.storage.from("receipts").upload(path,f,{contentType:f.type||"image/jpeg"}); if(up.error) throw up.error;
     await rpc("submit_receipt",{p_order:o.id,p_image_path:path,p_tx_ref:$("#rcRef").value.trim()||null,p_amount:Number(o.total_price)});
-    closeModal(); toast("وصلنا الوصل، سنراجعه قريباً."); await loadOrders();
+    closeModal(); toast("وصلنا الوصل، سنراجعه قريباً."); if(S.route.v==="orders") await renderOrders();
   }, send);
+}
+function openPolicy(k){
+  const p=POLICIES[k]; if(!p) return;
+  showModal(`<h3>${p.t}</h3><div class="pol">${p.b.map(x=>`<p>${esc(x)}</p>`).join("")}</div><a class="btn wa block" target="_blank" rel="noopener" href="${wa("مرحباً، عندي سؤال بخصوص: "+p.t)}">${ic("wa")}اسألنا على واتساب</a><button class="btn ghost block" data-close type="button">إغلاق</button>`);
 }
 
 /* ---------- الطلبات ---------- */
-const PST = {pending:["بانتظار الدفع","wait"], paid:["مدفوع","ok"], failed:["فشل الدفع","no"]};
-const FST = {queued:["في الطابور","wait"], processing:["قيد الشحن","wait"], completed:["تم الشحن","ok"], rejected:["مرفوض","no"]};
-async function loadOrders(){
-  const [orders, rcs] = await Promise.all([
-    q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,rejection_reason,player_id,created_at,packages(name,games(name,input_type))").order("created_at",{ascending:false}).limit(60)),
+const OF = [["all","الكل"],["pending","بانتظار الدفع"],["active","قيد التنفيذ"],["done","مكتملة"]];
+function tlHtml(o){
+  const failed = o.payment_status==="failed" || o.fulfillment_status==="rejected";
+  let st=["done","cur","todo"], labels=["تم الطلب","الدفع","الشحن"];
+  if(o.payment_status==="paid" && o.fulfillment_status!=="completed" && !failed) st=["done","done","cur"];
+  if(o.fulfillment_status==="completed") st=["done","done","done"];
+  if(failed){ st = o.payment_status==="paid" ? ["done","done","bad"] : ["done","bad","todo"]; if(o.payment_status==="paid") labels[2]="لم يُنفَّذ"; else labels[1]="فشل الدفع"; }
+  else { labels[1] = st[1]==="cur" ? "بانتظار الدفع" : "تم الدفع"; labels[2] = st[2]==="done" ? "تم الشحن" : st[2]==="cur" ? "قيد الشحن" : "الشحن"; }
+  return `<div class="tl">${st.map((s,i)=>`<div class="s ${s==="todo"?"":s}"><i>${s==="done"?ic("check"):s==="bad"?ic("x"):""}</i><span>${labels[i]}</span></div>`).join("")}</div>`;
+}
+async function renderOrders(){
+  const box=$("#ordersBox");
+  $("#oseg").innerHTML = OF.map(([k,n])=>`<button type="button" data-of="${k}" aria-pressed="${S.of===k}">${n}</button>`).join("");
+  if(!S.user){ box.innerHTML=needLogin("لعرض طلباتك وتتبّع حالتها"); $("#oseg").innerHTML=""; return; }
+  const [orders,rcs] = await Promise.all([
+    q(sb.from("orders").select("id,package_id,total_price,payment_method,payment_status,fulfillment_status,rejection_reason,player_id,created_at,packages(name,game_id,games(name,slug,input_type))").order("created_at",{ascending:false}).limit(60)),
     q(sb.from("payment_receipts").select("order_id,status"))
   ]);
-  S.orders = orders;
-  const rc = {}; rcs.forEach(r => rc[r.order_id] = r.status);
-  const open = orders.filter(o=>o.payment_status==="pending").length;
-  $("#cnt").hidden = !open; $("#cnt").textContent = open;
-  $("#ordersList").innerHTML = orders.length ? orders.map(o=>{
-    const p=PST[o.payment_status], f=FST[o.fulfillment_status], isCard=o.packages?.games?.input_type==="gift_card";
-    let act = "";
-    if(o.payment_status==="pending"){
-      const r = rc[o.id];
-      act = (o.payment_method==="baridimob"||o.payment_method==="ccp") && r==="pending_review"
-        ? `<span class="badge wait">الوصل قيد المراجعة</span>`
-        : `<button class="btn primary sm" data-pay="${o.id}" type="button">أكمل الدفع</button>`;
-    }
-    if(o.payment_status==="paid" && o.fulfillment_status==="completed" && isCard) act = `<button class="btn primary sm" data-code="${o.id}" type="button">إظهار الكود</button>`;
-    return `<div class="item glass"><div class="r"><b>${esc(o.packages?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
-      <div class="r"><span class="muted">${esc(o.packages?.games?.name||"")}${o.player_id?` · <span dir="ltr">${esc(o.player_id)}</span>`:""}</span><span class="muted">${dt(o.created_at)}</span></div>
-      <div class="r"><span><span class="badge ${p[1]}">${p[0]}</span> <span class="badge ${f[1]}">${f[0]}</span> <span class="muted">${PAY[o.payment_method]}</span></span>${act}</div>
-      ${o.rejection_reason?`<div class="err">${esc(o.rejection_reason)}</div>`:""}<div class="code" id="code-${o.id}" hidden></div></div>`;
-  }).join("") : `<div class="empty">لا توجد طلبات بعد.</div>`;
+  S.orders=orders;
+  const rc={}; rcs.forEach(r=>rc[r.order_id]=r.status);
+  const open=orders.filter(o=>o.payment_status==="pending").length;
+  $("#cnt").hidden=!open; $("#cnt").textContent=open;
+  const list=orders.filter(o=>{
+    if(S.of==="pending") return o.payment_status==="pending";
+    if(S.of==="active") return o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status);
+    if(S.of==="done") return o.fulfillment_status==="completed";
+    return true;
+  });
+  box.innerHTML = list.length ? list.map(o=>{
+    const g=o.packages?.games, isCard=g?.input_type==="gift_card", manual=o.payment_method==="baridimob"||o.payment_method==="ccp";
+    const acts=[];
+    if(o.payment_status==="pending") acts.push(manual && rc[o.id]==="pending_review" ? `<span class="badge wait">الوصل قيد المراجعة</span>` : `<button class="btn primary sm" data-pay="${o.id}" type="button">أكمل الدفع</button>`);
+    if(o.fulfillment_status==="completed" && isCard) acts.push(`<button class="btn primary sm" data-code="${o.id}" type="button">إظهار الكود</button>`);
+    if(o.packages) acts.push(`<button class="btn ghost sm" data-reorder="${o.id}" type="button">${ic("refresh")}أعد الطلب</button>`);
+    acts.push(`<a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(`مرحباً، أحتاج مساعدة بخصوص الطلب #${o.id.slice(0,8)}\n${o.packages?.name||""}\nالمبلغ: ${fmt(o.total_price)}`)}">${ic("headset")}مساعدة</a>`);
+    return `<div class="item"><div class="row"><b>${esc(o.packages?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
+      <div class="row"><span class="muted">${esc(g?.name||"")}${o.player_id?` · <span dir="ltr">${esc(o.player_id)}</span>`:""}</span><span class="muted" dir="ltr">${dt(o.created_at)}</span></div>
+      ${tlHtml(o)}
+      ${o.rejection_reason?`<div class="err">${esc(o.rejection_reason)}</div>`:""}
+      <div class="row"><span class="oid">#${o.id.slice(0,8)} · ${PAY[o.payment_method]}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${acts.join("")}</span></div>
+      <div class="code" id="code-${o.id}" hidden></div></div>`;
+  }).join("") : `<div class="empty">${ic("orders")}<div>${orders.length?"لا توجد طلبات في هذا القسم.":"لا توجد طلبات بعد."}</div><button type="button" class="btn primary" data-go="home">تصفّح الألعاب</button></div>`;
 }
-$("#ordersList").addEventListener("click", async e => {
-  const pay = e.target.closest("[data-pay]"); if(pay) return openPay(pay.dataset.pay);
-  const c = e.target.closest("[data-code]");
-  if(c) await run(async()=>{
-    const code = await rpc("get_order_code",{p_order:c.dataset.code});
-    const box = $("#code-"+c.dataset.code);
-    box.hidden=false; box.innerHTML = code ? `${esc(code)} <button class="mini" type="button" data-copy="${esc(code)}">نسخ</button>` : "الكود غير متاح.";
-  }, c);
-});
-$("#refOrders").onclick = () => run(loadOrders);
 
 /* ---------- المحفظة ---------- */
-const VIP = {bronze:"برونزي",silver:"فضي",gold:"ذهبي",diamond:"ماسي"};
-const WT = {deposit:"إيداع",purchase:"شراء",cashback:"كاش باك",referral:"مكافأة إحالة",refund:"استرداد"};
+const WT = {deposit:["إيداع","ok"],purchase:["شراء","no"],cashback:["كاش باك","ok"],referral:["مكافأة إحالة","ok"],refund:["استرداد","ok"]};
 async function renderWallet(){
-  if(!S.user){ $("#walBig").textContent="—"; $("#walList").innerHTML=`<div class="empty">سجّل الدخول لرؤية محفظتك.</div>`; return; }
-  await refreshProfile();
-  const p=S.profile;
-  $("#walBig").textContent = fmt(p.wallet_balance); $("#vipBadge").textContent = VIP[p.vip_tier]||p.vip_tier; $("#ptsTxt").textContent = p.points+" نقطة";
+  const box=$("#walletBox");
+  if(!S.user){ box.innerHTML=needLogin("لعرض محفظتك"); return; }
+  await refreshProfile(); paintTop();
+  const p=S.profile, ti=Math.max(0,TIERS.findIndex(t=>t[0]===p.vip_tier)), next=TIERS[ti+1];
+  const pct = next ? Math.min(100, Math.round((p.points-TIERS[ti][2])/(next[2]-TIERS[ti][2])*100)) : 100;
   const tx = await q(sb.from("wallet_transactions").select("*").order("created_at",{ascending:false}).limit(50));
-  $("#walList").innerHTML = tx.length ? tx.map(t=>`<div class="item glass"><div class="r"><b>${WT[t.type]||t.type}</b><b style="color:${t.amount<0?"var(--warn)":"var(--ok)"}" dir="ltr">${t.amount>0?"+":""}${Number(t.amount).toLocaleString("en")} دج</b></div><span class="muted">${dt(t.created_at)}</span></div>`).join("") : `<div class="empty">لا توجد حركات بعد.</div>`;
+  box.innerHTML = `<div class="wcard"><small>الرصيد الحالي</small><div class="big">${fmt(p.wallet_balance)}</div>
+      <div class="row"><span class="badge" style="background:rgba(255,255,255,.2)">${ic("star").replace('class="ic ','class="ic ')}مستوى ${TIERS[ti][1]}</span><small>${p.points} نقطة</small></div>
+      <div class="bar2"><i style="width:${pct}%"></i></div><small>${next?`${Math.max(0,next[2]-p.points)} نقطة للوصول إلى المستوى ${next[1]}`:"وصلت إلى أعلى مستوى"}</small></div>
+    <div class="item"><b>شحن المحفظة</b><span class="muted">اختر المبلغ، حوّله إلى حساب المتجر، وأرسل الوصل على واتساب وسنضيف الرصيد.</span>
+      <div class="amts">${[500,1000,2000,5000].map(a=>`<a target="_blank" rel="noopener" href="${wa(`أريد شحن رصيد محفظتي بمبلغ ${a} دج في ${STORE_NAME}`)}">${a.toLocaleString("en")}</a>`).join("")}</div></div>
+    <div class="sh"><h2>الحركات</h2></div>
+    <div class="list">${tx.length ? tx.map(t=>{ const w=WT[t.type]||[t.type,"wait"]; return `<div class="item"><div class="row"><b>${w[0]}</b><b style="color:${t.amount<0?"var(--bad)":"var(--ok)"}" dir="ltr">${t.amount>0?"+":""}${Number(t.amount).toLocaleString("en")} دج</b></div><span class="muted" dir="ltr">${dt(t.created_at)}</span></div>`; }).join("") : `<div class="empty">${ic("wallet")}<div>لا توجد حركات بعد.</div></div>`}</div>`;
 }
 
 /* ---------- الحساب ---------- */
 async function loadSaved(){ S.saved = S.user ? await q(sb.from("saved_player_ids").select("*")) : []; }
-async function refreshProfile(){
-  if(!S.user){ S.profile=null; $("#balBtn").hidden=true; return; }
-  S.profile = await q(sb.from("profiles").select("*").eq("id",S.user.id).single());
-  $("#balBtn").hidden=false; $("#balTop").textContent = fmt(S.profile.wallet_balance);
+async function refreshProfile(){ S.profile = S.user ? await q(sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle()) : null; }
+async function renderAccount(){
+  const box=$("#accBox");
+  await refreshProfile(); await loadSaved(); paintTop();
+  const p=S.profile||{}, dark=document.documentElement.getAttribute("data-theme")!=="light";
+  box.innerHTML = `<div class="prof"><span class="av">${esc((p.full_name||S.user.email||"؟").trim().charAt(0).toUpperCase())}</span>
+      <div style="min-width:0"><b>${esc(p.full_name||"حسابي")}</b><div class="muted" dir="ltr" style="word-break:break-all">${esc(S.user.email||"")}</div>${p.phone?`<div class="muted" dir="ltr">${esc(p.phone)}</div>`:""}</div></div>
+    <div class="item"><div class="row"><span class="muted">كود الإحالة</span><span style="display:flex;gap:8px;align-items:center"><code class="code">${esc(p.referral_code||"")}</code><button class="mini" type="button" data-copy="${esc(p.referral_code||"")}">نسخ</button></span></div></div>
+    <div class="menu">
+      <button type="button" data-go="orders"><span class="mi">${ic("orders")}</span>طلباتي<span class="go">${ic("left")}</span></button>
+      <button type="button" data-go="wallet"><span class="mi">${ic("wallet")}</span>محفظتي<span class="go">${ic("left")}</span></button>
+      <button type="button" data-go="support"><span class="mi">${ic("headset")}</span>الدعم والمساعدة<span class="go">${ic("left")}</span></button>
+      <button type="button" data-theme-toggle><span class="mi">${ic(dark?"sun":"moon")}</span>${dark?"الوضع الفاتح":"الوضع الداكن"}</button>
+      ${p.is_admin?`<button type="button" data-go="admin"><span class="mi">${ic("shield")}</span>لوحة الإدارة<span class="go">${ic("left")}</span></button>`:""}
+      <button type="button" class="danger" data-logout><span class="mi">${ic("logout")}</span>تسجيل الخروج</button>
+    </div>
+    <div class="sh"><h2>حساباتي المحفوظة</h2></div>
+    <div class="list">${S.saved.length ? S.saved.map(s=>{ const g=S.games.find(x=>x.id===s.game_id); return `<div class="item"><div class="row"><span>${esc(g?g.name:"")} · <b dir="ltr">${esc(s.player_id)}</b></span><button class="btn bad sm" type="button" data-del="${s.id}">حذف</button></div></div>`; }).join("") : `<div class="empty">${ic("gamepad")}<div>لا توجد حسابات محفوظة. فعّل خيار الحفظ عند أي طلب.</div></div>`}</div>`;
 }
+function toggleTheme(){
+  const next = document.documentElement.getAttribute("data-theme")==="light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  try{ localStorage.setItem("theme", next); }catch(e){}
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", next==="light" ? "#f0eefb" : "#0a0920");
+  if(S.route.v==="account") renderAccount();
+}
+
+/* ---------- الدعم ---------- */
+async function renderSupport(){
+  $("#supMain").innerHTML = supHtml();
+  $("#faqAll").innerHTML = faqHtml(FAQ);
+  $$("[data-foot]").forEach(f=>f.innerHTML=footHtml());
+  const box=$("#supOrders");
+  if(!S.user){ box.innerHTML=""; return; }
+  const os = await q(sb.from("orders").select("id,total_price,created_at,packages(name)").order("created_at",{ascending:false}).limit(3));
+  box.innerHTML = os.length ? `<div class="sh"><h2>مشكلة في طلب؟</h2></div>` + os.map(o=>`<div class="item"><div class="row"><span><b>${esc(o.packages?.name||"")}</b> · ${fmt(o.total_price)}</span><span class="oid">#${o.id.slice(0,8)}</span></div>
+      <a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(`مرحباً، أحتاج مساعدة بخصوص الطلب #${o.id.slice(0,8)}\n${o.packages?.name||""}\nالمبلغ: ${fmt(o.total_price)}`)}">${ic("wa")}راسلنا بخصوص هذا الطلب</a></div>`).join("") : "";
+}
+
+/* ---------- الدخول ---------- */
 function authUI(){
-  const up = S.authMode==="up";
-  $("#authTitle").textContent = up ? "إنشاء حساب" : "تسجيل الدخول";
+  const up=S.authMode==="up";
+  $$("[data-amode]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.amode===S.authMode));
   ["nameF","phoneF","refF"].forEach(id=>$("#"+id).hidden=!up);
   $("#authGo").textContent = up ? "إنشاء الحساب" : "دخول";
-  $("#authAsk").textContent = up ? "عندك حساب؟" : "ليس عندك حساب؟";
-  $("#authSwap").textContent = up ? "سجّل الدخول" : "أنشئ حساباً";
   $("#aPass").autocomplete = up ? "new-password" : "current-password";
+  $("#authErr").hidden=true;
+  $$("[data-foot-auth]").forEach(f=>f.innerHTML=`<div class="fl"><button type="button" data-policy="terms">الشروط</button><button type="button" data-policy="refund">الاسترجاع</button><button type="button" data-policy="privacy">الخصوصية</button><a href="${wa("مرحباً "+STORE_NAME)}" target="_blank" rel="noopener" style="color:inherit">الدعم</a></div><div>${STORE_CITY} · واتساب <span dir="ltr">${STORE_PHONE}</span></div><div><a href="mailto:${STORE_EMAIL}" dir="ltr" style="color:inherit">${STORE_EMAIL}</a></div><div dir="ltr">© 2026 ${STORE_NAME}</div>`);
 }
-async function renderAccount(){
-  $("#authBox").hidden = !!S.user; $("#profBox").hidden = !S.user;
-  if(!S.user){ authUI(); return; }
-  await refreshProfile(); await loadSaved();
-  const p=S.profile;
-  $("#pName").textContent = p.full_name || "—"; $("#pMail").textContent = S.user.email||""; $("#pPhone").textContent = p.phone||"";
-  $("#pRef").textContent = p.referral_code; $("#adminLink").hidden = !p.is_admin;
-  $("#savedList").innerHTML = S.saved.length ? S.saved.map(s=>{
-    const g=S.games.find(x=>x.id===s.game_id);
-    return `<div class="item glass"><div class="r"><span>${esc(g?g.name:"")} · <b dir="ltr">${esc(s.player_id)}</b></span><button class="btn bad sm" type="button" data-del="${s.id}">حذف</button></div></div>`;
-  }).join("") : `<div class="empty">لا توجد حسابات محفوظة. فعّل خيار الحفظ عند أي طلب.</div>`;
-}
-$("#authSwap").onclick = () => { S.authMode = S.authMode==="up" ? "in" : "up"; $("#authErr").hidden=true; authUI(); };
-$("#authGo").onclick = () => run(async()=>{
-  const email=$("#aMail").value.trim(), password=$("#aPass").value, err=$("#authErr"); err.hidden=true;
+$("#authGo").onclick = async () => { const b=$("#authGo"); b.disabled=true; const err=$("#authErr"); err.hidden=true;
+  try{ await doAuth(); }catch(e){ err.textContent=errText(e); err.hidden=false; } finally{ b.disabled=false; } };
+document.querySelector(".auth-card").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.tagName==="INPUT") $("#authGo").click(); });
+async function doAuth(){
+  const email=$("#aMail").value.trim(), password=$("#aPass").value, err=$("#authErr");
   if(!email || password.length<6){ err.textContent="أدخل بريداً صحيحاً وكلمة سر من 6 أحرف على الأقل."; err.hidden=false; return; }
   if(S.authMode==="up"){
-    const {data,error} = await sb.auth.signUp({email,password,options:{data:{full_name:$("#aName").value.trim(),phone:$("#aPhone").value.trim(),referral_code:$("#aRef").value.trim()}}});
+    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:$("#aName").value.trim(),phone:$("#aPhone").value.trim(),referral_code:$("#aRef").value.trim()}}});
     if(error) throw error;
-    if(!data.session){ toast("تم إنشاء الحساب. أكّد بريدك من الرسالة ثم سجّل الدخول."); S.authMode="in"; authUI(); }
+    if(!data.session){ if(data.user && data.user.identities && !data.user.identities.length) throw new Error("User already registered"); toast("تم إنشاء الحساب. أكّد بريدك من الرسالة ثم سجّل الدخول."); S.authMode="in"; authUI(); }
   } else {
-    const {error} = await sb.auth.signInWithPassword({email,password}); if(error) throw error;
+    const {error}=await sb.auth.signInWithPassword({email,password}); if(error) throw error;
   }
-}, $("#authGo"));
-$("#logoutBtn").onclick = () => run(async()=>{ await sb.auth.signOut(); });
-$("#copyRef").onclick = e => copyText($("#pRef").textContent, e.target);
-$("#goAdmin").onclick = () => go("admin");
-$("#admBack").onclick = () => go("account");
-$("#savedList").addEventListener("click", e => { const d=e.target.closest("[data-del]"); if(d) run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",d.dataset.del)); await loadSaved(); await renderAccount(); }, d); });
-$("#balBtn").onclick = () => go("wallet");
+}
+$("#pwEye").onclick = () => { const i=$("#aPass"), show=i.type==="password"; i.type=show?"text":"password"; $("#pwEye").innerHTML=ic(show?"eyeoff":"eye"); };
 
 /* ---------- الإدارة ---------- */
-const ADM = [["receipts","الوصولات"],["orders","الطلبات"],["prices","الأسعار"],["codes","الأكواد"],["credit","شحن رصيد"],["sales","المبيعات"]];
+const ADM=[["receipts","الوصولات"],["orders","الطلبات"],["prices","الأسعار"],["codes","الأكواد"],["credit","شحن رصيد"],["sales","المبيعات"]];
+const PST={pending:["بانتظار الدفع","wait"],paid:["مدفوع","ok"],failed:["فشل الدفع","no"]};
 async function renderAdmin(){
   $("#admSeg").innerHTML = ADM.map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${S.adminTab===k}">${n}</button>`).join("");
-  const b = $("#admBody"); b.innerHTML = `<div class="empty">جارٍ التحميل…</div>`;
-  const t = S.adminTab;
+  const b=$("#admBody"); b.innerHTML=`<div class="empty">جارٍ التحميل…</div>`;
+  const t=S.adminTab;
   if(t==="receipts"){
-    const rs = await q(sb.from("payment_receipts").select("id,order_id,method,receipt_image_url,extracted_tx_ref,extracted_amount,created_at,orders(total_price,player_id,packages(name),profiles(full_name,phone))").eq("status","pending_review").order("created_at"));
-    b.innerHTML = rs.length ? rs.map(r=>`<div class="item glass"><div class="r"><b>${esc(r.orders?.packages?.name||"")}</b><b>${fmt(r.orders?.total_price)}</b></div>
-      <div class="r"><span class="muted">${esc(r.orders?.profiles?.full_name||"")} <span dir="ltr">${esc(r.orders?.profiles?.phone||"")}</span></span><span class="muted">${PAY[r.method]} · <span dir="ltr">${esc(r.orders?.player_id||"")}</span></span></div>
-      <div class="r"><span class="muted">رقم العملية: <span dir="ltr">${esc(r.extracted_tx_ref||"—")}</span> · المبلغ المصرّح: ${fmt(r.extracted_amount)}</span></div>
-      <div class="r"><button class="btn ghost sm" data-img="${esc(r.receipt_image_url)}" type="button">عرض الوصل</button><span style="display:flex;gap:8px"><button class="btn primary sm" data-rc="${r.id}" data-ok="1" type="button">قبول</button><button class="btn bad sm" data-rc="${r.id}" data-ok="0" type="button">رفض</button></span></div>
-      <img class="rcimg" alt="" hidden style="width:100%;border-radius:14px"></div>`).join("") : `<div class="empty">لا توجد وصولات بانتظار المراجعة.</div>`;
+    const rs=await q(sb.from("payment_receipts").select("id,order_id,method,receipt_image_url,extracted_tx_ref,extracted_amount,created_at,orders(total_price,player_id,packages(name),profiles(full_name,phone))").eq("status","pending_review").order("created_at"));
+    b.innerHTML = rs.length ? rs.map(r=>`<div class="item"><div class="row"><b>${esc(r.orders?.packages?.name||"")}</b><b>${fmt(r.orders?.total_price)}</b></div>
+      <div class="row"><span class="muted">${esc(r.orders?.profiles?.full_name||"")} <span dir="ltr">${esc(r.orders?.profiles?.phone||"")}</span></span><span class="muted">${PAY[r.method]} · <span dir="ltr">${esc(r.orders?.player_id||"")}</span></span></div>
+      <div class="muted">رقم العملية: <span dir="ltr">${esc(r.extracted_tx_ref||"—")}</span> · المبلغ المصرّح: ${fmt(r.extracted_amount)}</div>
+      <div class="row"><button class="btn ghost sm" data-img="${esc(r.receipt_image_url)}" type="button">عرض الوصل</button><span style="display:flex;gap:8px"><button class="btn primary sm" data-rc="${r.id}" data-ok="1" type="button">قبول</button><button class="btn bad sm" data-rc="${r.id}" data-ok="0" type="button">رفض</button></span></div>
+      <img class="rcimg" alt="" hidden style="width:100%;border-radius:14px"></div>`).join("") : `<div class="empty">${ic("doc")}<div>لا توجد وصولات بانتظار المراجعة.</div></div>`;
   } else if(t==="orders"){
-    const os = await q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,player_id,created_at,packages(name,games(name,input_type)),profiles(full_name,phone)").order("created_at",{ascending:false}).limit(80));
-    const todo = os.filter(o=>o.payment_status==="pending" || (o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status)));
-    b.innerHTML = todo.length ? todo.map(o=>`<div class="item glass"><div class="r"><b>${esc(o.packages?.name||"")} · ${esc(o.packages?.games?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
-      <div class="r"><span>ID: <b dir="ltr" class="code">${esc(o.player_id||"—")}</b></span><span class="muted">${esc(o.profiles?.full_name||"")} <span dir="ltr">${esc(o.profiles?.phone||"")}</span></span></div>
-      <div class="r"><span class="badge ${PST[o.payment_status][1]}">${PST[o.payment_status][0]}</span><span class="muted">${PAY[o.payment_method]} · ${dt(o.created_at)}</span></div>
-      <div class="r">${o.payment_status==="pending" ? `<button class="btn primary sm" data-conf="${o.id}" type="button">تأكيد الدفع</button>` : `<button class="btn primary sm" data-done="${o.id}" type="button">تم الشحن</button>`}
-      <button class="btn bad sm" data-rej="${o.id}" type="button">رفض واسترداد</button></div></div>`).join("") : `<div class="empty">لا توجد طلبات تنتظر إجراءً.</div>`;
+    const os=await q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,player_id,created_at,packages(name,games(name,input_type)),profiles(full_name,phone)").order("created_at",{ascending:false}).limit(80));
+    const todo=os.filter(o=>o.payment_status==="pending"||(o.payment_status==="paid"&&["queued","processing"].includes(o.fulfillment_status)));
+    b.innerHTML = todo.length ? todo.map(o=>`<div class="item"><div class="row"><b>${esc(o.packages?.name||"")} · ${esc(o.packages?.games?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
+      <div class="row"><span>ID: <b dir="ltr" class="code">${esc(o.player_id||"—")}</b></span><span class="muted">${esc(o.profiles?.full_name||"")} <span dir="ltr">${esc(o.profiles?.phone||"")}</span></span></div>
+      <div class="row"><span class="badge ${PST[o.payment_status][1]}">${PST[o.payment_status][0]}</span><span class="muted">${PAY[o.payment_method]} · <span dir="ltr">${dt(o.created_at)}</span></span></div>
+      <div class="row">${o.payment_status==="pending"?`<button class="btn primary sm" data-conf="${o.id}" type="button">تأكيد الدفع</button>`:`<button class="btn primary sm" data-done="${o.id}" type="button">تم الشحن</button>`}<button class="btn bad sm" data-rej="${o.id}" type="button">رفض واسترداد</button></div></div>`).join("") : `<div class="empty">${ic("orders")}<div>لا توجد طلبات تنتظر إجراءً.</div></div>`;
   } else if(t==="prices"){
-    b.innerHTML = S.games.map(g=>`<h3>${esc(g.name)}</h3>`+S.packages.filter(p=>p.game_id===g.id).map(p=>`<div class="item glass"><div class="r"><span>${esc(p.name)}</span><span style="display:flex;gap:6px"><input data-pr="${p.id}" type="number" min="1" value="${p.price_dzd}" style="width:110px;background:var(--glass2);border:1px solid var(--glass-b);border-radius:12px;padding:6px 10px"><button class="btn primary sm" data-save="${p.id}" type="button">حفظ</button></span></div></div>`).join("")).join("");
+    b.innerHTML = S.games.map(g=>`<div class="sh"><h2 style="font-size:1.1rem">${esc(g.name)}</h2></div>`+S.packages.filter(p=>p.game_id===g.id).map(p=>`<div class="item"><div class="row"><span>${esc(p.name)}</span><span style="display:flex;gap:6px"><input data-pr="${p.id}" type="number" min="1" value="${p.price_dzd}" style="width:110px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 10px"><button class="btn primary sm" data-save="${p.id}" type="button">حفظ</button></span></div></div>`).join("")).join("");
   } else if(t==="codes"){
-    const cards = S.packages.filter(p=>S.games.find(g=>g.id===p.game_id&&g.input_type==="gift_card"));
-    b.innerHTML = cards.length ? `<div class="item glass"><div class="field"><label for="cdPkg">الباقة</label><select id="cdPkg">${cards.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>
+    const cards=S.packages.filter(p=>S.games.find(g=>g.id===p.game_id&&g.input_type==="gift_card"));
+    b.innerHTML = cards.length ? `<div class="item"><div class="field"><label for="cdPkg">الباقة</label><select id="cdPkg">${cards.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>
       <div class="field"><label for="cdTxt">الأكواد (كود في كل سطر)</label><textarea id="cdTxt" rows="6" dir="ltr"></textarea></div><button class="btn primary" id="cdAdd" type="button">إضافة الأكواد</button></div>`
       : `<div class="empty">لا توجد ألعاب من نوع بطاقات. أضف لعبة بطاقات من Table Editor في Supabase أولاً.</div>`;
   } else if(t==="credit"){
-    const ps = await q(sb.from("profiles").select("id,full_name,phone,wallet_balance").order("created_at",{ascending:false}).limit(200));
-    b.innerHTML = `<div class="item glass"><div class="field"><label for="crU">الزبون</label><select id="crU">${ps.map(p=>`<option value="${p.id}">${esc(p.full_name||"بدون اسم")} · ${esc(p.phone||"")} · ${fmt(p.wallet_balance)}</option>`).join("")}</select></div>
+    const ps=await q(sb.from("profiles").select("id,full_name,phone,wallet_balance").order("created_at",{ascending:false}).limit(200));
+    b.innerHTML = `<div class="item"><div class="field"><label for="crU">الزبون</label><select id="crU">${ps.map(p=>`<option value="${p.id}">${esc(p.full_name||"بدون اسم")} · ${esc(p.phone||"")} · ${fmt(p.wallet_balance)}</option>`).join("")}</select></div>
       <div class="field"><label for="crA">المبلغ (دج)</label><input id="crA" type="number" min="1"></div><button class="btn primary" id="crGo" type="button">إضافة الرصيد</button></div>`;
   } else if(t==="sales"){
-    const rows = await q(sb.from("admin_sales_summary").select("*").order("day",{ascending:false}).limit(14));
-    const sum = rows.reduce((a,r)=>a+Number(r.revenue),0);
-    b.innerHTML = `<div class="item glass"><span class="muted">مبيعات آخر ${rows.length} يوم</span><div class="big">${fmt(sum)}</div></div>` + (rows.length ? rows.map(r=>`<div class="item glass"><div class="r"><b>${r.day}</b><span>${r.orders} طلب · <b>${fmt(r.revenue)}</b></span></div></div>`).join("") : `<div class="empty">لا توجد مبيعات مكتملة بعد.</div>`);
+    const rows=await q(sb.from("admin_sales_summary").select("*").order("day",{ascending:false}).limit(14));
+    const sum=rows.reduce((a,r)=>a+Number(r.revenue),0);
+    b.innerHTML = `<div class="item"><span class="muted">مبيعات آخر ${rows.length} يوم</span><div style="font-family:var(--display);font-size:2rem">${fmt(sum)}</div></div>` + (rows.length ? rows.map(r=>`<div class="item"><div class="row"><b>${r.day}</b><span>${r.orders} طلب · <b>${fmt(r.revenue)}</b></span></div></div>`).join("") : `<div class="empty">لا توجد مبيعات مكتملة بعد.</div>`);
   }
 }
-$("#admSeg").addEventListener("click", e => { const t=e.target.closest("[data-t]"); if(t){ S.adminTab=t.dataset.t; run(renderAdmin); } });
-$("#admBody").addEventListener("click", async e => {
-  const t = e.target.closest("button"); if(!t) return;
+$("#admSeg").addEventListener("click", e=>{ const t=e.target.closest("[data-t]"); if(t){ S.adminTab=t.dataset.t; run(renderAdmin); } });
+$("#admBody").addEventListener("click", async e=>{
+  const t=e.target.closest("button"); if(!t) return;
   if(t.dataset.img){ const {data,error}=await sb.storage.from("receipts").createSignedUrl(t.dataset.img,300); if(error) return toast(errText(error),false); const im=t.closest(".item").querySelector(".rcimg"); im.src=data.signedUrl; im.hidden=false; return; }
-  if(t.dataset.rc) return run(async()=>{ let why=null; if(t.dataset.ok==="0"){ why=prompt?.("سبب الرفض (اختياري)")||null; } await rpc("admin_review_receipt",{p_receipt:t.dataset.rc,p_approve:t.dataset.ok==="1",p_reason:why}); toast("تم"); await renderAdmin(); }, t);
+  if(t.dataset.rc) return run(async()=>{ let why=null; if(t.dataset.ok==="0"){ why=prompt("سبب الرفض (اختياري)")||null; } await rpc("admin_review_receipt",{p_receipt:t.dataset.rc,p_approve:t.dataset.ok==="1",p_reason:why}); toast("تم"); await renderAdmin(); }, t);
   if(t.dataset.conf) return run(async()=>{ await rpc("admin_confirm_payment",{p_order:t.dataset.conf}); toast("تم تأكيد الدفع"); await renderAdmin(); }, t);
   if(t.dataset.done) return run(async()=>{ await rpc("admin_complete_order",{p_order:t.dataset.done,p_provider_tx:null}); toast("تم إكمال الطلب"); await renderAdmin(); }, t);
   if(t.dataset.rej) return run(async()=>{ await rpc("admin_reject_order",{p_order:t.dataset.rej,p_reason:"تعذّر تنفيذ الطلب"}); toast("تم الرفض والاسترداد"); await renderAdmin(); }, t);
-  if(t.dataset.save) return run(async()=>{ const v=Number(document.querySelector(`[data-pr="${t.dataset.save}"]`).value); await q(sb.from("packages").update({price_dzd:v}).eq("id",t.dataset.save)); const p=S.packages.find(x=>x.id===t.dataset.save); if(p) p.price_dzd=v; toast("تم حفظ السعر"); }, t);
+  if(t.dataset.save) return run(async()=>{ const v=Number(document.querySelector(`[data-pr="${t.dataset.save}"]`).value); if(!(v>0)) return toast("أدخل سعراً صحيحاً",false); await q(sb.from("packages").update({price_dzd:v}).eq("id",t.dataset.save)); const p=S.packages.find(x=>x.id===t.dataset.save); if(p) p.price_dzd=v; toast("تم حفظ السعر"); }, t);
   if(t.id==="cdAdd") return run(async()=>{ const codes=$("#cdTxt").value.split("\n").map(s=>s.trim()).filter(Boolean); if(!codes.length) return toast("اكتب كوداً واحداً على الأقل",false); const n=await rpc("admin_add_codes",{p_package:$("#cdPkg").value,p_codes:codes}); $("#cdTxt").value=""; toast(`تمت إضافة ${n} كود`); }, t);
   if(t.id==="crGo") return run(async()=>{ const a=Number($("#crA").value); if(!(a>0)) return toast("أدخل مبلغاً صحيحاً",false); await rpc("admin_credit_wallet",{p_user:$("#crU").value,p_amount:a}); toast("تمت إضافة الرصيد"); await renderAdmin(); }, t);
 });
 
-/* ---------- ربط الأحداث العامة ---------- */
-document.addEventListener("click", e => {
-  const cp = e.target.closest("[data-copy]"); if(cp) return copyText(cp.dataset.copy, cp);
-  const cat = e.target.closest(".cat"); if(cat){ S.catFilter=cat.dataset.c; renderCats(); renderCatalog(); return; }
-  const pk = e.target.closest(".pkg");
-  if(pk){ S.pkg = S.packages.find(p=>p.id===pk.dataset.p); S.game = S.games.find(g=>g.id===S.pkg.game_id); renderCatalog(); renderPanel(); return; }
-  const pay = e.target.closest(".pay"); if(pay && !pay.disabled){ S.method=pay.dataset.m; renderPanel(); return; }
-  const chip = e.target.closest(".chip"); if(chip){ $("#pid").value = chip.dataset.id; return; }
+/* ---------- الأحداث العامة ---------- */
+document.addEventListener("click", e=>{
+  const T=e.target;
+  let x;
+  if((x=T.closest("[data-copy]"))) return copyText(x.dataset.copy, x);
+  if((x=T.closest("[data-go]"))) return nav(x.dataset.go);
+  if((x=T.closest("[data-login]"))){ S.after = x.dataset.login==="auth" ? "home" : x.dataset.login; return nav("auth"); }
+  if((x=T.closest("[data-game]"))) return nav("game/"+x.dataset.game);
+  if((x=T.closest("[data-gcat]"))){ S.gcat=x.dataset.gcat; return paintGames(); }
+  if((x=T.closest("[data-pick]"))){ S.sel.pkgId=x.dataset.pick; paintPkgs(); paintPay(); paintSum(); return; }
+  if((x=T.closest("[data-method]")) && !x.disabled){ S.sel.method=x.dataset.method; paintPay(); paintSum(); return; }
+  if((x=T.closest("[data-chipid]"))){ const i=$("#pid"); i.value=x.dataset.chipid; S.sel.pid=i.value; idState(); paintSum(); return; }
+  if((x=T.closest("[data-of]"))){ S.of=x.dataset.of; return run(renderOrders); }
+  if((x=T.closest("[data-pay]"))) return openPay(x.dataset.pay);
+  if((x=T.closest("[data-code]"))) return run(async()=>{ const code=await rpc("get_order_code",{p_order:x.dataset.code}); const box=$("#code-"+x.dataset.code); box.hidden=false; box.innerHTML = code ? `${esc(code)} <button class="mini" type="button" data-copy="${esc(code)}">نسخ</button>` : "الكود غير متاح."; }, x);
+  if((x=T.closest("[data-reorder]"))){ const o=S.orders.find(v=>v.id===x.dataset.reorder); if(o&&o.packages){ S.sel={gameId:o.packages.game_id,pkgId:o.package_id,method:S.sel.method==="wallet"?"baridimob":S.sel.method,pid:o.player_id||""}; return nav("game/"+o.packages.game_id); } return; }
+  if((x=T.closest("[data-policy]"))) return openPolicy(x.dataset.policy);
+  if((x=T.closest("[data-del]"))) return run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",x.dataset.del)); await loadSaved(); await renderAccount(); }, x);
+  if(T.closest("[data-theme-toggle]")) return toggleTheme();
+  if(T.closest("[data-logout]")) return run(async()=>{ await sb.auth.signOut(); });
+  if((x=T.closest("[data-amode]"))){ S.authMode=x.dataset.amode; return authUI(); }
 });
-$("#placeBtn").onclick = placeOrder;
-$("#pillA").onclick = () => $("#order").scrollIntoView({behavior:"smooth",block:"start"});
-$("#chatBtn").href = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent("مرحباً، عندي استفسار")}`;
-$("#topupWa").href = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent("أريد شحن رصيد محفظتي في Abou Isaac Store")}`;
+$("#startBtn").onclick = () => $("#gamesSec").scrollIntoView({behavior:"smooth",block:"start"});
+$("#sumBtn").onclick = placeOrder;
+$("#refOrders").onclick = () => run(renderOrders);
+$("#gq").addEventListener("input", e=>{ S.q=e.target.value; paintGames(); });
+document.addEventListener("input", e=>{ if(e.target.id==="pid"){ e.target.value=e.target.value.replace(/[^0-9]/g,""); S.sel.pid=e.target.value; idState(); paintSum(); } });
+$("#chatBtn").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
 
 /* ---------- البدء ---------- */
 async function loadCatalog(){
-  const [games, pk, st] = await Promise.all([
+  const [games,pk,st]=await Promise.all([
     q(sb.from("games").select("*").eq("is_active",true).order("sort_order")),
     q(sb.from("packages").select("id,game_id,name,amount,price_dzd,price_usd,bonus_text,sort_order").eq("is_active",true).order("sort_order")),
     q(sb.from("app_settings").select("*").eq("key","flexy_fee"))
   ]);
-  S.games = games; S.packages = pk; if(st[0]) S.flexyFee = Number(st[0].value);
-  renderCats(); renderCatalog(); renderPanel();
+  S.games=games; S.packages=pk; if(st[0]) S.flexyFee=Number(st[0].value);
 }
 async function onAuth(session){
   S.user = session ? session.user : null;
   await run(async()=>{
     await refreshProfile(); await loadSaved();
-    if(S.user) { const o = await q(sb.from("orders").select("id").eq("payment_status","pending")); $("#cnt").hidden=!o.length; $("#cnt").textContent=o.length; } else $("#cnt").hidden=true;
-    renderPanel();
-    if(S.view==="account") await renderAccount();
+    if(S.user){ const o=await q(sb.from("orders").select("id").eq("payment_status","pending")); $("#cnt").hidden=!o.length; $("#cnt").textContent=o.length; } else $("#cnt").hidden=true;
   });
+  paintTop();
 }
 async function boot(){
-  if(!window.supabase || SUPABASE_URL.startsWith("PASTE") || SUPABASE_KEY.startsWith("PASTE")){ $("#setup").hidden=false; $("#dockHide")?.remove(); document.querySelector(".dock").hidden=true; return; }
+  if(!window.supabase || SUPABASE_URL.startsWith("PASTE") || SUPABASE_KEY.startsWith("PASTE")){
+    $("#setup").hidden=false; $("#setup").innerHTML=`<div class="item" style="margin-top:40px"><h2>اربط قاعدة البيانات</h2><p class="muted">ضع رابط مشروع Supabase والمفتاح العلني في أعلى السكربت داخل index.html.</p></div>`;
+    document.querySelector(".dock").hidden=true; return;
+  }
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  $("#app").hidden = false;
-  await run(loadCatalog);
-  const {data} = await sb.auth.getSession(); await onAuth(data.session);
-  sb.auth.onAuthStateChange((_ev, session) => { if((session?.user?.id||null) !== (S.user?.id||null)){ onAuth(session).then(()=>{ if(S.view==="account"||session) go(session?"shop":"account"); }); } });
-  go("shop");
+  $("#app").hidden=false;
+  if(!location.hash) history.replaceState(null,"","#/home");
+  paintGames();
+  const [,ses]=await Promise.all([run(loadCatalog), sb.auth.getSession().catch(()=>({data:{session:null}}))]);
+  S.loaded=true;
+  await onAuth(ses.data.session);
+  await render();
+  sb.auth.onAuthStateChange((_ev,session)=>{
+    const nid=session?.user?.id||null;
+    if(nid!==(S.user?.id||null)) setTimeout(()=>onAuth(session).then(()=>{
+      if(session){ const to=S.after||"home"; S.after=null; nav(to,true); } else nav("home",true);
+    }),0);
+  });
 }
 boot();
 </script>
