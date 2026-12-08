@@ -419,7 +419,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
       <div class="art" aria-hidden="true"><svg class="ic"><use href="#i-gem"/></svg><svg class="ic"><use href="#i-coin"/></svg></div>
       <small id="hello">مرحباً بك</small>
       <h1>اشحن ألعابك بالـ ID فقط</h1>
-      <p>جواهر فري فاير، كوينز eFootball وبطاقات رقمية. تدفع بالطريقة التي تناسبك: بريدي موب أو CCP أو فليكسي أو بطاقة فيزا، ونتابع طلبك معك.</p>
+      <p>جواهر فري فاير، كوينز eFootball وبطاقات رقمية. تدفع بالطريقة التي تناسبك: بريدي موب أو CCP أو فليكسي، ونتابع طلبك معك.</p>
       <div class="cta">
         <button type="button" class="btn primary" id="startBtn">ابدأ الشحن</button>
         <a class="btn onhero" id="heroWa" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>تحدث معنا</a>
@@ -427,7 +427,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
     </div>
     <div class="trust">
       <div class="tr"><span class="ti"><svg class="ic"><use href="#i-lock"/></svg></span><div><b>بدون كلمة سر</b><small>نحتاج الـ ID فقط</small></div></div>
-      <div class="tr"><span class="ti"><svg class="ic"><use href="#i-wallet"/></svg></span><div><b>دفع محلي ودولي</b><small>بريدي موب · CCP · فليكسي · فيزا</small></div></div>
+      <div class="tr"><span class="ti"><svg class="ic"><use href="#i-wallet"/></svg></span><div><b>دفع محلي</b><small>بريدي موب · CCP · فليكسي</small></div></div>
       <div class="tr"><span class="ti"><svg class="ic"><use href="#i-orders"/></svg></span><div><b>تتبّع طلبك</b><small>من الدفع إلى الشحن</small></div></div>
       <div class="tr"><span class="ti"><svg class="ic"><use href="#i-headset"/></svg></span><div><b>دعم مباشر</b><small>على واتساب</small></div></div>
     </div>
@@ -548,6 +548,10 @@ const SUPABASE_KEY = "sb_publishable_WzrdFx5gjVMkJpQkecZ0VA_hCbSupXT";
 const STORE_NAME = "Abou Isaac Store";
 const STORE_WHATSAPP = "213558805531";      // رقم واتساب بصيغة دولية بدون +
 const STORE_EMAIL = "abouisaacstore@gmail.com";
+const USD_RATE = 250;   // كم دينار للدولار الواحد (عدّله متى شئت)
+const CRYPTO = { addr:"0x75cA17f64620d5886aD98aDBAFC08BCA1c919D21", net:"BNB Smart Chain (BEP20)", coin:"USDT" };
+const usd = dzd => (Math.ceil(Number(dzd)/USD_RATE*100)/100).toFixed(2);
+const CARD_ENABLED = true;    // الدفع ببطاقة الذهبية / CIB عبر Chargily (يتطلب نشر الدالتين وتنفيذ patch2.sql)
 const STORE_PHONE = "0558 80 55 31";        // الصيغة التي تظهر للزبون
 const STORE_CITY = "الجزائر";
 const ACCOUNT = { name:"MEZAG IBRAHIM ELKHALIL", rip:"00799999004550979761", ccp:"45509797", cle:"17", flexy:"0558805531" };
@@ -557,7 +561,7 @@ const FAQ = [
   ["كم يستغرق الشحن؟","يبدأ التنفيذ بعد تأكيد الدفع، وغالباً يتم الشحن بعده بقليل. إذا تأخر طلبك راسلنا على واتساب."],
   ["هل تطلبون كلمة سر حسابي؟","لا. نحتاج الـ ID فقط، ولا تشارك كلمة سر حسابك مع أي شخص."],
   ["ماذا لو كتبت الـ ID بالخطأ؟","الشحن يذهب إلى الـ ID المكتوب، لذلك تأكد منه قبل التأكيد. إن أخطأت راسلنا فوراً على واتساب، فقد نستطيع المساعدة قبل التنفيذ."],
-  ["كيف أدفع؟","من المحفظة، أو بريدي موب، أو CCP مع رفع صورة الوصل، أو الفليكسي، أو ببطاقة فيزا / ماستركارد للدفع الدولي. الفليكسي عليه رسوم تحويل تظهر قبل التأكيد."],
+  ["كيف أدفع؟","من المحفظة، أو بريدي موب، أو CCP مع رفع صورة الوصل، أو الفليكسي. الفليكسي عليه رسوم تحويل تظهر قبل التأكيد."],
   ["كيف أستلم كود البطاقة الرقمية؟","بعد اكتمال الطلب يظهر الكود في صفحة طلباتي، اضغط إظهار الكود ثم نسخ."]
 ];
 const POLICIES = {
@@ -574,7 +578,7 @@ const fmt = n => Number(n||0).toLocaleString("en") + " دج";
 const dt = s => { const d=new Date(s), p=n=>String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const ic = (n,c="") => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const wa = t => `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(t)}`;
-const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", flexy:"فليكسي", chargily:"بطاقة فيزا / دولي"};
+const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", flexy:"فليكسي", chargily:"بطاقة الذهبية / CIB", crypto:"USDT (Binance)"};
 const ERR = {
   AUTH_REQUIRED:"سجّل الدخول أولاً.", BAD_PLAYER_ID:"الـ ID غير صحيح، يجب أن يكون أرقاماً (6 إلى 15 رقماً).",
   DUPLICATE_ORDER:"أرسلت هذا الطلب قبل قليل. انتظر دقيقتين ثم أعد المحاولة.", INSUFFICIENT_BALANCE:"رصيد المحفظة لا يكفي.",
@@ -717,7 +721,8 @@ const PM = [
   ["baridimob","phone","بريدي موب","حوّل ثم ارفع صورة الوصل"],
   ["ccp","mail","CCP","ادفع ثم ارفع صورة الوصل"],
   ["flexy","bolt","فليكسي","تُضاف رسوم تحويل"],
-  ["chargily","card","بطاقة فيزا / دولي","Visa · Mastercard · دفع دولي"]
+  ["crypto","coin","دفع دولي بـ USDT","Binance · شبكة BEP20"],
+  ["chargily","card","بطاقة الذهبية / CIB","دفع تلقائي ببطاقة بنكية جزائرية"]
 ];
 function curG(){ return S.games.find(g=>g.id===S.sel.gameId); }
 function curP(){ return S.packages.find(p=>p.id===S.sel.pkgId); }
@@ -768,7 +773,9 @@ function paintPay(){
     const off = k==="wallet" && (!S.user || (t.total && bal<t.total));
     let d=desc;
     if(k==="wallet") d = S.user ? `رصيدك ${fmt(bal)}${t.total&&bal<t.total?" · لا يكفي":""}` : "سجّل الدخول لاستعمال المحفظة";
+    if(k==="crypto") d = t.base ? `المبلغ ${usd(t.base)} USDT · شبكة BEP20` : desc;
     if(k==="flexy") d = `رسوم تحويل ${Math.round(S.flexyFee*100)}%${t.base?` · المجموع ${fmt(Math.round(t.base*(1+S.flexyFee)))}`:""}`;
+    if(k==="chargily" && !CARD_ENABLED) return `<button type="button" class="pr" disabled><span class="pi">${ic(icon)}</span><span class="pt"><b>${name}</b><small>قريباً</small></span><span class="rd"></span></button>`;
     return `<button type="button" class="pr" data-method="${k}" aria-pressed="${S.sel.method===k}" ${off?"disabled":""}><span class="pi">${ic(icon)}</span><span class="pt"><b>${name}</b><small>${d}</small></span><span class="rd"></span></button>`;
   }).join("");
 }
@@ -820,14 +827,24 @@ async function openPay(orderId){
   let body="";
   if(m==="baridimob") body=`<b>حوّل ${fmt(o.total_price)} عبر بريدي موب إلى RIP:</b>${prow("RIP",ACCOUNT.rip)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
   else if(m==="ccp") body=`<b>ادفع ${fmt(o.total_price)} إلى الحساب البريدي:</b>${prow("CCP",ACCOUNT.ccp)}${prow("المفتاح Clé",ACCOUNT.cle)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
-  else if(m==="chargily") body=`<b>الدفع بالبطاقة (فيزا / ماستركارد / دولي)</b><span class="muted">أرسل لنا رقم الطلب وسنرسل لك رابط دفع آمن أو طريقة الدفع المناسبة لبلدك، ثم نؤكد الدفع وننفذ طلبك.</span>${prow("رقم الطلب",o.id.slice(0,8))}<div class="row"><span>المبلغ</span><code>${fmt(o.total_price)}</code></div>`;
+  else if(m==="crypto") body=`<b>أرسل ${usd(o.total_price)} ${CRYPTO.coin} (≈ ${fmt(o.total_price)})</b>${prow("المبلغ",usd(o.total_price))}${prow("العنوان",CRYPTO.addr)}<div class="row"><span>الشبكة</span><code>${CRYPTO.net}</code></div><span class="err">أرسل USDT فقط عبر شبكة BEP20 فقط. أي شبكة أخرى تضيع أموالك نهائياً. تأكد من العنوان قبل الإرسال.</span><span class="muted">بعد التحويل أرسل لنا صورة العملية أو رقم المعاملة (TXID) على واتساب أو البريد، وسنؤكد الدفع وننفذ طلبك.</span>`;
+  else if(m==="chargily"){
+    showModal(`<h3>ادفع ببطاقتك</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)}</div>
+      <div class="payinfo"><span class="muted">ستنتقل إلى صفحة دفع آمنة من Chargily، وتعود بعدها إلى طلباتك. يتأكد الدفع تلقائياً.</span></div>
+      <p class="err" id="chgErr" hidden></p>
+      <button class="btn primary block" data-chg="edahabia" data-ord="${o.id}" type="button">${ic("card")}الدفع بالبطاقة الذهبية (Edahabia)</button>
+      <button class="btn ghost block" data-chg="cib" data-ord="${o.id}" type="button">${ic("card")}الدفع ببطاقة CIB</button>
+      <a class="btn ghost block" target="_blank" rel="noopener" href="${wa(`مشكلة في الدفع بالبطاقة، طلب ${o.id.slice(0,8)}`)}">${ic("wa")}واجهت مشكلة؟ راسلنا</a>
+      <button class="btn ghost block" data-close type="button">لاحقاً</button>`);
+    return;
+  }
   else body=`<b>أرسل فليكسي بقيمة ${fmt(o.total_price)} إلى الرقم:</b>${prow("الرقم",ACCOUNT.flexy)}<span class="muted">المبلغ يشمل رسوم التحويل. بعد الإرسال أكّد الدفع على واتساب.</span>`;
   const txt = wa(`طلب رقم ${o.id.slice(0,8)} - ${name}\nالمبلغ: ${fmt(o.total_price)}\nطريقة الدفع: ${PAY[m]}`);
   showModal(`<h3>أكمل الدفع</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)}</div><div class="payinfo">${body}</div>
     ${manual?`<div class="field"><label for="rcFile">صورة الوصل</label><input id="rcFile" type="file" accept="image/*"></div>
       <div class="field"><label for="rcRef">رقم العملية (اختياري، يسرّع القبول)</label><input id="rcRef" dir="ltr" autocomplete="off"></div>
       <p class="err" id="rcErr" hidden></p><button class="btn primary block" id="rcSend" type="button">إرسال الوصل</button>`:""}
-    <a class="btn ${manual?"ghost":"wa"} block" target="_blank" rel="noopener" href="${txt}">${ic("wa")}${manual?"أرسل الوصل أيضاً على واتساب":m==="chargily"?"اطلب رابط الدفع على واتساب":"أكّد الدفع على واتساب"}</a>
+    <a class="btn ${manual?"ghost":"wa"} block" target="_blank" rel="noopener" href="${txt}">${ic("wa")}${manual?"أرسل الوصل أيضاً على واتساب":m==="crypto"?"أرسل إثبات التحويل على واتساب":"أكّد الدفع على واتساب"}</a>
     <a class="btn ghost block" href="mailto:${STORE_EMAIL}?subject=${encodeURIComponent("طلب "+o.id.slice(0,8))}&body=${encodeURIComponent(`طلب رقم ${o.id.slice(0,8)} - ${name}\nالمبلغ: ${fmt(o.total_price)}\nطريقة الدفع: ${PAY[m]}`)}">${ic("mail")}أو راسلنا بالبريد</a>
     <button class="btn ghost block" data-close type="button">لاحقاً</button>`);
   const send=$("#rcSend");
@@ -876,6 +893,8 @@ async function renderOrders(){
     if(S.of==="done") return o.fulfillment_status==="completed";
     return true;
   });
+  clearTimeout(renderOrders.t);
+  if(S.route.v==="orders" && orders.some(o=>o.payment_status==="pending" && o.payment_method==="chargily" && Date.now()-new Date(o.created_at)<3600e3) && (renderOrders.n=(renderOrders.n||0)+1)<=12) renderOrders.t=setTimeout(()=>{ if(S.route.v==="orders") renderOrders().catch(()=>{}); },5000); else renderOrders.n=0;
   box.innerHTML = list.length ? list.map(o=>{
     const g=o.packages?.games, isCard=g?.input_type==="gift_card", manual=o.payment_method==="baridimob"||o.payment_method==="ccp";
     const acts=[];
@@ -1041,6 +1060,11 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-method]")) && !x.disabled){ S.sel.method=x.dataset.method; paintPay(); paintSum(); return; }
   if((x=T.closest("[data-chipid]"))){ const i=$("#pid"); i.value=x.dataset.chipid; S.sel.pid=i.value; idState(); paintSum(); return; }
   if((x=T.closest("[data-of]"))){ S.of=x.dataset.of; return run(renderOrders); }
+  if((x=T.closest("[data-chg]"))) return run(async()=>{
+    const {data,error}=await sb.functions.invoke("create-chargily-checkout",{body:{order_id:x.dataset.ord,method:x.dataset.chg}});
+    if(error || !data || !data.checkout_url){ const er=$("#chgErr"); er.textContent="تعذّر فتح صفحة الدفع. حاول بعد قليل أو راسلنا على واتساب."; er.hidden=false; return; }
+    location.href=data.checkout_url;
+  }, x);
   if((x=T.closest("[data-pay]"))) return openPay(x.dataset.pay);
   if((x=T.closest("[data-code]"))) return run(async()=>{ const code=await rpc("get_order_code",{p_order:x.dataset.code}); const box=$("#code-"+x.dataset.code); box.hidden=false; box.innerHTML = code ? `${esc(code)} <button class="mini" type="button" data-copy="${esc(code)}">نسخ</button>` : "الكود غير متاح."; }, x);
   if((x=T.closest("[data-reorder]"))){ const o=S.orders.find(v=>v.id===x.dataset.reorder); if(o&&o.packages){ S.sel={gameId:o.packages.game_id,pkgId:o.package_id,method:S.sel.method==="wallet"?"baridimob":S.sel.method,pid:o.player_id||""}; return nav("game/"+o.packages.game_id); } return; }
