@@ -243,7 +243,7 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .bar2{height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 .bar2 i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
 .amts{display:flex;gap:8px;flex-wrap:wrap}
-.amts a{flex:1;min-width:72px;text-align:center;text-decoration:none;font-weight:700;padding:10px 6px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.amts a,.amts button{flex:1;min-width:72px;text-align:center;text-decoration:none;font-weight:700;padding:10px 6px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-variant-numeric:tabular-nums;color:var(--txt);cursor:pointer;font-family:inherit;font-size:inherit}
 
 /* account */
 .prof{display:flex;gap:14px;align-items:center;padding:16px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
@@ -972,10 +972,21 @@ async function renderWallet(){
   box.innerHTML = `<div class="wcard"><small>الرصيد الحالي</small><div class="big">${fmt(p.wallet_balance)}</div>
       <div class="row"><span class="badge" style="background:rgba(255,255,255,.2)">${ic("star").replace('class="ic ','class="ic ')}مستوى ${TIERS[ti][1]}</span><small>${p.points} نقطة</small></div>
       <div class="bar2"><i style="width:${pct}%"></i></div><small>${next?`${Math.max(0,next[2]-p.points)} نقطة للوصول إلى المستوى ${next[1]}`:"وصلت إلى أعلى مستوى"}</small></div>
-    <div class="item"><b>شحن المحفظة</b><span class="muted">اختر المبلغ، حوّله إلى حساب المتجر، وأرسل الوصل على واتساب وسنضيف الرصيد.</span>
-      <div class="amts">${[500,1000,2000,5000].map(a=>`<a target="_blank" rel="noopener" href="${wa(`أريد شحن رصيد محفظتي بمبلغ ${a} دج في ${STORE_NAME}`)}">${a.toLocaleString("en")}</a>`).join("")}</div></div>
+    <div class="item"><b>شحن المحفظة</b><span class="muted">اختر المبلغ للشحن الفوري بالبطاقة الذهبية أو CIB أو USDT، أو عبر التحويل اليدوي.</span>
+      <div class="amts">${[500,1000,2000,5000].map(a=>`<button type="button" data-topup="${a}">${a.toLocaleString("en")} دج</button>`).join("")}</div></div>
     <div class="sh"><h2>الحركات</h2></div>
     <div class="list">${tx.length ? tx.map(t=>{ const w=WT[t.type]||[t.type,"wait"]; return `<div class="item"><div class="row"><b>${w[0]}</b><b style="color:${t.amount<0?"var(--bad)":"var(--ok)"}" dir="ltr">${t.amount>0?"+":""}${Number(t.amount).toLocaleString("en")} دج</b></div><span class="muted" dir="ltr">${dt(t.created_at)}</span></div>`; }).join("") : `<div class="empty">${ic("wallet")}<div>لا توجد حركات بعد.</div></div>`}</div>`;
+}
+
+function openTopup(amt){
+  showModal(`<h3>شحن المحفظة · ${Number(amt).toLocaleString("en")} دج</h3>
+    <div class="muted">يُضاف الرصيد تلقائياً إلى محفظتك فور تأكيد الدفع الإلكتروني.</div>
+    <p class="err" id="topErr" hidden></p>
+    <button class="btn primary block" data-wpay="edahabia" data-wamt="${amt}" type="button">${ic("card")}البطاقة الذهبية (Edahabia)</button>
+    <button class="btn primary block" data-wpay="cib" data-wamt="${amt}" type="button">${ic("card")}بطاقة CIB</button>
+    <button class="btn ghost block" data-wpay="crypto" data-wamt="${amt}" type="button">${ic("coin")}العملات الرقمية (${usd(amt)} USD)</button>
+    <a class="btn ghost block" target="_blank" rel="noopener" href="${wa(`أريد شحن رصيد محفظتي بمبلغ ${amt} دج في ${STORE_NAME}`)}">${ic("wa")}تحويل يدوي (واتساب)</a>
+    <button class="btn ghost block" data-close type="button">إلغاء</button>`);
 }
 
 /* ---------- الحساب ---------- */
@@ -1118,6 +1129,12 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-nowpay]"))) return run(async()=>{
     const {data,error}=await sb.functions.invoke("create-nowpayments-checkout",{body:{order_id:x.dataset.nowpay}});
     if(error || !data || !data.checkout_url){ const er=$("#nowErr"); er.textContent="تعذّر فتح صفحة الدفع. حاول بعد قليل أو راسلنا على واتساب."; er.hidden=false; return; }
+    location.href=data.checkout_url;
+  }, x);
+  if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
+  if((x=T.closest("[data-wpay]"))) return run(async()=>{
+    const {data,error}=await sb.functions.invoke("create-wallet-topup",{body:{amount:Number(x.dataset.wamt),method:x.dataset.wpay}});
+    if(error || !data || !data.checkout_url){ const er=$("#topErr"); er.textContent="تعذّر فتح صفحة الدفع. حاول بعد قليل أو راسلنا على واتساب."; er.hidden=false; return; }
     location.href=data.checkout_url;
   }, x);
   if((x=T.closest("[data-pay]"))) return openPay(x.dataset.pay);
