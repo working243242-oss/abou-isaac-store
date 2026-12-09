@@ -721,7 +721,7 @@ const PM = [
   ["baridimob","phone","بريدي موب","حوّل ثم ارفع صورة الوصل"],
   ["ccp","mail","CCP","ادفع ثم ارفع صورة الوصل"],
   ["flexy","bolt","فليكسي","تُضاف رسوم تحويل"],
-  ["crypto","coin","دفع دولي بـ USDT","Binance · شبكة BEP20"],
+  ["crypto","coin","دفع دولي بـ USDT","دفع تلقائي بالعملات الرقمية (USDT وغيرها)"],
   ["chargily","card","بطاقة الذهبية / CIB","دفع تلقائي ببطاقة بنكية جزائرية"]
 ];
 function curG(){ return S.games.find(g=>g.id===S.sel.gameId); }
@@ -773,7 +773,7 @@ function paintPay(){
     const off = k==="wallet" && (!S.user || (t.total && bal<t.total));
     let d=desc;
     if(k==="wallet") d = S.user ? `رصيدك ${fmt(bal)}${t.total&&bal<t.total?" · لا يكفي":""}` : "سجّل الدخول لاستعمال المحفظة";
-    if(k==="crypto") d = t.base ? `المبلغ ${usd(t.base)} USDT · شبكة BEP20` : desc;
+    if(k==="crypto") d = t.base ? `المبلغ ≈ ${usd(t.base)} USD · دفع تلقائي عالمي` : desc;
     if(k==="flexy") d = `رسوم تحويل ${Math.round(S.flexyFee*100)}%${t.base?` · المجموع ${fmt(Math.round(t.base*(1+S.flexyFee)))}`:""}`;
     if(k==="chargily" && !CARD_ENABLED) return `<button type="button" class="pr" disabled><span class="pi">${ic(icon)}</span><span class="pt"><b>${name}</b><small>قريباً</small></span><span class="rd"></span></button>`;
     return `<button type="button" class="pr" data-method="${k}" aria-pressed="${S.sel.method===k}" ${off?"disabled":""}><span class="pi">${ic(icon)}</span><span class="pt"><b>${name}</b><small>${d}</small></span><span class="rd"></span></button>`;
@@ -827,7 +827,15 @@ async function openPay(orderId){
   let body="";
   if(m==="baridimob") body=`<b>حوّل ${fmt(o.total_price)} عبر بريدي موب إلى RIP:</b>${prow("RIP",ACCOUNT.rip)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
   else if(m==="ccp") body=`<b>ادفع ${fmt(o.total_price)} إلى الحساب البريدي:</b>${prow("CCP",ACCOUNT.ccp)}${prow("المفتاح Clé",ACCOUNT.cle)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
-  else if(m==="crypto") body=`<b>أرسل ${usd(o.total_price)} ${CRYPTO.coin} (≈ ${fmt(o.total_price)})</b>${prow("المبلغ",usd(o.total_price))}${prow("العنوان",CRYPTO.addr)}<div class="row"><span>الشبكة</span><code>${CRYPTO.net}</code></div><span class="err">أرسل USDT فقط عبر شبكة BEP20 فقط. أي شبكة أخرى تضيع أموالك نهائياً. تأكد من العنوان قبل الإرسال.</span><span class="muted">بعد التحويل أرسل لنا صورة العملية أو رقم المعاملة (TXID) على واتساب أو البريد، وسنؤكد الدفع وننفذ طلبك.</span>`;
+  else if(m==="crypto"){
+    showModal(`<h3>ادفع بالعملات الرقمية (USDT)</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)} (≈ ${usd(o.total_price)} USD)</div>
+      <div class="payinfo"><span class="muted">ستنتقل إلى صفحة دفع آمنة من NOWPayments، وتعود بعدها إلى طلباتك. يتأكد الدفع تلقائياً.</span></div>
+      <p class="err" id="nowErr" hidden></p>
+      <button class="btn primary block" data-nowpay="${o.id}" type="button">${ic("coin")}الدفع الآن (${usd(o.total_price)} USD)</button>
+      <a class="btn ghost block" target="_blank" rel="noopener" href="${wa(`مشكلة في الدفع بـ USDT، طلب ${o.id.slice(0,8)}`)}">${ic("wa")}واجهت مشكلة؟ راسلنا</a>
+      <button class="btn ghost block" data-close type="button">لاحقاً</button>`);
+    return;
+  }
   else if(m==="chargily"){
     showModal(`<h3>ادفع ببطاقتك</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)}</div>
       <div class="payinfo"><span class="muted">ستنتقل إلى صفحة دفع آمنة من Chargily، وتعود بعدها إلى طلباتك. يتأكد الدفع تلقائياً.</span></div>
@@ -894,7 +902,7 @@ async function renderOrders(){
     return true;
   });
   clearTimeout(renderOrders.t);
-  if(S.route.v==="orders" && orders.some(o=>o.payment_status==="pending" && o.payment_method==="chargily" && Date.now()-new Date(o.created_at)<3600e3) && (renderOrders.n=(renderOrders.n||0)+1)<=12) renderOrders.t=setTimeout(()=>{ if(S.route.v==="orders") renderOrders().catch(()=>{}); },5000); else renderOrders.n=0;
+  if(S.route.v==="orders" && orders.some(o=>o.payment_status==="pending" && (o.payment_method==="chargily"||o.payment_method==="crypto") && Date.now()-new Date(o.created_at)<3600e3) && (renderOrders.n=(renderOrders.n||0)+1)<=12) renderOrders.t=setTimeout(()=>{ if(S.route.v==="orders") renderOrders().catch(()=>{}); },5000); else renderOrders.n=0;
   box.innerHTML = list.length ? list.map(o=>{
     const g=o.packages?.games, isCard=g?.input_type==="gift_card", manual=o.payment_method==="baridimob"||o.payment_method==="ccp";
     const acts=[];
@@ -1063,6 +1071,11 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-chg]"))) return run(async()=>{
     const {data,error}=await sb.functions.invoke("create-chargily-checkout",{body:{order_id:x.dataset.ord,method:x.dataset.chg}});
     if(error || !data || !data.checkout_url){ const er=$("#chgErr"); er.textContent="تعذّر فتح صفحة الدفع. حاول بعد قليل أو راسلنا على واتساب."; er.hidden=false; return; }
+    location.href=data.checkout_url;
+  }, x);
+  if((x=T.closest("[data-nowpay]"))) return run(async()=>{
+    const {data,error}=await sb.functions.invoke("create-nowpayments-checkout",{body:{order_id:x.dataset.nowpay}});
+    if(error || !data || !data.checkout_url){ const er=$("#nowErr"); er.textContent="تعذّر فتح صفحة الدفع. حاول بعد قليل أو راسلنا على واتساب."; er.hidden=false; return; }
     location.href=data.checkout_url;
   }, x);
   if((x=T.closest("[data-pay]"))) return openPay(x.dataset.pay);
