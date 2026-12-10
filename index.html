@@ -175,6 +175,13 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .ffres.ok{background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.35);color:var(--ok)}
 .ffres.bad{background:rgba(255,95,126,.12);border-color:rgba(255,95,126,.35);color:var(--bad)}
 .ffres.wait{color:var(--muted)}
+.pes-card{display:grid;gap:11px;padding:14px;border-radius:18px;background:linear-gradient(145deg,rgba(74,163,255,.12),rgba(123,70,234,.09));border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 28px rgba(0,0,0,.22)}
+.pes-lbl{font-size:.82rem;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{padding-inline-end:46px}
+.pw-eye{position:absolute;inset-inline-end:8px;width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.pes-note{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(74,163,255,.11);border:1px solid rgba(74,163,255,.28);font-size:.8rem;line-height:1.5;color:var(--fg)}
+.pes-note .ic{color:#60a5fa;margin-top:2px;flex:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:4px 12px;font-size:.82rem;font-variant-numeric:tabular-nums}
 .chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin-top:10px;color:var(--muted)}
@@ -601,7 +608,7 @@ const gIcon = g => g.slug==="free-fire" ? "gem" : g.slug==="efootball" ? "coin" 
 
 let sb = null;
 const S = { user:null, profile:null, games:[], packages:[], flexyFee:.16, loaded:false, route:{v:"home",a:null},
-  sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, ff:{id:"",st:"idle",name:"",reg:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", prefill:null };
+  sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, ff:{id:"",st:"idle",name:"",reg:""}, pes:{email:"",pass:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", prefill:null };
 
 function toast(msg, ok=true){
   const t=$("#toast"); t.textContent=msg; t.style.color = ok ? "var(--fg)" : "var(--bad)"; t.hidden=false;
@@ -739,6 +746,8 @@ function curTotal(){
   return {base,fee:total-base,total};
 }
 const isFF = g => !!g && (g.slug==="free-fire" || /free\s*fire|فري\s*فاير/i.test(g.name||""));
+const isPES = g => !!g && (g.slug==="efootball" || /efootball|pes|بيس|اي\s*فوتبول/i.test(g.name||""));
+const pesOk = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.pes.email.trim()) && S.pes.pass.trim().length>=4;
 let ffTimer = null;
 const FF_CACHE = (()=>{ try{ return JSON.parse(localStorage.getItem("abou_ff_names")||"{}"); }catch(e){ return {}; } })();
 function saveFfCache(id,name,reg){ FF_CACHE[id]={name,reg}; try{ localStorage.setItem("abou_ff_names", JSON.stringify(FF_CACHE)); }catch(e){} }
@@ -768,15 +777,21 @@ async function checkFfId(force=false){
 }
 function openGame(id){
   const g=S.games.find(x=>x.id===id);
-  if(S.sel.gameId!==id){ S.sel={gameId:id,pkgId:null,method:S.sel.method==="wallet"?"baridimob":S.sel.method,pid:""}; S.ff={id:"",st:"idle",name:"",reg:""}; }
+  if(S.sel.gameId!==id){ S.sel={gameId:id,pkgId:null,method:S.sel.method==="wallet"?"baridimob":S.sel.method,pid:""}; S.ff={id:"",st:"idle",name:"",reg:""}; S.pes={email:"",pass:""}; }
   if(S.prefill){ if(S.prefill.pkgId) S.sel.pkgId=S.prefill.pkgId; if(S.prefill.pid) S.sel.pid=S.prefill.pid; S.prefill=null; }
   const isCard=g.input_type==="gift_card";
   if(!isCard && !S.sel.pid){ const sv=S.saved.find(s=>s.game_id===id); if(sv) S.sel.pid=sv.player_id; }
   $("#gameBody").innerHTML = `
     <div class="gh"><button type="button" class="ibtn" data-go="home" aria-label="رجوع">${ic("right")}</button>
-      <span class="gi" style="--g:${gTheme(g)}">${ic(gIcon(g))}</span><div><h2>${esc(g.name)}</h2><p>${isCard?"أكواد رقمية تصلك في طلباتي":"شحن مباشر عبر ID اللاعب"}</p></div></div>
+      <span class="gi" style="--g:${gTheme(g)}">${ic(gIcon(g))}</span><div><h2>${esc(g.name)}</h2><p>${isCard?"أكواد رقمية تصلك في طلباتي":isPES(g)?"شحن كوينز عبر حساب Konami":"شحن مباشر عبر ID اللاعب"}</p></div></div>
     <div class="steps">
-      ${isCard?"":`<div class="step"><h3>أدخل ID اللاعب</h3>
+      ${isCard?"":isPES(g)?`<div class="step"><h3>بيانات حساب Konami</h3>
+        <div class="pes-card">
+          <div class="field"><label class="pes-lbl" for="pesMail">إيميل Konami</label><input id="pesMail" type="email" inputmode="email" autocomplete="off" dir="ltr" placeholder="example@gmail.com" value="${esc(S.pes.email)}"></div>
+          <div class="field"><label class="pes-lbl" for="pesPass">كلمة سر Konami</label><div class="pw-wrap"><input id="pesPass" type="password" autocomplete="off" dir="ltr" placeholder="••••••••" value="${esc(S.pes.pass)}"><button type="button" class="pw-eye" id="pesEye" aria-label="إظهار كلمة السر">${ic("eye")}</button></div></div>
+          <div class="pes-note">${ic("shield")}<span>بياناتك محمية وتُستخدم لإتمام الشحن فقط. عند بدء التنفيذ سيصلك رمز تحقق (OTP) على إيميلك لإرساله لنا من صفحة طلباتي.</span></div>
+          <div class="err" id="idErr" hidden></div>
+        </div></div>`:`<div class="step"><h3>أدخل ID اللاعب</h3>
         <div class="field"><div class="idrow"><input id="pid" inputmode="numeric" autocomplete="off" placeholder="مثال: 5123456789" value="${esc(S.sel.pid)}" aria-label="ID اللاعب"><span id="idOk" hidden>${ic("checkc")}</span>${isFF(g)?`<button type="button" id="ffBtn">فحص</button>`:""}</div>
           <div id="ffRes" class="ffres" hidden></div>
           <small>تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small><div class="err" id="idErr" hidden></div></div>
@@ -817,6 +832,7 @@ function paintPay(){
 }
 function idOk(){
   const g=curG(); if(!g||g.input_type==="gift_card") return true;
+  if(isPES(g)) return pesOk();
   const v=S.sel.pid.trim();
   if(!/^[0-9]{6,15}$/.test(v)) return false;
   if(isFF(g)) return S.ff.id===v && S.ff.st==="ok";
@@ -824,10 +840,15 @@ function idOk(){
 }
 function idState(){
   const g=curG(); if(!g||g.input_type==="gift_card") return;
+  if(isPES(g)){
+    const has=!!(S.pes.email.trim()||S.pes.pass.trim()), ok=pesOk();
+    const err=$("#idErr");
+    if(err){ err.hidden = !has || ok; err.textContent = "أدخل إيميل Konami صحيحاً وكلمة السر (4 أحرف على الأقل)."; }
+    return;
+  }
   const v=S.sel.pid.trim(), numOk=/^[0-9]{6,15}$/.test(v), ok=idOk();
-  $("#idOk").hidden = !ok;
-  $("#idErr").hidden = numOk || !v;
-  $("#idErr").textContent = "الـ ID يجب أن يكون أرقاماً فقط (من 6 إلى 15 رقماً).";
+  if($("#idOk")) $("#idOk").hidden = !ok;
+  if($("#idErr")){ $("#idErr").hidden = numOk || !v; $("#idErr").textContent = "الـ ID يجب أن يكون أرقاماً فقط (من 6 إلى 15 رقماً)."; }
   const fr=$("#ffRes");
   if(fr){
     fr.className="ffres";
@@ -837,7 +858,7 @@ function idState(){
     else { fr.hidden=false; fr.classList.add("bad"); fr.textContent="✕ هذا الـ ID غير موجود في فري فاير."; }
   }
   const dup = S.saved.some(s=>s.game_id===g.id && s.player_id===v);
-  $("#saveBox").hidden = !S.user || dup || !ok;
+  if($("#saveBox")) $("#saveBox").hidden = !S.user || dup || !ok;
 }
 function paintSum(){
   const on = S.route.v==="game" && !!curG();
@@ -848,7 +869,8 @@ function paintSum(){
   $("#sumL").textContent = p ? (S.sel.method==="flexy" ? `شامل رسوم الفليكسي ${fmt(t.fee)}` : p.name) : "المجموع";
   if(!p){ b.textContent="اختر باقة"; b.disabled=true; }
   else if(!S.user){ b.textContent="سجّل الدخول للمتابعة"; b.disabled=false; }
-  else if(!/^[0-9]{6,15}$/.test(v) && g.input_type!=="gift_card"){ b.textContent="أدخل الـ ID"; b.disabled=true; }
+  else if(isPES(g) && !pesOk()){ b.textContent="أدخل بيانات Konami"; b.disabled=true; }
+  else if(!isPES(g) && !/^[0-9]{6,15}$/.test(v) && g.input_type!=="gift_card"){ b.textContent="أدخل الـ ID"; b.disabled=true; }
   else if(isFF(g) && S.ff.st==="loading"){ b.textContent="جاري فحص الـ ID..."; b.disabled=true; }
   else if(isFF(g) && S.ff.st==="bad" && S.ff.id===v){ b.textContent="رقم اللاعب غير صحيح"; b.disabled=true; }
   else if(!idOk()){ b.textContent="تحقق من الـ ID"; b.disabled=true; }
@@ -859,9 +881,10 @@ async function placeOrder(){
   if(!S.user){ S.after="game/"+g.id; return nav("auth"); }
   const isCard=g.input_type==="gift_card", pid=S.sel.pid.trim();
   if(!isCard && !idOk()) return idState();
-  const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:isCard?null:pid,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
+  const rawPlayer = isCard ? null : isPES(g) ? `${S.pes.email.trim()} | ${S.pes.pass.trim()}` : pid;
+  const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:rawPlayer,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
-  if(!isCard && $("#saveId")?.checked && !S.saved.some(s=>s.game_id===g.id && s.player_id===pid)){
+  if(!isCard && !isPES(g) && $("#saveId")?.checked && !S.saved.some(s=>s.game_id===g.id && s.player_id===pid)){
     await run(async()=>{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:g.id,player_id:pid})); await loadSaved(); });
   }
   await refreshProfile(); paintTop();
@@ -963,11 +986,13 @@ async function renderOrders(){
     const acts=[];
     if(o.payment_status==="pending" && o.fulfillment_status!=="rejected") acts.push(manual && rc[o.id]==="pending_review" ? `<span class="badge wait">الوصل قيد المراجعة</span>` : `<button class="btn primary sm" data-pay="${o.id}" type="button">أكمل الدفع</button>`);
     if(o.fulfillment_status==="completed" && isCard) acts.push(`<button class="btn primary sm" data-code="${o.id}" type="button">إظهار الكود</button>`);
+    if(isPES(g) && o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status)) acts.push(`<a class="btn primary sm" target="_blank" rel="noopener" href="${wa(`مرحباً، طلبي لبيس موبايل #${o.id.slice(0,8)}\nرمز التحقق (OTP) هو: `)}">${ic("wa")}إرسال رمز OTP</a>`);
     if(o.packages) acts.push(`<button class="btn ghost sm" data-reorder="${o.id}" type="button">${ic("refresh")}أعد الطلب</button>`);
     acts.push(`<a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(`مرحباً، أحتاج مساعدة بخصوص الطلب #${o.id.slice(0,8)}\n${o.packages?.name||""}\nالمبلغ: ${fmt(o.total_price)}`)}">${ic("headset")}مساعدة</a>`);
-    const pname = o.player_id ? ffName(o.player_id) : "";
+    const dispId = o.player_id && o.player_id.includes(" | ") ? o.player_id.split(" | ")[0] : o.player_id;
+    const pname = dispId && !o.player_id.includes(" | ") ? ffName(dispId) : "";
     return `<div class="item"><div class="row"><b>${esc(o.packages?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
-      <div class="row"><span class="muted">${esc(g?.name||"")}${o.player_id?` · <span dir="ltr">${esc(o.player_id)}${pname?` (${esc(pname)})`:""}</span>`:""}</span><span class="muted" dir="ltr">${dt(o.created_at)}</span></div>
+      <div class="row"><span class="muted">${esc(g?.name||"")}${dispId?` · <span dir="ltr">${esc(dispId)}${pname?` (${esc(pname)})`:""}</span>`:""}</span><span class="muted" dir="ltr">${dt(o.created_at)}</span></div>
       ${tlHtml(o)}
       ${o.rejection_reason?`<div class="err">${esc(o.rejection_reason)}</div>`:""}
       <div class="row"><span class="oid">#${o.id.slice(0,8)} · ${PAY[o.payment_method]}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${acts.join("")}</span></div>
@@ -1089,7 +1114,7 @@ async function renderAdmin(){
     const os=await q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,player_id,created_at,packages(name,games(name,input_type)),profiles(full_name,phone)").order("created_at",{ascending:false}).limit(80));
     const todo=os.filter(o=>o.fulfillment_status!=="rejected" && o.payment_status!=="failed" && (o.payment_status==="pending"||(o.payment_status==="paid"&&["queued","processing"].includes(o.fulfillment_status))));
     b.innerHTML = todo.length ? todo.map(o=>`<div class="item"><div class="row"><b>${esc(o.packages?.name||"")} · ${esc(o.packages?.games?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
-      <div class="row"><span>ID: <b dir="ltr" class="code">${esc(o.player_id||"—")}</b></span><span class="muted">${esc(o.profiles?.full_name||"")} <span dir="ltr">${esc(o.profiles?.phone||"")}</span></span></div>
+      <div class="row">${o.player_id&&o.player_id.includes(" | ")?(()=>{const [em,pw]=o.player_id.split(" | ");return `<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span>Konami:</span><code class="code" dir="ltr">${esc(em)}</code><button class="mini" type="button" data-copy="${esc(em)}">نسخ</button><code class="code" dir="ltr">${esc(pw)}</code><button class="mini" type="button" data-copy="${esc(pw)}">نسخ</button></span>`})():`<span>ID: <b dir="ltr" class="code">${esc(o.player_id||"—")}</b></span>`}<span class="muted">${esc(o.profiles?.full_name||"")} <span dir="ltr">${esc(o.profiles?.phone||"")}</span></span></div>
       <div class="row"><span class="badge ${PST[o.payment_status][1]}">${PST[o.payment_status][0]}</span><span class="muted">${PAY[o.payment_method]} · <span dir="ltr">${dt(o.created_at)}</span></span></div>
       <div class="row">${o.payment_status==="pending"?`<button class="btn primary sm" data-conf="${o.id}" type="button">تأكيد الدفع</button>`:`<button class="btn primary sm" data-done="${o.id}" type="button">تم الشحن</button>`}<button class="btn bad sm" data-rej="${o.id}" type="button">رفض واسترداد</button></div></div>`).join("") : `<div class="empty">${ic("orders")}<div>لا توجد طلبات تنتظر إجراءً.</div></div>`;
   } else if(t==="prices"){
@@ -1133,6 +1158,7 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-gcat]"))){ S.gcat=x.dataset.gcat; return paintGames(); }
   if((x=T.closest("[data-pick]"))){ S.sel.pkgId=x.dataset.pick; paintPkgs(); paintPay(); paintSum(); return; }
   if((x=T.closest("[data-method]")) && !x.disabled){ S.sel.method=x.dataset.method; paintPay(); paintSum(); return; }
+  if((x=T.closest("#pesEye"))){ const i=$("#pesPass"); if(i){ const sh=i.type==="password"; i.type=sh?"text":"password"; x.innerHTML=ic(sh?"eyeoff":"eye"); } return; }
   if((x=T.closest("#ffBtn"))){ checkFfId(true); return; }
   if((x=T.closest("[data-chipid]"))){ const i=$("#pid"); i.value=x.dataset.chipid; S.sel.pid=i.value; idState(); paintSum(); checkFfId(true); return; }
   if((x=T.closest("[data-of]"))){ S.of=x.dataset.of; return run(renderOrders); }
@@ -1165,7 +1191,10 @@ $("#startBtn").onclick = () => $("#gamesSec").scrollIntoView({behavior:"smooth",
 $("#sumBtn").onclick = placeOrder;
 $("#refOrders").onclick = () => run(renderOrders);
 $("#gq").addEventListener("input", e=>{ S.q=e.target.value; paintGames(); });
-document.addEventListener("input", e=>{ if(e.target.id==="pid"){ e.target.value=e.target.value.replace(/[^0-9]/g,""); S.sel.pid=e.target.value; if(S.ff.id!==S.sel.pid.trim()) S.ff={id:"",st:"idle",name:"",reg:""}; idState(); paintSum(); clearTimeout(ffTimer); if(isFF(curG()) && /^[0-9]{6,15}$/.test(S.sel.pid.trim())) ffTimer=setTimeout(()=>checkFfId(), 250); } });
+document.addEventListener("input", e=>{
+  if(e.target.id==="pesMail"){ S.pes.email=e.target.value; idState(); paintSum(); return; }
+  if(e.target.id==="pesPass"){ S.pes.pass=e.target.value; idState(); paintSum(); return; }
+  if(e.target.id==="pid"){ e.target.value=e.target.value.replace(/[^0-9]/g,""); S.sel.pid=e.target.value; if(S.ff.id!==S.sel.pid.trim()) S.ff={id:"",st:"idle",name:"",reg:""}; idState(); paintSum(); clearTimeout(ffTimer); if(isFF(curG()) && /^[0-9]{6,15}$/.test(S.sel.pid.trim())) ffTimer=setTimeout(()=>checkFfId(), 250); } });
 $("#chatBtn").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
 
 /* ---------- البدء ---------- */
