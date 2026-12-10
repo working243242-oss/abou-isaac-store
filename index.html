@@ -568,7 +568,7 @@ const usd = dzd => (Math.ceil(Number(dzd)/USD_RATE*100)/100).toFixed(2);
 const CARD_ENABLED = true;    // الدفع ببطاقة الذهبية / CIB عبر Chargily (يتطلب نشر الدالتين وتنفيذ patch2.sql)
 const STORE_PHONE = "0558 80 55 31";        // الصيغة التي تظهر للزبون
 const STORE_CITY = "الجزائر";
-const ACCOUNT = { name:"MEZAG IBRAHIM ELKHALIL", rip:"00799999004257066366", ccp:"0042570663", cle:"66", flexy:"0558805531" };
+const ACCOUNT = { name:"MEZAG IBRAHIM ELKHALIL", rip:"00799999004257066366", ccp:"0042570663", cle:"66", flexy:"0562829690" };
 const TIERS = [["bronze","برونزي",0],["silver","فضي",2000],["gold","ذهبي",8000],["diamond","ماسي",20000]];
 const FAQ = [
   ["أين أجد الـ ID الخاص بي؟","افتح اللعبة ثم ملفك الشخصي، وستجد الرقم تحت اسمك. انسخه كما هو بدون مسافات."],
@@ -1019,14 +1019,27 @@ async function renderWallet(){
 }
 
 function openTopup(amt){
+  const flexyAmt = Math.ceil(Number(amt)*(1+S.flexyFee));
   showModal(`<h3>شحن المحفظة · ${Number(amt).toLocaleString("en")} دج</h3>
-    <div class="muted">يُضاف الرصيد تلقائياً إلى محفظتك فور تأكيد الدفع الإلكتروني.</div>
+    <div class="muted">البطاقة والـ USDT فوريان، والفليكسي يُضاف بعد التحقق من الوصول.</div>
     <p class="err" id="topErr" hidden></p>
     <button class="btn primary block" data-wpay="edahabia" data-wamt="${amt}" type="button">${ic("card")}البطاقة الذهبية (Edahabia)</button>
     <button class="btn primary block" data-wpay="cib" data-wamt="${amt}" type="button">${ic("card")}بطاقة CIB</button>
     <button class="btn ghost block" data-wpay="crypto" data-wamt="${amt}" type="button">${ic("coin")}العملات الرقمية (${usd(amt)} USD)</button>
+    <button class="btn ghost block" data-wflexy="${amt}" type="button">${ic("phone")}فليكسي (${fmt(flexyAmt)})</button>
     <a class="btn ghost block" target="_blank" rel="noopener" href="${wa(`أريد شحن رصيد محفظتي بمبلغ ${amt} دج في ${STORE_NAME}`)}">${ic("wa")}تحويل يدوي (واتساب)</a>
     <button class="btn ghost block" data-close type="button">إلغاء</button>`);
+}
+function openTopupFlexy(amt){
+  const flexyAmt = Math.ceil(Number(amt)*(1+S.flexyFee));
+  const who = [S.profile?.full_name, S.profile?.phone].filter(Boolean).join(" - ");
+  const msg = `طلب شحن محفظة عبر فليكسي\nالرصيد المطلوب: ${fmt(amt)}\nالمبلغ المرسل: ${fmt(flexyAmt)} إلى ${ACCOUNT.flexy}${who ? `\nالحساب: ${who}` : ""}`;
+  showModal(`<h3>شحن المحفظة عبر فليكسي</h3>
+    <div class="muted">لإضافة ${fmt(amt)} إلى محفظتك</div>
+    <div class="payinfo"><b>أرسل فليكسي بقيمة ${fmt(flexyAmt)} إلى الرقم:</b>${prow("الرقم",ACCOUNT.flexy)}<span class="muted">يشمل رسوم تحويل الفليكسي (${Math.round(S.flexyFee*100)}%). بعد الإرسال أرسل رسالة أو صورة التأكيد على واتساب.</span></div>
+    <a class="btn wa block" target="_blank" rel="noopener" href="${wa(msg)}">${ic("wa")}أرسل تأكيد الفليكسي (واتساب)</a>
+    <button class="btn ghost block" data-topup="${amt}" type="button">رجوع</button>
+    <button class="btn ghost block" data-close type="button">إغلاق</button>`);
 }
 
 /* ---------- الحساب ---------- */
@@ -1173,6 +1186,7 @@ document.addEventListener("click", e=>{
     location.href=data.checkout_url;
   }, x);
   if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
+  if((x=T.closest("[data-wflexy]"))) return openTopupFlexy(Number(x.dataset.wflexy));
   if((x=T.closest("[data-wpay]"))) return run(async()=>{
     const {data,error}=await sb.functions.invoke("create-wallet-topup",{body:{amount:Number(x.dataset.wamt),method:x.dataset.wpay}});
     if(error || !data || !data.checkout_url){ const er=$("#topErr"); er.textContent="تعذّر فتح صفحة الدفع. حاول بعد قليل أو راسلنا على واتساب."; er.hidden=false; return; }
