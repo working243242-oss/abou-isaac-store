@@ -531,6 +531,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
       <div class="field"><label for="aPass">كلمة السر</label><div class="pw"><input id="aPass" type="password" autocomplete="current-password" dir="ltr"><button type="button" id="pwEye" aria-label="إظهار كلمة السر"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
       <div class="field" id="refF" hidden><label for="aRef">كود الإحالة (اختياري)</label><input id="aRef" dir="ltr" autocomplete="off"></div>
       <p class="err" id="authErr" hidden></p>
+      <div class="payinfo" id="authWait" hidden><b id="authWaitMsg"></b><button type="button" class="btn ghost block" id="authResend">إعادة إرسال رابط التأكيد</button></div>
       <button type="button" class="btn primary block" id="authGo">دخول</button>
       <p class="note" style="text-align:center">أو <button type="button" class="link" data-go="home">تصفّح المتجر كزائر</button></p>
     </div>
@@ -1084,25 +1085,52 @@ async function renderSupport(){
 }
 
 /* ---------- الدخول ---------- */
-function authUI(){
+let _pendingVerifyEmail="";
+function normDZPhone(raw){
+  let p=String(raw||"").replace(/[\s\-().]/g,"");
+  if(p.startsWith("+213")) p="0"+p.slice(4);
+  else if(p.startsWith("00213")) p="0"+p.slice(5);
+  return /^0[567]\d{8}$/.test(p) ? p : "";
+}
+function authUI(keepWait=false){
   const up=S.authMode==="up";
   $$("[data-amode]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.amode===S.authMode));
   ["nameF","phoneF","refF"].forEach(id=>$("#"+id).hidden=!up);
   $("#authGo").textContent = up ? "إنشاء الحساب" : "دخول";
   $("#aPass").autocomplete = up ? "new-password" : "current-password";
   $("#authErr").hidden=true;
+  if(!keepWait) $("#authWait").hidden=true;
   $$("[data-foot-auth]").forEach(f=>f.innerHTML=`<div class="fl"><button type="button" data-policy="terms">الشروط</button><button type="button" data-policy="refund">الاسترجاع</button><button type="button" data-policy="privacy">الخصوصية</button><a href="${wa("مرحباً "+STORE_NAME)}" target="_blank" rel="noopener" style="color:inherit">الدعم</a></div><div>${STORE_CITY} · واتساب <span dir="ltr">${STORE_PHONE}</span></div><div><a href="mailto:${STORE_EMAIL}" dir="ltr" style="color:inherit">${STORE_EMAIL}</a></div><div dir="ltr">© 2026 ${STORE_NAME}</div>`);
 }
 $("#authGo").onclick = async () => { const b=$("#authGo"); b.disabled=true; const err=$("#authErr"); err.hidden=true;
   try{ await doAuth(); }catch(e){ err.textContent=errText(e); err.hidden=false; } finally{ b.disabled=false; } };
+$("#authResend").onclick = () => run(async()=>{
+  const mail=_pendingVerifyEmail||$("#aMail").value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return toast("أدخل بريدك الإلكتروني أولاً",false);
+  const {error}=await sb.auth.resend({type:"signup",email:mail});
+  if(error) throw error;
+  toast("تمت إعادة إرسال رابط التأكيد إلى بريدك");
+}, $("#authResend"));
 document.querySelector(".auth-card").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.tagName==="INPUT") $("#authGo").click(); });
 async function doAuth(){
   const email=$("#aMail").value.trim(), password=$("#aPass").value, err=$("#authErr");
-  if(!email || password.length<6){ err.textContent="أدخل بريداً صحيحاً وكلمة سر من 6 أحرف على الأقل."; err.hidden=false; return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ err.textContent="أدخل بريداً إلكترونياً صحيحاً (مثال: name@gmail.com)."; err.hidden=false; return; }
+  if(password.length<6){ err.textContent="كلمة السر يجب أن تكون 6 أحرف على الأقل."; err.hidden=false; return; }
   if(S.authMode==="up"){
-    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:$("#aName").value.trim(),phone:$("#aPhone").value.trim(),referral_code:$("#aRef").value.trim()}}});
+    const fullName=$("#aName").value.trim();
+    if(fullName.length<2){ err.textContent="أدخل الاسم الكامل."; err.hidden=false; return; }
+    const phone=normDZPhone($("#aPhone").value);
+    if(!phone){ err.textContent="أدخل رقم هاتف جزائري صحيح (10 أرقام يبدأ بـ 05 أو 06 أو 07)."; err.hidden=false; return; }
+    $("#aPhone").value=phone;
+    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:fullName,phone,referral_code:$("#aRef").value.trim()}}});
     if(error) throw error;
-    if(!data.session){ if(data.user && data.user.identities && !data.user.identities.length) throw new Error("User already registered"); toast("تم إنشاء الحساب. أكّد بريدك من الرسالة ثم سجّل الدخول."); S.authMode="in"; authUI(); }
+    if(!data.session){
+      if(data.user && data.user.identities && !data.user.identities.length) throw new Error("User already registered");
+      _pendingVerifyEmail=email;
+      $("#authWaitMsg").textContent=`تم إرسال رابط تأكيد إلى ${email}. افتح بريدك واضغط على الرابط ثم سجّل الدخول.`;
+      $("#authWait").hidden=false;
+      S.authMode="in"; authUI(true);
+    }
   } else {
     const {error}=await sb.auth.signInWithPassword({email,password}); if(error) throw error;
   }
