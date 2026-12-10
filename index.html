@@ -135,6 +135,8 @@ a{color:inherit}
 [data-theme="light"] .stbox b{color:var(--p)}
 .stbox small{font-size:.73rem;color:var(--muted)}
 .pk .tag.hot{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff}
+.sbanner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(124,92,255,.28),rgba(56,189,248,.18));border:1px solid rgba(167,139,250,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:.86rem;font-weight:600}
+.sbanner button{background:none;border:0;color:var(--muted);padding:4px 6px;font-size:1.1rem;line-height:1}
 .gt:active{transform:scale(.97)}
 .gt::before{content:"";position:absolute;inset:-30% -20% auto auto;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.16)}
 .gt .gi{position:absolute;top:14px;right:14px;width:62px;height:62px;border-radius:20px;display:grid;place-items:center;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -454,6 +456,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
 <main id="app" hidden>
   <!-- الرئيسية -->
   <section class="wrap view" id="v-home" hidden>
+    <div class="sbanner" id="siteBanner" hidden><span id="siteBannerTxt"></span><button type="button" id="siteBannerX" aria-label="إغلاق">×</button></div>
     <div class="hero">
       <canvas id="hero3d" aria-hidden="true"></canvas>
       <div class="art" aria-hidden="true" style="opacity:.18"><svg class="ic"><use href="#i-gem"/></svg><svg class="ic"><use href="#i-coin"/></svg></div>
@@ -635,6 +638,7 @@ const dt = s => { const d=new Date(s), p=n=>String(n).padStart(2,"0"); return `$
 const ic = (n,c="") => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const wa = t => `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(t)}`;
 const mail = (sub, body="") => `mailto:${STORE_EMAIL}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
+function notifyTg(payload){ try{ sb.functions.invoke("telegram-notify",{body:payload}).catch(()=>{}); }catch(_){} }
 const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", flexy:"فليكسي", chargily:"بطاقة الذهبية / CIB", crypto:"USDT (Binance)"};
 const ERR = {
   AUTH_REQUIRED:"سجّل الدخول أولاً.", BAD_PLAYER_ID:"الـ ID غير صحيح، يجب أن يكون أرقاماً (6 إلى 15 رقماً).",
@@ -650,7 +654,7 @@ const gTheme = g => GTHEME[g.slug] || (g.input_type==="gift_card" ? "linear-grad
 const gIcon = g => g.slug==="free-fire" ? "gem" : g.slug==="efootball" ? "coin" : g.input_type==="gift_card" ? "card" : "gamepad";
 
 let sb = null;
-const S = { user:null, profile:null, games:[], packages:[], flexyFee:.16, loaded:false, route:{v:"home",a:null},
+const S = { user:null, profile:null, games:[], packages:[], flexyFee:.16, banner:"", bannerClosed:false, refFromUrl:"", loaded:false, route:{v:"home",a:null},
   sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, ff:{id:"",st:"idle",name:"",reg:""}, pes:{email:"",pass:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", prefill:null };
 
 function toast(msg, ok=true){
@@ -754,6 +758,7 @@ window.addEventListener("hashchange", render);
 function renderHome(){
   const n = S.profile && S.profile.full_name ? S.profile.full_name.trim().split(" ")[0] : "";
   $("#hello").textContent = n ? `مرحباً ${n}` : "مرحباً بك";
+  const sbEl=$("#siteBanner"); if(sbEl){ sbEl.hidden=!S.banner || S.bannerClosed; $("#siteBannerTxt").textContent="📢 "+S.banner; }
   $("#heroWa").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
   $("#supHome").innerHTML = supHtml();
   $("#faqHome").innerHTML = faqHtml(FAQ.slice(0,3));
@@ -934,6 +939,7 @@ async function placeOrder(){
   const rawPlayer = isCard ? null : isPES(g) ? `${S.pes.email.trim()} | ${S.pes.pass.trim()}` : pid;
   const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:rawPlayer,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
+  notifyTg({ title:"طلب جديد في المتجر", game:g.name, pkg:p.name, amount:fmt(curTotal().total), method:PAY[S.sel.method]||S.sel.method, player:rawPlayer||"بطاقة رقمية", orderId:id });
   if(!isCard && !isPES(g) && $("#saveId")?.checked && !S.saved.some(s=>s.game_id===g.id && s.player_id===pid)){
     await run(async()=>{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:g.id,player_id:pid})); await loadSaved(); });
   }
@@ -1101,7 +1107,7 @@ async function renderAccount(){
   const p=S.profile||{}, dark=document.documentElement.getAttribute("data-theme")!=="light";
   box.innerHTML = `<div class="prof"><span class="av">${esc((p.full_name||S.user.email||"؟").trim().charAt(0).toUpperCase())}</span>
       <div style="min-width:0"><b>${esc(p.full_name||"حسابي")}</b><div class="muted" dir="ltr" style="word-break:break-all">${esc(S.user.email||"")}</div>${p.phone?`<div class="muted" dir="ltr">${esc(p.phone)}</div>`:""}</div></div>
-    <div class="item"><div class="row"><span class="muted">كود الإحالة</span><span style="display:flex;gap:8px;align-items:center"><code class="code">${esc(p.referral_code||"")}</code><button class="mini" type="button" data-copy="${esc(p.referral_code||"")}">نسخ</button></span></div></div>
+    <div class="item"><div class="row"><span class="muted">كود الإحالة</span><span style="display:flex;gap:8px;align-items:center"><code class="code">${esc(p.referral_code||"")}</code><button class="mini" type="button" data-copy="${esc(p.referral_code||"")}">نسخ</button><button class="mini" type="button" data-copy="${esc("https://abouisaacstore.com/?ref="+(p.referral_code||""))}">نسخ الرابط</button><a class="mini" style="text-decoration:none;background:#12a553;color:#fff" target="_blank" rel="noopener" href="${wa("اشحن ألعابك بسرعة وأمان عبر Abou Isaac Store! سجّل عبر رابطي: https://abouisaacstore.com/?ref="+(p.referral_code||""))}">مشاركة</a></span></div></div>
     <div class="menu">
       <button type="button" data-go="orders"><span class="mi">${ic("orders")}</span>طلباتي<span class="go">${ic("left")}</span></button>
       <button type="button" data-go="wallet"><span class="mi">${ic("wallet")}</span>محفظتي<span class="go">${ic("left")}</span></button>
@@ -1148,6 +1154,7 @@ function authUI(keepWait=false){
   $("#authGo").textContent = up ? "إنشاء الحساب" : "دخول";
   $("#aPass").autocomplete = up ? "new-password" : "current-password";
   $("#authErr").hidden=true;
+  if(up && S.refFromUrl && !$("#aRef").value) $("#aRef").value=S.refFromUrl;
   if(!keepWait) $("#authWait").hidden=true;
   $$("[data-foot-auth]").forEach(f=>f.innerHTML=`<div class="fl"><button type="button" data-policy="terms">الشروط</button><button type="button" data-policy="refund">الاسترجاع</button><button type="button" data-policy="privacy">الخصوصية</button><a href="${wa("مرحباً "+STORE_NAME)}" target="_blank" rel="noopener" style="color:inherit">الدعم</a></div><div>${STORE_CITY} · واتساب <span dir="ltr">${STORE_PHONE}</span></div><div><a href="mailto:${STORE_EMAIL}" dir="ltr" style="color:inherit">${STORE_EMAIL}</a></div><div dir="ltr">© 2026 ${STORE_NAME}</div>`);
 }
@@ -1187,7 +1194,7 @@ async function doAuth(){
 $("#pwEye").onclick = () => { const i=$("#aPass"), show=i.type==="password"; i.type=show?"text":"password"; $("#pwEye").innerHTML=ic(show?"eyeoff":"eye"); };
 
 /* ---------- الإدارة ---------- */
-const ADM=[["receipts","الوصولات"],["orders","الطلبات"],["prices","الأسعار"],["codes","الأكواد"],["credit","شحن رصيد"],["sales","المبيعات"]];
+const ADM=[["receipts","الوصولات"],["orders","الطلبات"],["prices","الأسعار"],["codes","الأكواد"],["banner","التنبيهات"],["credit","شحن رصيد"],["sales","المبيعات"]];
 const PST={pending:["بانتظار الدفع","wait"],paid:["مدفوع","ok"],failed:["فشل الدفع","no"]};
 async function renderAdmin(){
   $("#admSeg").innerHTML = ADM.map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${S.adminTab===k}">${n}</button>`).join("");
@@ -1218,6 +1225,15 @@ async function renderAdmin(){
     const ps=await q(sb.from("profiles").select("id,full_name,phone,wallet_balance").order("created_at",{ascending:false}).limit(200));
     b.innerHTML = `<div class="item"><div class="field"><label for="crU">الزبون</label><select id="crU">${ps.map(p=>`<option value="${p.id}">${esc(p.full_name||"بدون اسم")} · ${esc(p.phone||"")} · ${fmt(p.wallet_balance)}</option>`).join("")}</select></div>
       <div class="field"><label for="crA">المبلغ (دج)</label><input id="crA" type="number" min="1"></div><button class="btn primary" id="crGo" type="button">إضافة الرصيد</button></div>`;
+  } else if(t==="banner"){
+    const [stRes, gsRes] = await Promise.all([
+      q(sb.from("app_settings").select("value").eq("key","site_banner").maybeSingle()),
+      q(sb.from("games").select("id,name,is_active").order("sort_order"))
+    ]);
+    b.innerHTML = `<div class="item"><b>الشريط الإعلاني أعلى الموقع</b>
+      <div class="field"><label for="bnTxt">النص (اتركه فارغاً لإخفاء الشريط)</label><input id="bnTxt" value="${esc(stRes?.value||"")}" placeholder="مثال: تخفيض 5% اليوم بكود VIP5"></div>
+      <button class="btn primary" id="bnGo" type="button">حفظ التنبيه</button></div>
+      <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
   } else if(t==="sales"){
     const rows=await q(sb.from("admin_sales_summary").select("*").order("day",{ascending:false}).limit(14));
     const sum=rows.reduce((a,r)=>a+Number(r.revenue),0);
@@ -1235,6 +1251,15 @@ $("#admBody").addEventListener("click", async e=>{
   if(t.dataset.save) return run(async()=>{ const v=Number(document.querySelector(`[data-pr="${t.dataset.save}"]`).value); if(!(v>0)) return toast("أدخل سعراً صحيحاً",false); await q(sb.from("packages").update({price_dzd:v}).eq("id",t.dataset.save)); const p=S.packages.find(x=>x.id===t.dataset.save); if(p) p.price_dzd=v; toast("تم حفظ السعر"); }, t);
   if(t.id==="cdAdd") return run(async()=>{ const codes=$("#cdTxt").value.split("\n").map(s=>s.trim()).filter(Boolean); if(!codes.length) return toast("اكتب كوداً واحداً على الأقل",false); const n=await rpc("admin_add_codes",{p_package:$("#cdPkg").value,p_codes:codes}); $("#cdTxt").value=""; toast(`تمت إضافة ${n} كود`); }, t);
   if(t.id==="crGo") return run(async()=>{ const a=Number($("#crA").value); if(!(a>0)) return toast("أدخل مبلغاً صحيحاً",false); await rpc("admin_credit_wallet",{p_user:$("#crU").value,p_amount:a}); toast("تمت إضافة الرصيد"); await renderAdmin(); }, t);
+  if(t.id==="bnGo") return run(async()=>{
+    const val=$("#bnTxt").value.trim();
+    await q(sb.from("app_settings").upsert({key:"site_banner",value:val}));
+    S.banner=val; S.bannerClosed=false; toast("تم حفظ التنبيه");
+  }, t);
+  if(t.dataset.gtog) return run(async()=>{
+    await q(sb.from("games").update({is_active: t.dataset.act!=="1"}).eq("id", t.dataset.gtog));
+    await loadCatalog(); toast("تم تحديث حالة اللعبة"); await renderAdmin();
+  }, t);
 });
 
 /* ---------- الأحداث العامة ---------- */
@@ -1264,6 +1289,7 @@ document.addEventListener("click", e=>{
   }, x);
   if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
   if((x=T.closest("[data-wflexy]"))) return openTopupFlexy(Number(x.dataset.wflexy));
+  if(T.id==="siteBannerX"){ S.bannerClosed=true; $("#siteBanner").hidden=true; return; }
   if((x=T.closest("[data-wpay]"))) return run(async()=>{
     const {data,error}=await sb.functions.invoke("create-wallet-topup",{body:{amount:Number(x.dataset.wamt),method:x.dataset.wpay}});
     if(error || !data || !data.checkout_url){ const er=$("#topErr"); er.textContent="تعذّر فتح صفحة الدفع. حاول بعد قليل أو راسلنا على واتساب."; er.hidden=false; return; }
@@ -1294,9 +1320,9 @@ async function loadCatalog(){
   const [games,pk,st]=await Promise.all([
     q(sb.from("games").select("*").eq("is_active",true).order("sort_order")),
     q(sb.from("packages").select("id,game_id,name,amount,price_dzd,price_usd,bonus_text,sort_order").eq("is_active",true).order("sort_order")),
-    q(sb.from("app_settings").select("*").eq("key","flexy_fee"))
+    q(sb.from("app_settings").select("*").in("key",["flexy_fee","site_banner"]))
   ]);
-  S.games=games; S.packages=pk; if(st[0]) S.flexyFee=Number(st[0].value);
+  S.games=games; S.packages=pk; for(const r of st){ if(r.key==="flexy_fee") S.flexyFee=Number(r.value); if(r.key==="site_banner") S.banner=String(r.value||"").trim(); }
 }
 async function onAuth(session){
   S.user = session ? session.user : null;
@@ -1315,6 +1341,7 @@ let errShown=false;
 window.addEventListener("error", e=>{ if(errShown) return; errShown=true; toast("خطأ في الصفحة: "+(e.message||""), false); });
 window.addEventListener("unhandledrejection", e=>{ if(errShown) return; errShown=true; toast(errText(e.reason), false); });
 async function boot(){
+  try{ const uRef=new URLSearchParams(location.search).get("ref"); if(uRef){ S.refFromUrl=uRef.trim(); S.authMode="up"; } }catch(_){}
   if(!window.supabase || SUPABASE_URL.startsWith("PASTE") || SUPABASE_KEY.startsWith("PASTE")){
     $("#setup").hidden=false; $("#setup").innerHTML=`<div class="item" style="margin-top:40px"><h2>تعذّر تحميل المتجر</h2><p class="muted">تحقق من اتصال الإنترنت ثم أعد فتح الصفحة. إن استمرت المشكلة افتح الرابط في Safari مباشرة.</p><button class="btn primary" onclick="location.reload()" type="button">إعادة المحاولة</button></div>`;
     document.querySelector(".dock").hidden=true; return;
