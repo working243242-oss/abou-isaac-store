@@ -35,7 +35,7 @@
 
 body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.65;direction:rtl;padding-bottom:176px;-webkit-text-size-adjust:100%}
 body.auth{padding-bottom:0}
-.aurora{position:fixed;inset:0;z-index:-1;pointer-events:none;
+.aurora{position:fixed;inset:0;z-index:-2;pointer-events:none;
   background:radial-gradient(50% 38% at 88% 4%,var(--o1),transparent 70%),radial-gradient(40% 34% at 4% 42%,var(--o2),transparent 70%),radial-gradient(52% 40% at 66% 98%,var(--o3),transparent 70%)}
 #bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
 .hero,.gt,.pk,.item{transform-style:preserve-3d;will-change:transform}
@@ -564,7 +564,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
 <div id="modal" class="scrim" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 /* ================= الإعدادات: عدّل هذه القيم فقط ================= */
 const SUPABASE_URL = "https://pscumjkmnsbvdeaftzgc.supabase.co";
@@ -1320,13 +1320,13 @@ async function boot(){
 
     // جوهرة زجاجية مركزية ثلاثية الأبعاد + قلب مضيء + حواف هندسية (بدون أي نقاط)
     const heroGrp = new THREE.Group();
-    heroGrp.position.set(0, 0.35, -1.2);
+    heroGrp.position.set(0, 0.55, -0.8);
     scene.add(heroGrp);
 
     const gemGeo = new THREE.OctahedronGeometry(1.55, 0);
-    const gemMat = new THREE.MeshPhysicalMaterial({
-      color: 0x67d4ff, emissive: 0x1b2b6b, emissiveIntensity: 0.45,
-      roughness: 0.12, metalness: 0.15, transmission: 0.55, transparent: true, opacity: 0.72, flatShading: true
+    const gemMat = new THREE.MeshStandardMaterial({
+      color: 0x67d4ff, emissive: 0x2a45b8, emissiveIntensity: 0.72,
+      roughness: 0.14, metalness: 0.35, transparent: true, opacity: 0.78, flatShading: true
     });
     const gem = new THREE.Mesh(gemGeo, gemMat);
     gem.scale.set(1, 1.32, 1);
@@ -1380,12 +1380,12 @@ async function boot(){
     const grid = new THREE.GridHelper(52, 34, 0x7c5cff, 0x31237a);
     grid.position.set(0, -3.6, -6);
     grid.material.transparent = true;
-    grid.material.opacity = 0.34;
+    grid.material.opacity = 0.45;
     scene.add(grid);
 
     function syncTheme(){
       const light = document.documentElement.getAttribute("data-theme") === "light";
-      grid.material.opacity = light ? 0.16 : 0.34;
+      grid.material.opacity = light ? 0.22 : 0.45;
       gemMat.opacity = light ? 0.48 : 0.72;
       amb.intensity = light ? 1.2 : 0.9;
     }
