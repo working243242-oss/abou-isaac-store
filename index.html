@@ -35,9 +35,10 @@
 
 body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.65;direction:rtl;padding-bottom:176px;-webkit-text-size-adjust:100%}
 body.auth{padding-bottom:0}
-.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;
+.aurora{position:fixed;inset:0;z-index:-2;pointer-events:none;
   background:radial-gradient(50% 38% at 88% 4%,var(--o1),transparent 70%),radial-gradient(40% 34% at 4% 42%,var(--o2),transparent 70%),radial-gradient(52% 40% at 66% 98%,var(--o3),transparent 70%)}
-#bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+#bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
+main{position:relative;z-index:5;isolation:isolate}
 .hero{box-shadow:0 22px 48px rgba(60,30,160,.42),inset 0 1px 0 rgba(255,255,255,.28)}
 .gt{box-shadow:0 14px 28px var(--shadow),inset 0 1px 0 rgba(255,255,255,.22)}
 .pk{box-shadow:0 6px 16px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.1)}
@@ -79,8 +80,8 @@ a{color:inherit}
 /* hero */
 .hero{position:relative;overflow:hidden;border-radius:28px;padding:22px 20px 20px;color:#fff;background:linear-gradient(135deg,rgba(43,29,124,.58) 0%,rgba(74,48,200,.52) 55%,rgba(123,70,234,.48) 100%);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.22);box-shadow:0 22px 48px rgba(60,30,160,.42),inset 0 1px 0 rgba(255,255,255,.28)}
 .hero>*:not(#hero3d){position:relative;z-index:2}
-.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,transparent 0%,rgba(26,18,74,.45) 48%,rgba(22,15,66,.78) 100%)}
-#hero3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;opacity:.9}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(95deg,rgba(22,15,66,.12) 0%,rgba(22,15,66,.58) 46%,rgba(16,11,48,.86) 100%)}
+#hero3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;opacity:.85}
 .hero::before{content:"";position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,182,39,.35),transparent 65%)}
 .hero .art{position:absolute;left:6px;top:10px;display:flex;gap:0;opacity:.95;pointer-events:none}
 .hero .art .ic{width:74px;height:74px}
@@ -1301,12 +1302,12 @@ async function boot(){
     }),0);
   });
 }
-/* ---------- مشهد ثلاثي الأبعاد متزن للمتجر (بدون نقاط وبدون تداخل) ---------- */
+/* ---------- تصميم ثلاثي الأبعاد متكامل ومتناسق مع Liquid Glass ---------- */
 (function init3D(){
   try{
     if(!window.THREE) return;
 
-    // 1) الخلفية الثلاثية الأبعاد (#bg3d): شبكة أفق 3D + بلورات محيطية ناعمة في الأطراف فقط
+    // 1) خلفية أمواج ثلاثية الأبعاد انسيابية (#bg3d) — متصلة وهادئة بدون أشكال متناثرة تغطي النص
     const canvas = document.getElementById("bg3d");
     if(canvas){
       const renderer = new THREE.WebGLRenderer({ canvas, alpha:true, antialias:true, powerPreference:"high-performance" });
@@ -1314,40 +1315,56 @@ async function boot(){
       renderer.setSize(window.innerWidth, window.innerHeight, false);
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 100);
-      camera.position.set(0, 0.9, 8.8);
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 3.6, 10.5);
+      camera.lookAt(0, -0.8, 0);
 
-      const amb = new THREE.AmbientLight(0xe0d8ff, 1.0); scene.add(amb);
-      const l1 = new THREE.PointLight(0x38bdf8, 34, 35); l1.position.set(5, 4, 4); scene.add(l1);
-      const l2 = new THREE.PointLight(0x8b5cf6, 38, 35); l2.position.set(-5, 0, 4); scene.add(l2);
+      const amb = new THREE.AmbientLight(0xc4b5fd, 0.75); scene.add(amb);
+      const l1 = new THREE.PointLight(0x38bdf8, 42, 40); l1.position.set(6, 5, 6); scene.add(l1);
+      const l2 = new THREE.PointLight(0x8b5cf6, 48, 40); l2.position.set(-6, 4, 4); scene.add(l2);
+      const l3 = new THREE.PointLight(0xfbbf24, 18, 30); l3.position.set(0, 6, -4); scene.add(l3);
 
-      const shards = [];
-      const shardGeos = [new THREE.OctahedronGeometry(0.32, 0), new THREE.IcosahedronGeometry(0.28, 0)];
-      const shardColors = [0x38bdf8, 0x8b5cf6, 0xfbbf24, 0x22d3ee];
-      for(let i = 0; i < 10; i++){
-        const g = shardGeos[i % shardGeos.length];
-        const c = shardColors[i % shardColors.length];
-        const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
-          color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.65, flatShading: true, transparent: true, opacity: 0.36
-        }));
-        const side = i % 2 === 0 ? 1 : -1;
-        m.position.set(side * (3.9 + (i % 3) * 0.95), ((i % 5) - 2) * 1.4, -4.2 - (i % 3) * 1.6);
-        m.userData = { baseY: m.position.y, spd: 0.35 + (i % 4) * 0.14, ph: i * 0.9 };
-        scene.add(m);
-        shards.push(m);
-      }
+      // شبكة سطح موجي ثلاثي الأبعاد
+      const segX = 44, segY = 28;
+      const waveGeo = new THREE.PlaneGeometry(34, 22, segX, segY);
+      waveGeo.rotateX(-Math.PI * 0.44);
+      const pos = waveGeo.attributes.position;
+      const basePos = new Float32Array(pos.array.length);
+      basePos.set(pos.array);
 
-      const grid = new THREE.GridHelper(56, 36, 0x7c5cff, 0x2d2170);
-      grid.position.set(0, -3.5, -5.5);
-      grid.material.transparent = true;
-      grid.material.opacity = 0.38;
-      scene.add(grid);
+      const waveMat = new THREE.MeshPhongMaterial({
+        color: 0x1e1654,
+        emissive: 0x18104a,
+        specular: 0x67e8f9,
+        shininess: 85,
+        transparent: true,
+        opacity: 0.72,
+        flatShading: false,
+        side: THREE.DoubleSide
+      });
+      const waveMesh = new THREE.Mesh(waveGeo, waveMat);
+      waveMesh.position.set(0, -1.9, -2.5);
+      scene.add(waveMesh);
+
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: 0x7c5cff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.16
+      });
+      const waveWire = new THREE.Mesh(waveGeo, wireMat);
+      waveWire.position.copy(waveMesh.position);
+      waveWire.position.y += 0.02;
+      scene.add(waveWire);
 
       function syncTheme(){
         const light = document.documentElement.getAttribute("data-theme") === "light";
-        grid.material.opacity = light ? 0.18 : 0.38;
-        amb.intensity = light ? 1.35 : 1.0;
-        for(const s of shards) s.material.opacity = light ? 0.22 : 0.36;
+        waveMat.color.setHex(light ? 0xdbe4ff : 0x1e1654);
+        waveMat.emissive.setHex(light ? 0xc7d2fe : 0x18104a);
+        waveMat.opacity = light ? 0.35 : 0.72;
+        wireMat.color.setHex(light ? 0x6366f1 : 0x7c5cff);
+        wireMat.opacity = light ? 0.14 : 0.18;
+        amb.intensity = light ? 1.25 : 0.75;
       }
       syncTheme();
       new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -1368,72 +1385,81 @@ async function boot(){
       (function tickBg(){
         requestAnimationFrame(tickBg);
         const t = clk.getElapsedTime();
-        tx += (px - tx) * 0.05; ty += (py - ty) * 0.05;
-        const sc = Math.min(window.scrollY / 600, 2.0);
-        camera.position.x = tx * 0.6;
-        camera.position.y = 0.9 - ty * 0.35 - sc * 0.35;
-        camera.position.z = 8.8 - sc * 0.6;
-        camera.lookAt(0, -sc * 0.2, -2);
-        for(const s of shards){
-          const d = s.userData;
-          s.rotation.x = t * d.spd; s.rotation.y = t * d.spd * 0.8;
-          s.position.y = d.baseY + Math.sin(t * 0.9 + d.ph) * 0.3;
+        tx += (px - tx) * 0.04; ty += (py - ty) * 0.04;
+        const sc = Math.min(window.scrollY / 900, 1.5);
+
+        for(let i = 0; i < pos.count; i++){
+          const bx = basePos[i * 3];
+          const by = basePos[i * 3 + 1];
+          const bz = basePos[i * 3 + 2];
+          const h = Math.sin(bx * 0.34 + t * 0.75) * 0.42
+                  + Math.cos(bz * 0.42 + t * 0.6) * 0.36
+                  + Math.sin((bx + bz) * 0.22 - t * 0.5) * 0.22;
+          pos.setY(i, by + h);
         }
-        grid.position.z = -5.5 + ((t * 0.85) % 1.55);
+        pos.needsUpdate = true;
+        waveGeo.computeVertexNormals();
+
+        camera.position.x = tx * 0.55;
+        camera.position.y = 3.6 - ty * 0.25 - sc * 0.45;
+        camera.position.z = 10.5 - sc * 0.6;
+        camera.lookAt(0, -0.9 - sc * 0.2, -1.5);
         renderer.render(scene, camera);
       })();
     }
 
-    // 2) مجسم الجوهرة والمدارات 3D داخل البطاقة الرئيسية (#hero3d) بحجم متوازن
+    // 2) مجسم زجاجي ثلاثي الأبعاد أنيق ومتزن داخل البطاقة الرئيسية (#hero3d)
     const hCanvas = document.getElementById("hero3d");
     if(hCanvas){
       const hRend = new THREE.WebGLRenderer({ canvas: hCanvas, alpha: true, antialias: true, powerPreference: "high-performance" });
       hRend.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       const hScene = new THREE.Scene();
-      const hCam = new THREE.PerspectiveCamera(42, 1.6, 0.1, 50);
-      hCam.position.set(0, 0.1, 5.8);
+      const hCam = new THREE.PerspectiveCamera(40, 1.6, 0.1, 50);
+      hCam.position.set(0, 0.1, 6.2);
 
-      hScene.add(new THREE.AmbientLight(0xffffff, 1.15));
-      const hl1 = new THREE.PointLight(0x38bdf8, 42, 25); hl1.position.set(3, 3, 4); hScene.add(hl1);
-      const hl2 = new THREE.PointLight(0xfbbf24, 32, 25); hl2.position.set(-3, -2, 3); hScene.add(hl2);
+      hScene.add(new THREE.AmbientLight(0xe0e7ff, 1.1));
+      const hl1 = new THREE.PointLight(0x38bdf8, 46, 25); hl1.position.set(3, 3.5, 4.5); hScene.add(hl1);
+      const hl2 = new THREE.PointLight(0xfbbf24, 34, 25); hl2.position.set(-3.5, -1.5, 3.5); hScene.add(hl2);
+      const hl3 = new THREE.PointLight(0xa855f7, 30, 25); hl3.position.set(0, -3, -2); hScene.add(hl3);
 
       const grp = new THREE.Group();
-      grp.scale.setScalar(0.76);
-      grp.position.set(-1.3, 0.15, 0);
+      grp.scale.setScalar(0.74);
+      grp.position.set(-1.35, 0.12, 0);
       hScene.add(grp);
 
-      const gemGeo = new THREE.OctahedronGeometry(1.12, 0);
-      const gem = new THREE.Mesh(gemGeo, new THREE.MeshStandardMaterial({
-        color: 0x5eead4, emissive: 0x2563eb, emissiveIntensity: 0.65, roughness: 0.16, metalness: 0.4, transparent: true, opacity: 0.86, flatShading: true
+      const gemGeo = new THREE.OctahedronGeometry(1.08, 0);
+      const gem = new THREE.Mesh(gemGeo, new THREE.MeshPhongMaterial({
+        color: 0x38bdf8, emissive: 0x1d4ed8, specular: 0xe0f2fe, shininess: 140,
+        transparent: true, opacity: 0.82, flatShading: true
       }));
-      gem.scale.set(1, 1.3, 1);
+      gem.scale.set(1, 1.35, 1);
       grp.add(gem);
 
       const edges = new THREE.LineSegments(
         new THREE.EdgesGeometry(gemGeo),
-        new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.82 })
+        new THREE.LineBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.65 })
       );
       edges.scale.copy(gem.scale);
       grp.add(edges);
 
       const core = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.45, 0),
-        new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.18, metalness: 0.8, flatShading: true })
+        new THREE.IcosahedronGeometry(0.42, 1),
+        new THREE.MeshPhongMaterial({ color: 0xfbbf24, emissive: 0xd97706, specular: 0xfffbeb, shininess: 120 })
       );
       grp.add(core);
 
       const ring1 = new THREE.Mesh(
-        new THREE.TorusGeometry(1.68, 0.042, 16, 72),
-        new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.7, roughness: 0.2, metalness: 0.85 })
+        new THREE.TorusGeometry(1.66, 0.032, 20, 96),
+        new THREE.MeshPhongMaterial({ color: 0xc084fc, emissive: 0x7e22ce, specular: 0xf5d0fe, shininess: 120 })
       );
-      ring1.rotation.set(1.1, 0.4, 0);
+      ring1.rotation.set(1.15, 0.35, 0);
       grp.add(ring1);
 
       const ring2 = new THREE.Mesh(
-        new THREE.TorusGeometry(2.04, 0.03, 16, 72),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65, roughness: 0.2, metalness: 0.85 })
+        new THREE.TorusGeometry(2.02, 0.022, 20, 96),
+        new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0369a1, specular: 0xe0f2fe, shininess: 120 })
       );
-      ring2.rotation.set(-0.85, 0.65, 0.3);
+      ring2.rotation.set(-0.82, 0.6, 0.3);
       grp.add(ring2);
 
       let lastW = 0, lastH = 0;
@@ -1445,7 +1471,7 @@ async function boot(){
         lastW = w; lastH = h;
         hCam.aspect = w / h; hCam.updateProjectionMatrix();
         hRend.setSize(w, h, false);
-        grp.position.x = w < 480 ? -1.18 : -1.55;
+        grp.position.x = w < 480 ? -1.22 : -1.65;
       }
       window.addEventListener("resize", sizeHero);
 
@@ -1455,18 +1481,18 @@ async function boot(){
         if(hCanvas.offsetParent === null) return;
         sizeHero();
         const t = hClk.getElapsedTime();
-        grp.position.y = 0.12 + Math.sin(t * 1.4) * 0.1;
-        gem.rotation.y = t * 0.6;
-        gem.rotation.x = Math.sin(t * 0.7) * 0.18;
+        grp.position.y = 0.1 + Math.sin(t * 1.2) * 0.08;
+        gem.rotation.y = t * 0.52;
+        gem.rotation.x = Math.sin(t * 0.6) * 0.14;
         edges.rotation.copy(gem.rotation);
-        core.rotation.y = -t * 1.0;
-        ring1.rotation.z = t * 0.42;
-        ring2.rotation.z = -t * 0.32;
+        core.rotation.y = -t * 0.9;
+        ring1.rotation.z = t * 0.36;
+        ring2.rotation.z = -t * 0.28;
         hRend.render(hScene, hCam);
       })();
     }
 
-    // 3) إمالة 3D لطيفة لسطح المكتب فقط (بدون تعطيل التمرير على الهاتف)
+    // 3) إمالة 3D لطيفة لسطح المكتب فقط
     if(window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches){
       let activeCard = null;
       document.addEventListener("pointermove", e => {
@@ -1475,8 +1501,8 @@ async function boot(){
         if(!c) return;
         activeCard = c;
         const r = c.getBoundingClientRect();
-        const rx = ((e.clientY - r.top) / r.height - 0.5) * -6;
-        const ry = ((e.clientX - r.left) / r.width - 0.5) * 6;
+        const rx = ((e.clientY - r.top) / r.height - 0.5) * -5;
+        const ry = ((e.clientX - r.left) / r.width - 0.5) * 5;
         c.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
       }, { passive: true });
       document.addEventListener("pointerleave", () => { if(activeCard){ activeCard.style.transform = ""; activeCard = null; } }, true);
