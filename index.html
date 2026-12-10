@@ -1227,11 +1227,11 @@ async function renderAdmin(){
       <div class="field"><label for="crA">المبلغ (دج)</label><input id="crA" type="number" min="1"></div><button class="btn primary" id="crGo" type="button">إضافة الرصيد</button></div>`;
   } else if(t==="banner"){
     const [stRes, gsRes] = await Promise.all([
-      q(sb.from("app_settings").select("value").eq("key","site_banner").maybeSingle()),
+      q(sb.from("app_settings").select("text_value").eq("key","site_banner").maybeSingle()),
       q(sb.from("games").select("id,name,is_active").order("sort_order"))
     ]);
     b.innerHTML = `<div class="item"><b>الشريط الإعلاني أعلى الموقع</b>
-      <div class="field"><label for="bnTxt">النص (اتركه فارغاً لإخفاء الشريط)</label><input id="bnTxt" value="${esc(stRes?.value||"")}" placeholder="مثال: تخفيض 5% اليوم بكود VIP5"></div>
+      <div class="field"><label for="bnTxt">النص (اتركه فارغاً لإخفاء الشريط)</label><input id="bnTxt" value="${esc(stRes?.text_value||"")}" placeholder="مثال: تخفيض 5% اليوم بكود VIP5"></div>
       <button class="btn primary" id="bnGo" type="button">حفظ التنبيه</button></div>
       <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
   } else if(t==="sales"){
@@ -1253,7 +1253,7 @@ $("#admBody").addEventListener("click", async e=>{
   if(t.id==="crGo") return run(async()=>{ const a=Number($("#crA").value); if(!(a>0)) return toast("أدخل مبلغاً صحيحاً",false); await rpc("admin_credit_wallet",{p_user:$("#crU").value,p_amount:a}); toast("تمت إضافة الرصيد"); await renderAdmin(); }, t);
   if(t.id==="bnGo") return run(async()=>{
     const val=$("#bnTxt").value.trim();
-    await q(sb.from("app_settings").upsert({key:"site_banner",value:val}));
+    await q(sb.from("app_settings").upsert({key:"site_banner",value:0,text_value:val}));
     S.banner=val; S.bannerClosed=false; toast("تم حفظ التنبيه");
   }, t);
   if(t.dataset.gtog) return run(async()=>{
@@ -1322,7 +1322,7 @@ async function loadCatalog(){
     q(sb.from("packages").select("id,game_id,name,amount,price_dzd,price_usd,bonus_text,sort_order").eq("is_active",true).order("sort_order")),
     q(sb.from("app_settings").select("*").in("key",["flexy_fee","site_banner"]))
   ]);
-  S.games=games; S.packages=pk; for(const r of st){ if(r.key==="flexy_fee") S.flexyFee=Number(r.value); if(r.key==="site_banner") S.banner=String(r.value||"").trim(); }
+  S.games=games; S.packages=pk; for(const r of st){ if(r.key==="flexy_fee") S.flexyFee=Number(r.value); if(r.key==="site_banner") S.banner=String(r.text_value||"").trim(); }
 }
 async function onAuth(session){
   S.user = session ? session.user : null;
