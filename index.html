@@ -304,13 +304,14 @@ body.auth .toast{bottom:24px}
 
 /* liquid glass dock */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
-.dockrow{display:flex;align-items:center;gap:10px;width:min(480px,100%)}
+.dockrow{display:flex;align-items:center;gap:7px;width:min(480px,100%)}
 .tabs{pointer-events:auto;flex:1;min-width:0;position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:6px;border-radius:999px;touch-action:pan-y;user-select:none;-webkit-user-select:none;
   -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
 .tabs::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 45%)}
-.round{pointer-events:auto;flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;text-decoration:none;background:linear-gradient(135deg,#3be585,#12a553);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px rgba(18,165,83,.45);transition:transform .2s cubic-bezier(.3,1.4,.4,1)}
+.round{pointer-events:auto;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;text-decoration:none;background:linear-gradient(135deg,#3be585,#12a553);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px rgba(18,165,83,.45);transition:transform .2s cubic-bezier(.3,1.4,.4,1)}
+.round.mail{background:linear-gradient(135deg,#7c6bff,#4d3be0);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px rgba(99,82,255,.42)}
 .round:active{transform:scale(.9)}
-.round .ic{width:30px;height:30px}
+.round .ic{width:24px;height:24px}
 .lens{position:absolute;top:6px;bottom:6px;right:6px;width:calc((100% - 12px)/4);border-radius:999px;z-index:0;translate:var(--x,0%) 0;
   background:color-mix(in srgb,var(--fg) 12%,transparent);
   box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),0 4px 14px var(--shadow);
@@ -550,6 +551,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
     <a href="#/account" data-v="account"><svg class="ic"><use href="#i-user"/></svg>حسابي</a>
   </nav>
   <a class="round" id="chatBtn" href="#" target="_blank" rel="noopener" aria-label="تواصل معنا على واتساب"><svg class="ic"><use href="#i-wa"/></svg></a>
+  <a class="round mail" id="mailBtn" href="#" aria-label="راسلنا عبر البريد الإلكتروني"><svg class="ic"><use href="#i-mail"/></svg></a>
 </div></div>
 
 <div id="toast" class="toast glass" hidden role="status"></div>
@@ -562,7 +564,7 @@ const SUPABASE_URL = "https://pscumjkmnsbvdeaftzgc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_WzrdFx5gjVMkJpQkecZ0VA_hCbSupXT";
 const STORE_NAME = "Abou Isaac Store";
 const STORE_WHATSAPP = "213558805531";      // رقم واتساب بصيغة دولية بدون +
-const STORE_EMAIL = "abouisaacstore@gmail.com";
+const STORE_EMAIL = "support.abouisaacstore@gmail.com";
 const USD_RATE = 250;   // كم دينار للدولار الواحد (عدّله متى شئت)
 const CRYPTO = { addr:"0x75cA17f64620d5886aD98aDBAFC08BCA1c919D21", net:"BNB Smart Chain (BEP20)", coin:"USDT" };
 const usd = dzd => (Math.ceil(Number(dzd)/USD_RATE*100)/100).toFixed(2);
@@ -593,6 +595,7 @@ const fmt = n => Number(n||0).toLocaleString("en") + " دج";
 const dt = s => { const d=new Date(s), p=n=>String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const ic = (n,c="") => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const wa = t => `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(t)}`;
+const mail = (sub, body="") => `mailto:${STORE_EMAIL}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
 const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", flexy:"فليكسي", chargily:"بطاقة الذهبية / CIB", crypto:"USDT (Binance)"};
 const ERR = {
   AUTH_REQUIRED:"سجّل الدخول أولاً.", BAD_PLAYER_ID:"الـ ID غير صحيح، يجب أن يكون أرقاماً (6 إلى 15 رقماً).",
@@ -635,7 +638,7 @@ function faqHtml(list){ return list.map(([a,b])=>`<details><summary>${esc(a)}${i
 function supHtml(){
   return `<span class="si">${ic("wa")}</span><div><h3>تحتاج مساعدة؟</h3><p>راسلنا مباشرة على واتساب <span dir="ltr">${STORE_PHONE}</span></p></div>
     <a class="btn wa" target="_blank" rel="noopener" href="${wa("مرحباً "+STORE_NAME+"، أحتاج مساعدة")}">واتساب</a>
-    <a class="btn ghost" href="mailto:${STORE_EMAIL}?subject=${encodeURIComponent("دعم "+STORE_NAME)}" style="flex-basis:100%">${ic("mail")}<span dir="ltr">${STORE_EMAIL}</span></a>`;
+    <a class="btn ghost" href="${mail("استفسار دعم - "+STORE_NAME, "مرحباً فريق دعم "+STORE_NAME+"،\n\nلدي استفسار بخصوص:\n")}" style="flex-basis:100%">${ic("mail")}<span dir="ltr">${STORE_EMAIL}</span></a>`;
 }
 function needLogin(why){
   return `<div class="empty">${ic("user")}<div>سجّل دخولك ${why}.</div><button type="button" class="btn primary" data-login="${S.route.v}${S.route.a?"/"+S.route.a:""}">تسجيل الدخول</button></div>`;
@@ -1238,6 +1241,7 @@ document.addEventListener("input", e=>{
   if(e.target.id==="pesPass"){ S.pes.pass=e.target.value; idState(); paintSum(); return; }
   if(e.target.id==="pid"){ e.target.value=e.target.value.replace(/[^0-9]/g,""); S.sel.pid=e.target.value; if(S.ff.id!==S.sel.pid.trim()) S.ff={id:"",st:"idle",name:"",reg:""}; idState(); paintSum(); clearTimeout(ffTimer); if(isFF(curG()) && /^[0-9]{6,15}$/.test(S.sel.pid.trim())) ffTimer=setTimeout(()=>checkFfId(), 250); } });
 $("#chatBtn").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
+$("#mailBtn").href = mail("استفسار دعم - "+STORE_NAME, "مرحباً فريق دعم "+STORE_NAME+"،\n\nلدي استفسار بخصوص:\n");
 
 /* ---------- البدء ---------- */
 async function loadCatalog(){
