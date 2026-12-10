@@ -52,14 +52,14 @@ a{color:inherit}
 
 /* top bar */
 .top{position:sticky;top:8px;z-index:30;padding-top:8px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px 7px 12px;border-radius:999px}
-.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:1.1rem;white-space:nowrap;background:none;border:0;padding:0}
-.logo{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
-.logo .ic{width:21px;height:21px}
-.acts{display:flex;align-items:center;gap:6px}
-.ibtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--fg);transition:transform .15s,background .2s}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:999px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:clamp(.88rem,3.6vw,1.05rem);white-space:nowrap;background:none;border:0;padding:0;min-width:0}
+.logo{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.logo .ic{width:19px;height:19px}
+.acts{display:flex;align-items:center;gap:6px;flex:none}
+.ibtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid var(--line);background:var(--card);color:var(--fg);transition:transform .15s,background .2s}
 .ibtn:active{transform:scale(.92)}
-.chipbtn{display:flex;align-items:center;gap:7px;height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chipbtn{display:flex;align-items:center;gap:5px;height:38px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.82rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chipbtn.pri{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border:0}
 
 /* sections */
@@ -165,9 +165,16 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .field small{color:var(--muted);font-size:.78rem}
 .field input,.field textarea,.field select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--violet);outline:none}
-.idrow{position:relative}
-.idrow input{padding-inline-end:44px;font-size:1.05rem;letter-spacing:.04em}
-.idrow .ic{position:absolute;top:50%;inset-inline-end:14px;transform:translateY(-50%);color:var(--ok)}
+.idrow{display:flex;align-items:center;gap:8px}
+.idrow input{flex:1;min-width:0;padding:12px 14px;font-size:1.05rem;letter-spacing:.04em}
+.idrow .ic{color:var(--ok);flex:none}
+#ffBtn{height:44px;padding:0 15px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);font-weight:700;font-size:.88rem;flex:none;cursor:pointer;white-space:nowrap}
+#ffBtn:disabled{opacity:.6}
+.ffres{margin-top:8px;padding:9px 12px;border-radius:12px;font-size:.88rem;font-weight:700;display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line)}
+.ffres[hidden]{display:none}
+.ffres.ok{background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.35);color:var(--ok)}
+.ffres.bad{background:rgba(255,95,126,.12);border-color:rgba(255,95,126,.35);color:var(--bad)}
+.ffres.wait{color:var(--muted)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:4px 12px;font-size:.82rem;font-variant-numeric:tabular-nums}
 .chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin-top:10px;color:var(--muted)}
@@ -733,16 +740,22 @@ function curTotal(){
 }
 const isFF = g => !!g && (g.slug==="free-fire" || /free\s*fire|فري\s*فاير/i.test(g.name||""));
 let ffTimer = null;
+const FF_CACHE = (()=>{ try{ return JSON.parse(localStorage.getItem("abou_ff_names")||"{}"); }catch(e){ return {}; } })();
+function saveFfCache(id,name,reg){ FF_CACHE[id]={name,reg}; try{ localStorage.setItem("abou_ff_names", JSON.stringify(FF_CACHE)); }catch(e){} }
+function ffName(id){ return FF_CACHE[id]?.name || ""; }
 async function checkFfId(force=false){
   const g=curG(); if(!isFF(g)) return;
   const pid=S.sel.pid.trim();
   if(!/^[0-9]{6,15}$/.test(pid)){ S.ff={id:"",st:"idle",name:"",reg:""}; idState(); paintSum(); return; }
+  if(!force && FF_CACHE[pid]){ S.ff={id:pid,st:"ok",name:FF_CACHE[pid].name,reg:FF_CACHE[pid].reg||""}; idState(); paintSum(); return; }
   if(!force && S.ff.id===pid && (S.ff.st==="ok"||S.ff.st==="loading")) return;
   S.ff={id:pid,st:"loading",name:"",reg:""}; idState(); paintSum();
+  const btn=$("#ffBtn"); if(btn) btn.disabled=true;
   try{
     const {data,error}=await sb.functions.invoke("check-ff-id",{body:{player_id:pid}});
     if(S.sel.pid.trim()!==pid) return;
     if(!error && data && data.valid && data.username){
+      saveFfCache(pid, data.username, data.region||"");
       S.ff={id:pid,st:"ok",name:data.username,reg:data.region||""};
     } else {
       S.ff={id:pid,st:"bad",name:"",reg:""};
@@ -750,7 +763,7 @@ async function checkFfId(force=false){
   }catch(e){
     if(S.sel.pid.trim()!==pid) return;
     S.ff={id:pid,st:"bad",name:"",reg:""};
-  }
+  }finally{ const b=$("#ffBtn"); if(b) b.disabled=false; }
   idState(); paintSum();
 }
 function openGame(id){
@@ -764,8 +777,8 @@ function openGame(id){
       <span class="gi" style="--g:${gTheme(g)}">${ic(gIcon(g))}</span><div><h2>${esc(g.name)}</h2><p>${isCard?"أكواد رقمية تصلك في طلباتي":"شحن مباشر عبر ID اللاعب"}</p></div></div>
     <div class="steps">
       ${isCard?"":`<div class="step"><h3>أدخل ID اللاعب</h3>
-        <div class="field"><div class="idrow"><input id="pid" inputmode="numeric" autocomplete="off" placeholder="مثال: 5123456789" value="${esc(S.sel.pid)}" aria-label="ID اللاعب">${isFF(g)?`<button type="button" class="mini" id="ffBtn">فحص</button>`:""}<span id="idOk" hidden>${ic("checkc")}</span></div>
-          <div id="ffRes" hidden style="margin-top:6px;font-size:.9rem;font-weight:700"></div>
+        <div class="field"><div class="idrow"><input id="pid" inputmode="numeric" autocomplete="off" placeholder="مثال: 5123456789" value="${esc(S.sel.pid)}" aria-label="ID اللاعب"><span id="idOk" hidden>${ic("checkc")}</span>${isFF(g)?`<button type="button" id="ffBtn">فحص</button>`:""}</div>
+          <div id="ffRes" class="ffres" hidden></div>
           <small>تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small><div class="err" id="idErr" hidden></div></div>
         <div class="chips" id="savedChips"></div>
         <label class="chk" id="saveBox"><input id="saveId" type="checkbox"> احفظ هذا الـ ID في حساباتي المحفوظة</label></div>`}
@@ -817,10 +830,11 @@ function idState(){
   $("#idErr").textContent = "الـ ID يجب أن يكون أرقاماً فقط (من 6 إلى 15 رقماً).";
   const fr=$("#ffRes");
   if(fr){
+    fr.className="ffres";
     if(!isFF(g) || !numOk || S.ff.id!==v || S.ff.st==="idle"){ fr.hidden=true; }
-    else if(S.ff.st==="loading"){ fr.hidden=false; fr.style.color="var(--muted)"; fr.textContent="جاري التحقق من الحساب..."; }
-    else if(S.ff.st==="ok"){ fr.hidden=false; fr.style.color="var(--ok)"; fr.textContent=`✓ اللاعب: ${S.ff.name}${S.ff.reg?` (${S.ff.reg})`:""}`; }
-    else { fr.hidden=false; fr.style.color="var(--bad)"; fr.textContent="✕ هذا الـ ID غير موجود في فري فاير."; }
+    else if(S.ff.st==="loading"){ fr.hidden=false; fr.classList.add("wait"); fr.textContent="جاري التحقق من اللاعب..."; }
+    else if(S.ff.st==="ok"){ fr.hidden=false; fr.classList.add("ok"); fr.innerHTML=`<span>✓ اللاعب:</span><b dir="ltr">${esc(S.ff.name)}</b>${S.ff.reg?`<span>(${esc(S.ff.reg)})</span>`:""}`; }
+    else { fr.hidden=false; fr.classList.add("bad"); fr.textContent="✕ هذا الـ ID غير موجود في فري فاير."; }
   }
   const dup = S.saved.some(s=>s.game_id===g.id && s.player_id===v);
   $("#saveBox").hidden = !S.user || dup || !ok;
@@ -830,7 +844,7 @@ function paintSum(){
   $("#sum").classList.toggle("on", on);
   if(!on) return;
   const g=curG(), p=curP(), t=curTotal(), b=$("#sumBtn"), v=S.sel.pid.trim();
-  $("#sumT").textContent = p ? fmt(t.total) : "—";
+  $("#sumT").textContent = p ? (S.sel.method==="crypto" ? `${usd(t.total)} USD` : fmt(t.total)) : "—";
   $("#sumL").textContent = p ? (S.sel.method==="flexy" ? `شامل رسوم الفليكسي ${fmt(t.fee)}` : p.name) : "المجموع";
   if(!p){ b.textContent="اختر باقة"; b.disabled=true; }
   else if(!S.user){ b.textContent="سجّل الدخول للمتابعة"; b.disabled=false; }
@@ -934,10 +948,10 @@ async function renderOrders(){
   ]);
   S.orders=orders;
   const rc={}; rcs.forEach(r=>rc[r.order_id]=r.status);
-  const open=orders.filter(o=>o.payment_status==="pending").length;
+  const open=orders.filter(o=>o.payment_status==="pending" && o.fulfillment_status!=="rejected").length;
   $("#cnt").hidden=!open; $("#cnt").textContent=open;
   const list=orders.filter(o=>{
-    if(S.of==="pending") return o.payment_status==="pending";
+    if(S.of==="pending") return o.payment_status==="pending" && o.fulfillment_status!=="rejected";
     if(S.of==="active") return o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status);
     if(S.of==="done") return o.fulfillment_status==="completed";
     return true;
@@ -947,12 +961,13 @@ async function renderOrders(){
   box.innerHTML = list.length ? list.map(o=>{
     const g=o.packages?.games, isCard=g?.input_type==="gift_card", manual=o.payment_method==="baridimob"||o.payment_method==="ccp";
     const acts=[];
-    if(o.payment_status==="pending") acts.push(manual && rc[o.id]==="pending_review" ? `<span class="badge wait">الوصل قيد المراجعة</span>` : `<button class="btn primary sm" data-pay="${o.id}" type="button">أكمل الدفع</button>`);
+    if(o.payment_status==="pending" && o.fulfillment_status!=="rejected") acts.push(manual && rc[o.id]==="pending_review" ? `<span class="badge wait">الوصل قيد المراجعة</span>` : `<button class="btn primary sm" data-pay="${o.id}" type="button">أكمل الدفع</button>`);
     if(o.fulfillment_status==="completed" && isCard) acts.push(`<button class="btn primary sm" data-code="${o.id}" type="button">إظهار الكود</button>`);
     if(o.packages) acts.push(`<button class="btn ghost sm" data-reorder="${o.id}" type="button">${ic("refresh")}أعد الطلب</button>`);
     acts.push(`<a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(`مرحباً، أحتاج مساعدة بخصوص الطلب #${o.id.slice(0,8)}\n${o.packages?.name||""}\nالمبلغ: ${fmt(o.total_price)}`)}">${ic("headset")}مساعدة</a>`);
+    const pname = o.player_id ? ffName(o.player_id) : "";
     return `<div class="item"><div class="row"><b>${esc(o.packages?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
-      <div class="row"><span class="muted">${esc(g?.name||"")}${o.player_id?` · <span dir="ltr">${esc(o.player_id)}</span>`:""}</span><span class="muted" dir="ltr">${dt(o.created_at)}</span></div>
+      <div class="row"><span class="muted">${esc(g?.name||"")}${o.player_id?` · <span dir="ltr">${esc(o.player_id)}${pname?` (${esc(pname)})`:""}</span>`:""}</span><span class="muted" dir="ltr">${dt(o.created_at)}</span></div>
       ${tlHtml(o)}
       ${o.rejection_reason?`<div class="err">${esc(o.rejection_reason)}</div>`:""}
       <div class="row"><span class="oid">#${o.id.slice(0,8)} · ${PAY[o.payment_method]}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${acts.join("")}</span></div>
@@ -1072,7 +1087,7 @@ async function renderAdmin(){
       <img class="rcimg" alt="" hidden style="width:100%;border-radius:14px"></div>`).join("") : `<div class="empty">${ic("doc")}<div>لا توجد وصولات بانتظار المراجعة.</div></div>`;
   } else if(t==="orders"){
     const os=await q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,player_id,created_at,packages(name,games(name,input_type)),profiles(full_name,phone)").order("created_at",{ascending:false}).limit(80));
-    const todo=os.filter(o=>o.payment_status==="pending"||(o.payment_status==="paid"&&["queued","processing"].includes(o.fulfillment_status)));
+    const todo=os.filter(o=>o.fulfillment_status!=="rejected" && o.payment_status!=="failed" && (o.payment_status==="pending"||(o.payment_status==="paid"&&["queued","processing"].includes(o.fulfillment_status))));
     b.innerHTML = todo.length ? todo.map(o=>`<div class="item"><div class="row"><b>${esc(o.packages?.name||"")} · ${esc(o.packages?.games?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
       <div class="row"><span>ID: <b dir="ltr" class="code">${esc(o.player_id||"—")}</b></span><span class="muted">${esc(o.profiles?.full_name||"")} <span dir="ltr">${esc(o.profiles?.phone||"")}</span></span></div>
       <div class="row"><span class="badge ${PST[o.payment_status][1]}">${PST[o.payment_status][0]}</span><span class="muted">${PAY[o.payment_method]} · <span dir="ltr">${dt(o.created_at)}</span></span></div>
@@ -1150,7 +1165,7 @@ $("#startBtn").onclick = () => $("#gamesSec").scrollIntoView({behavior:"smooth",
 $("#sumBtn").onclick = placeOrder;
 $("#refOrders").onclick = () => run(renderOrders);
 $("#gq").addEventListener("input", e=>{ S.q=e.target.value; paintGames(); });
-document.addEventListener("input", e=>{ if(e.target.id==="pid"){ e.target.value=e.target.value.replace(/[^0-9]/g,""); S.sel.pid=e.target.value; if(S.ff.id!==S.sel.pid.trim()) S.ff={id:"",st:"idle",name:"",reg:""}; idState(); paintSum(); clearTimeout(ffTimer); if(isFF(curG()) && /^[0-9]{6,15}$/.test(S.sel.pid.trim())) ffTimer=setTimeout(()=>checkFfId(), 650); } });
+document.addEventListener("input", e=>{ if(e.target.id==="pid"){ e.target.value=e.target.value.replace(/[^0-9]/g,""); S.sel.pid=e.target.value; if(S.ff.id!==S.sel.pid.trim()) S.ff={id:"",st:"idle",name:"",reg:""}; idState(); paintSum(); clearTimeout(ffTimer); if(isFF(curG()) && /^[0-9]{6,15}$/.test(S.sel.pid.trim())) ffTimer=setTimeout(()=>checkFfId(), 250); } });
 $("#chatBtn").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
 
 /* ---------- البدء ---------- */
@@ -1166,7 +1181,7 @@ async function onAuth(session){
   S.user = session ? session.user : null;
   await run(async()=>{
     await refreshProfile(); await loadSaved();
-    if(S.user){ const o=await q(sb.from("orders").select("id").eq("payment_status","pending")); $("#cnt").hidden=!o.length; $("#cnt").textContent=o.length; } else $("#cnt").hidden=true;
+    if(S.user){ const o=await q(sb.from("orders").select("id").eq("payment_status","pending").neq("fulfillment_status","rejected")); $("#cnt").hidden=!o.length; $("#cnt").textContent=o.length; } else $("#cnt").hidden=true;
   });
   paintTop();
 }
