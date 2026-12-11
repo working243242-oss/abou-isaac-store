@@ -887,7 +887,7 @@ function openGame(id){
           <div id="ffRes" class="ffres" hidden></div>
           <small>تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small><div class="err" id="idErr" hidden></div></div>
         <div class="chips" id="savedChips"></div>
-        <label class="chk" id="saveBox"><input id="saveId" type="checkbox"> احفظ هذا الـ ID في حساباتي المحفوظة</label><input id="saveLbl" placeholder="اسم اختياري (مثل: حسابي، حساب أخي)" maxlength="24" style="margin-top:6px" hidden></div>`}
+        <label class="chk" id="saveBox"><input id="saveId" type="checkbox"> احفظ هذا الـ ID في حساباتي المحفوظة</label><div id="saveOpts" hidden style="display:flex;gap:6px;margin-top:6px;align-items:center"><input id="saveLbl" placeholder="اسم اختياري (مثل: حسابي، حساب أخي)" maxlength="24" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px"><button type="button" class="btn primary sm" id="saveNowBtn">حفظ الآن</button></div></div>`}
       <div class="step"><h3>اختر الباقة</h3><div class="pgrid" id="pgrid"></div></div>
       <div class="step"><h3>اختر طريقة الدفع</h3><div class="prs" id="prs"></div></div>
     </div>`;
@@ -956,7 +956,9 @@ function idState(){
     else { fr.hidden=false; fr.classList.add("bad"); fr.textContent="✕ هذا الـ ID غير موجود في فري فاير."; }
   }
   const dup = S.saved.some(s=>s.game_id===g.id && s.player_id===v);
-  if($("#saveBox")) $("#saveBox").hidden = !S.user || dup || !ok;
+  const hideSv = !S.user || dup || !ok;
+  if($("#saveBox")) $("#saveBox").hidden = hideSv;
+  if($("#saveOpts")) $("#saveOpts").hidden = hideSv || !$("#saveId")?.checked;
 }
 function paintSum(){
   const on = S.route.v==="game" && !!curG();
@@ -1165,6 +1167,37 @@ function openTgBindModal(){
     await refreshProfile(); closeModal(); toast(cid?"تم تفعيل إشعارات تيليجرام":"تم إيقاف إشعارات تيليجرام");
   }, $("#tgCidSave"));
 }
+async function savePlayerIdRecord(gameId, pid, lbl, btn){
+  if(!S.user) return toast("سجّل الدخول أولاً", false);
+  if(!/^[0-9]{6,15}$/.test(pid)) return toast("الـ ID يجب أن يكون أرقاماً فقط (6 إلى 15 رقماً)", false);
+  if(S.saved.some(s=>s.game_id===gameId && s.player_id===pid)) return toast("هذا الـ ID محفوظ مسبقاً", false);
+  return run(async()=>{
+    const cleanLbl=(lbl||"").trim().slice(0,24)||null;
+    try{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:gameId,player_id:pid,label:cleanLbl})); }
+    catch(e){
+      if(String(e?.message||e).includes("label")) await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:gameId,player_id:pid}));
+      else throw e;
+    }
+    await loadSaved();
+    toast("تم حفظ الـ ID بنجاح");
+    return true;
+  }, btn);
+}
+function openAddSavedModal(){
+  const idGames=S.games.filter(g=>g.input_type!=="gift_card" && !isPES(g));
+  if(!idGames.length) return toast("لا توجد ألعاب متاحة لحفظ الـ ID", false);
+  showModal(`<h3>إضافة ID جديد</h3>
+    <div class="field"><label for="svGame">اللعبة</label><select id="svGame">${idGames.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("")}</select></div>
+    <div class="field"><label for="svPid">ID اللاعب</label><input id="svPid" inputmode="numeric" dir="ltr" placeholder="مثال: 5123456789"></div>
+    <div class="field"><label for="svLbl">اسم اختياري</label><input id="svLbl" maxlength="24" placeholder="مثل: حسابي، حساب أخي"></div>
+    <button class="btn primary block" id="svGo" type="button">حفظ</button>
+    <button class="btn ghost block" data-close type="button">إلغاء</button>`);
+  $("#svPid").addEventListener("input", e=>{ e.target.value=e.target.value.replace(/[^0-9]/g,""); });
+  $("#svGo").onclick = async () => {
+    const ok = await savePlayerIdRecord($("#svGame").value, $("#svPid").value.trim(), $("#svLbl").value, $("#svGo"));
+    if(ok){ closeModal(); await renderAccount(); }
+  };
+}
 function openInstallGuide(){
   if(_deferredPrompt){ _deferredPrompt.prompt(); _deferredPrompt.userChoice.finally(()=>{ _deferredPrompt=null; }); return; }
   showModal(`<h3>تثبيت المتجر كتطبيق</h3>
@@ -1250,8 +1283,8 @@ async function renderAccount(){
       ${p.is_admin?`<button type="button" data-go="admin"><span class="mi">${ic("shield")}</span>لوحة الإدارة<span class="go">${ic("left")}</span></button>`:""}
       <button type="button" class="danger" data-logout><span class="mi">${ic("logout")}</span>تسجيل الخروج</button>
     </div>
-    <div class="sh"><h2>حساباتي المحفوظة</h2></div>
-    <div class="list">${S.saved.length ? S.saved.map(s=>{ const g=S.games.find(x=>x.id===s.game_id); return `<div class="item"><div class="row"><span>${esc(g?g.name:"")} · <b dir="ltr">${esc(s.player_id)}</b></span><button class="btn bad sm" type="button" data-del="${s.id}">حذف</button></div></div>`; }).join("") : `<div class="empty">${ic("gamepad")}<div>لا توجد حسابات محفوظة. فعّل خيار الحفظ عند أي طلب.</div></div>`}</div>`;
+    <div class="sh"><h2>حساباتي المحفوظة</h2><button type="button" class="btn primary sm" id="addSavedBtn">+ إضافة ID</button></div>
+    <div class="list">${S.saved.length ? S.saved.map(s=>{ const g=S.games.find(x=>x.id===s.game_id); return `<div class="item"><div class="row"><span>${esc(g?g.name:"")}${s.label?` (${esc(s.label)})`:""} · <b dir="ltr">${esc(s.player_id)}</b></span><button class="btn bad sm" type="button" data-del="${s.id}">حذف</button></div></div>`; }).join("") : `<div class="empty">${ic("gamepad")}<div>لا توجد حسابات محفوظة. اضغط «+ إضافة ID» لحفظ معرفك.</div></div>`}</div>`;
 }
 function toggleTheme(){
   const next = document.documentElement.getAttribute("data-theme")==="light" ? "dark" : "light";
@@ -1455,6 +1488,8 @@ document.addEventListener("click", e=>{
     return run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",x.dataset.delchip)); await loadSaved(); paintChips(); toast("تم الحذف"); }, x);
   }
   if(T.closest("#tgBindBtn")) return openTgBindModal();
+  if(T.closest("#addSavedBtn")) return openAddSavedModal();
+  if(T.closest("#saveNowBtn")){ const g=curG(); if(g) savePlayerIdRecord(g.id, S.sel.pid.trim(), $("#saveLbl")?.value, $("#saveNowBtn")).then(ok=>{ if(ok){ paintChips(); idState(); } }); return; }
   if(T.closest("#installAppBtn")) return openInstallGuide();
   if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
   if((x=T.closest("[data-wflexy]"))) return openTopupFlexy(Number(x.dataset.wflexy));
@@ -1776,7 +1811,7 @@ if(typeof _gFromUrl!=="undefined" && _gFromUrl){ const dg=S.games.find(x=>x.slug
 })();
 
 boot();
-document.addEventListener("change",e=>{ if(e.target.id==="saveId"){ const l=$("#saveLbl"); if(l) l.hidden=!e.target.checked; } });
+document.addEventListener("change",e=>{ if(e.target.id==="saveId"){ const o=$("#saveOpts"); if(o) o.hidden=!e.target.checked; } });
 </script>
 </body>
 </html>
