@@ -528,6 +528,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
       <div class="sh"><h2>أسئلة شائعة</h2><button type="button" class="more" data-go="support">كل الأسئلة</button></div>
       <div class="faq" id="faqHome"></div>
     </div>
+    <div class="item" id="refHomeCard" hidden></div>
     <div class="supcard" id="supHome"></div>
     <footer class="foot" data-foot></footer>
   </section>
@@ -782,6 +783,17 @@ function renderHome(){
   const sbEl=$("#siteBanner"); if(sbEl){ sbEl.hidden=!S.banner || S.bannerClosed; $("#siteBannerTxt").textContent="📢 "+S.banner; }
   $("#heroWa").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
   $("#supHome").innerHTML = supHtml();
+  const rfc=$("#refHomeCard");
+  if(rfc){
+    const rc=S.profile?.referral_code;
+    rfc.hidden=!(S.user && rc);
+    if(!rfc.hidden){
+      const rurl="https://abouisaacstore.com/?ref="+rc;
+      rfc.innerHTML=`<div class="row"><b>🎁 ادعُ أصدقاءك واكسب مكافآت</b><span class="badge ok" dir="ltr">${esc(rc)}</span></div>
+        <span class="muted" style="font-size:.86rem">شارك رابطك الخاص مع أصدقائك ليحصلوا على شحن سريع وتحصل على مكافأة في محفظتك.</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-copy="${esc(rurl)}">نسخ الرابط</button><a class="btn wa sm" target="_blank" rel="noopener" href="${wa("اشحن ألعابك بسرعة وأمان عبر Abou Isaac Store! سجّل عبر رابطي: "+rurl)}">${ic("wa")}مشاركة على واتساب</a></div>`;
+    }
+  }
   const rtEl=$("#recentTicker");
   if(rtEl){
     const rcList=S.recent||[];
@@ -889,7 +901,9 @@ function openGame(id){
           <small>تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small><div class="err" id="idErr" hidden></div></div>
         <div class="chips" id="savedChips"></div>
         <label class="chk" id="saveBox"><input id="saveId" type="checkbox"> احفظ هذا الـ ID في حساباتي المحفوظة</label><div id="saveOpts" hidden style="display:flex;gap:6px;margin-top:6px;align-items:center"><input id="saveLbl" placeholder="اسم اختياري (مثل: حسابي، حساب أخي)" maxlength="24" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px"><button type="button" class="btn primary sm" id="saveNowBtn">حفظ الآن</button></div></div>`}
-      <div class="step"><h3>اختر الباقة</h3><div class="pgrid" id="pgrid"></div></div>
+      <div class="step"><h3>اختر الباقة</h3>
+        <div class="idrow" style="margin-bottom:10px"><input id="budgetIn" type="number" inputmode="numeric" min="0" placeholder="ميزانيتك بالدينار (مثال: 1000)" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px"><button type="button" class="btn ghost sm" id="budgetBtn">اقترح باقة</button></div>
+        <div class="pgrid" id="pgrid"></div></div>
       <div class="step"><h3>اختر طريقة الدفع</h3><div class="prs" id="prs"></div></div>
     </div>`;
   paintChips(); paintPkgs(); paintPay(); idState(); if(isFF(g) && /^[0-9]{6,15}$/.test(S.sel.pid.trim())) checkFfId();
@@ -968,7 +982,13 @@ function paintSum(){
   if(!on) return;
   const g=curG(), p=curP(), t=curTotal(), b=$("#sumBtn"), v=S.sel.pid.trim();
   $("#sumT").textContent = p ? (S.sel.method==="crypto" ? `${usd(t.total)} USD` : fmt(t.total)) : "—";
-  $("#sumL").textContent = p ? (S.sel.method==="flexy" ? `شامل رسوم الفليكسي ${fmt(t.fee)}` : p.name) : "المجموع";
+  let sumHint = p ? (S.sel.method==="flexy" ? `شامل رسوم الفليكسي ${fmt(t.fee)}` : p.name) : "المجموع";
+  if(p && S.user && S.profile){
+    const tier=TIERS.find(x=>x[0]===S.profile.vip_tier)||TIERS[0];
+    if(tier[3]>0){ const cb=Math.round(Number(p.price_dzd)*tier[3]/100); if(cb>0) sumHint += ` · 🎁 كاش باك ${cb} دج`; }
+    else sumHint += " · 🎁 يكسبك نقاط VIP";
+  }
+  $("#sumL").textContent = sumHint;
   if(!p){ b.textContent="اختر باقة"; b.disabled=true; }
   else if(!S.user){ b.textContent="سجّل الدخول للمتابعة"; b.disabled=false; }
   else if(isPES(g) && !pesOk()){ b.textContent="أدخل بيانات Konami"; b.disabled=true; }
@@ -1599,6 +1619,16 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-rev]"))) return openReviewModal(x.dataset.rev);
   if((x=T.closest("[data-inv]"))) return openOrderInvoice(x.dataset.inv);
   if(T.closest("#gpRegionBtn")) return openRegionGuide();
+  if(T.closest("#budgetBtn")){
+    const b=Number($("#budgetIn")?.value||0), g=curG();
+    if(!(b>0) || !g) return toast("أدخل ميزانيتك بالدينار أولاً",false);
+    const ps=S.packages.filter(p=>p.game_id===g.id && !(g.input_type==="gift_card" && Object.prototype.hasOwnProperty.call(S.stock,p.id) && S.stock[p.id]<=0)).sort((a,b2)=>Number(a.price_dzd)-Number(b2.price_dzd));
+    if(!ps.length) return toast("لا توجد باقات متاحة حالياً",false);
+    const fit=ps.filter(p=>Number(p.price_dzd)<=b).pop() || ps[0];
+    S.sel.pkgId=fit.id; paintPkgs(); paintPay(); paintSum();
+    toast(Number(fit.price_dzd)<=b ? `الأنسب لميزانيتك: ${fit.name} (${fmt(fit.price_dzd)})` : `أقرب باقة متاحة: ${fit.name} (${fmt(fit.price_dzd)})`);
+    return;
+  }
   if((x=T.closest("[data-cancel]"))){
     if(!confirm("هل تريد إلغاء هذا الطلب؟")) return;
     return run(async()=>{ await rpc("cancel_my_order",{p_order:x.dataset.cancel}); toast("تم إلغاء الطلب"); await renderOrders(); }, x);
