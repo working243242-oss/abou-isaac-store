@@ -445,6 +445,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3 3.7M6.6 7.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 4.2-1"/></symbol>
@@ -1334,7 +1335,7 @@ async function renderAdmin(){
   const b=$("#admBody"); b.innerHTML=`<div class="empty">جارٍ التحميل…</div>`;
   const t=S.adminTab;
   if(t==="receipts"){
-    const rs=await q(sb.from("payment_receipts").select("id,order_id,method,receipt_image_url,extracted_tx_ref,extracted_amount,created_at,orders(total_price,player_id,packages(name),profiles(full_name,phone))").eq("status","pending_review").order("created_at"));
+    const rs=await q(sb.from("payment_receipts").select("id,order_id,method,receipt_image_url,extracted_tx_ref,extracted_amount,created_at,orders(total_price,player_id,packages(name),profiles(full_name,phone,telegram_chat_id))").eq("status","pending_review").order("created_at"));
     b.innerHTML = rs.length ? rs.map(r=>`<div class="item"><div class="row"><b>${esc(r.orders?.packages?.name||"")}</b><b>${fmt(r.orders?.total_price)}</b></div>
       <div class="row"><span class="muted">${esc(r.orders?.profiles?.full_name||"")} <span dir="ltr">${esc(r.orders?.profiles?.phone||"")}</span></span><span class="muted">${PAY[r.method]} · <span dir="ltr">${esc(r.orders?.player_id||"")}</span></span></div>
       <div class="muted">رقم العملية: <span dir="ltr">${esc(r.extracted_tx_ref||"—")}</span> · المبلغ المصرّح: ${fmt(r.extracted_amount)}</div>
@@ -1342,6 +1343,7 @@ async function renderAdmin(){
       <img class="rcimg" alt="" hidden style="width:100%;border-radius:14px"></div>`).join("") : `<div class="empty">${ic("doc")}<div>لا توجد وصولات بانتظار المراجعة.</div></div>`;
   } else if(t==="orders"){
     const os=await q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,player_id,created_at,packages(name,games(name,input_type)),profiles(full_name,phone)").order("created_at",{ascending:false}).limit(80));
+    S.admOrdMap={}; os.forEach(x=>S.admOrdMap[x.id]=x);
     const todo=os.filter(o=>o.fulfillment_status!=="rejected" && o.payment_status!=="failed" && (o.payment_status==="pending"||(o.payment_status==="paid"&&["queued","processing"].includes(o.fulfillment_status))));
     b.innerHTML = todo.length ? todo.map(o=>`<div class="item"><div class="row"><b>${esc(o.packages?.name||"")} · ${esc(o.packages?.games?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
       <div class="row">${o.player_id&&o.player_id.includes(" | ")?(()=>{const [em,pw]=o.player_id.split(" | ");return `<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span>Konami:</span><code class="code" dir="ltr">${esc(em)}</code><button class="mini" type="button" data-copy="${esc(em)}">نسخ</button><code class="code" dir="ltr">${esc(pw)}</code><button class="mini" type="button" data-copy="${esc(pw)}">نسخ</button></span>`})():`<span>ID: <b dir="ltr" class="code">${esc(o.player_id||"—")}</b></span>`}<span class="muted">${esc(o.profiles?.full_name||"")} <span dir="ltr">${esc(o.profiles?.phone||"")}</span></span></div>
@@ -1393,9 +1395,9 @@ $("#admBody").addEventListener("click", async e=>{
   const t=e.target.closest("button"); if(!t) return;
   if(t.dataset.img){ const {data,error}=await sb.storage.from("receipts").createSignedUrl(t.dataset.img,300); if(error) return toast(errText(error),false); const im=t.closest(".item").querySelector(".rcimg"); im.src=data.signedUrl; im.hidden=false; return; }
   if(t.dataset.rc) return run(async()=>{ let why=null; if(t.dataset.ok==="0"){ why=prompt("سبب الرفض (اختياري)")||null; } await rpc("admin_review_receipt",{p_receipt:t.dataset.rc,p_approve:t.dataset.ok==="1",p_reason:why}); toast("تم"); await renderAdmin(); }, t);
-  if(t.dataset.conf) return run(async()=>{ await rpc("admin_confirm_payment",{p_order:t.dataset.conf}); toast("تم تأكيد الدفع"); await renderAdmin(); }, t);
-  if(t.dataset.done) return run(async()=>{ await rpc("admin_complete_order",{p_order:t.dataset.done,p_provider_tx:null}); toast("تم إكمال الطلب"); await renderAdmin(); }, t);
-  if(t.dataset.rej) return run(async()=>{ await rpc("admin_reject_order",{p_order:t.dataset.rej,p_reason:"تعذّر تنفيذ الطلب"}); toast("تم الرفض والاسترداد"); await renderAdmin(); }, t);
+  if(t.dataset.conf) return run(async()=>{ const o=S.admOrdMap?.[t.dataset.conf]; await rpc("admin_confirm_payment",{p_order:t.dataset.conf}); if(o?.profiles?.telegram_chat_id) notifyTg({chat_id:o.profiles.telegram_chat_id,title:"تم تأكيد دفع طلبك ✅",game:o.packages?.games?.name,pkg:o.packages?.name,amount:fmt(o.total_price),orderId:o.id}); toast("تم تأكيد الدفع"); await renderAdmin(); }, t);
+  if(t.dataset.done) return run(async()=>{ const o=S.admOrdMap?.[t.dataset.done]; await rpc("admin_complete_order",{p_order:t.dataset.done,p_provider_tx:null}); if(o?.profiles?.telegram_chat_id) notifyTg({chat_id:o.profiles.telegram_chat_id,title:"تم شحن طلبك بنجاح 🎉",game:o.packages?.games?.name,pkg:o.packages?.name,amount:fmt(o.total_price),orderId:o.id}); toast("تم إكمال الطلب"); await renderAdmin(); }, t);
+  if(t.dataset.rej) return run(async()=>{ const o=S.admOrdMap?.[t.dataset.rej]; await rpc("admin_reject_order",{p_order:t.dataset.rej,p_reason:"تعذّر تنفيذ الطلب"}); if(o?.profiles?.telegram_chat_id) notifyTg({chat_id:o.profiles.telegram_chat_id,title:"تم إلغاء الطلب واسترداد المبلغ لمحفظتك",game:o.packages?.games?.name,pkg:o.packages?.name,amount:fmt(o.total_price),orderId:o.id}); toast("تم الرفض والاسترداد"); await renderAdmin(); }, t);
   if(t.dataset.save) return run(async()=>{
     const v=Number(document.querySelector(`[data-pr="${t.dataset.save}"]`).value);
     const ovRaw=document.querySelector(`[data-opr="${t.dataset.save}"]`)?.value||"";
