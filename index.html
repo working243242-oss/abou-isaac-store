@@ -672,7 +672,7 @@ const gTheme = g => GTHEME[g.slug] || (g.input_type==="gift_card" ? "linear-grad
 const gIcon = g => g.slug==="free-fire" ? "gem" : g.slug==="efootball" ? "coin" : g.input_type==="gift_card" ? "card" : "gamepad";
 
 let sb = null;
-const S = { user:null, profile:null, games:[], packages:[], reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, refFromUrl:"", loaded:false, route:{v:"home",a:null},
+const S = { user:null, profile:null, games:[], packages:[], stock:{}, reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, refFromUrl:"", loaded:false, route:{v:"home",a:null},
   sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, ff:{id:"",st:"idle",name:"",reg:""}, pes:{email:"",pass:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", prefill:null };
 
 function toast(msg, ok=true){
@@ -875,7 +875,7 @@ function openGame(id){
           <div id="ffRes" class="ffres" hidden></div>
           <small>تأكد من الرقم جيداً، الشحن لا يمكن استرجاعه.</small><div class="err" id="idErr" hidden></div></div>
         <div class="chips" id="savedChips"></div>
-        <label class="chk" id="saveBox"><input id="saveId" type="checkbox"> احفظ هذا الـ ID في حساباتي المحفوظة</label></div>`}
+        <label class="chk" id="saveBox"><input id="saveId" type="checkbox"> احفظ هذا الـ ID في حساباتي المحفوظة</label><input id="saveLbl" placeholder="اسم اختياري (مثل: حسابي، حساب أخي)" maxlength="24" style="margin-top:6px" hidden></div>`}
       <div class="step"><h3>اختر الباقة</h3><div class="pgrid" id="pgrid"></div></div>
       <div class="step"><h3>اختر طريقة الدفع</h3><div class="prs" id="prs"></div></div>
     </div>`;
@@ -884,16 +884,18 @@ function openGame(id){
 function paintChips(){
   const box=$("#savedChips"); if(!box) return;
   const list=S.saved.filter(s=>s.game_id===S.sel.gameId);
-  box.innerHTML = list.map(c=>`<button type="button" class="chip" data-chipid="${esc(c.player_id)}">${esc(c.player_id)}</button>`).join("");
+  box.innerHTML = list.map(c=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px;padding:0"><button type="button" style="background:none;border:0;color:inherit;font:inherit;padding:7px 10px;cursor:pointer" data-chipid="${esc(c.player_id)}">${esc(c.label?`${c.label} · ${c.player_id}`:c.player_id)}</button><button type="button" data-delchip="${esc(c.id)}" aria-label="حذف" style="background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 8px;font-size:.95rem">×</button></span>`).join("");
 }
 function paintPkgs(){
   const g=curG(), grid=$("#pgrid"); if(!grid) return;
   const ps=S.packages.filter(p=>p.game_id===g.id);
   const popIdx = ps.length >= 4 ? 2 : ps.length >= 2 ? 1 : -1;
   grid.innerHTML = ps.length ? ps.map((p,idx)=>{
-    const tagTxt = p.bonus_text || (idx===popIdx ? "الأكثر طلباً 🔥" : "");
-    const isHot = !p.bonus_text && idx===popIdx;
-    return `<button type="button" class="pk" data-pick="${esc(p.id)}" aria-pressed="${S.sel.pkgId===p.id}">
+    const hasStockInfo = g.input_type==="gift_card" && Object.prototype.hasOwnProperty.call(S.stock, p.id);
+    const outOfStock = hasStockInfo && S.stock[p.id] <= 0;
+    const tagTxt = outOfStock ? "نفدت الكمية" : (p.bonus_text || (idx===popIdx ? "الأكثر طلباً 🔥" : ""));
+    const isHot = !outOfStock && !p.bonus_text && idx===popIdx;
+    return `<button type="button" class="pk" data-pick="${esc(p.id)}" aria-pressed="${S.sel.pkgId===p.id}"${outOfStock?' disabled style="opacity:.5;cursor:not-allowed"':""}>
       ${tagTxt?`<span class="tag${isHot?" hot":""}">${esc(tagTxt)}</span>`:""}
       <span class="a">${ic(gIcon(g))}${p.amount?Number(p.amount).toLocaleString("en"):esc(p.name)}</span>
       <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${fmt(p.price_dzd)}</span></button>`; }).join("")
@@ -968,9 +970,17 @@ async function placeOrder(){
   const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:rawPlayer,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
   notifyTg({ title:"طلب جديد في المتجر", game:g.name, pkg:p.name, amount:fmt(curTotal().total), method:PAY[S.sel.method]||S.sel.method, player:rawPlayer||"بطاقة رقمية", orderId:id });
+  if(isCard && Object.prototype.hasOwnProperty.call(S.stock, p.id)){
+    S.stock[p.id] = Math.max(0, Number(S.stock[p.id]) - 1);
+    if(S.stock[p.id] <= 1){
+      notifyTg({ title:"⚠️ تنبيه مخزون منخفض", game:g.name, pkg:p.name, amount:`المتبقي: ${S.stock[p.id]} كود`, method:"المخزون", player:"يرجى إضافة أكواد جديدة من الإدارة", orderId:id });
+    }
+  }
   if(!isCard && !isPES(g) && pid){ try{ localStorage.setItem("ais_pid_"+g.id, pid); }catch(_){} }
   if(!isCard && !isPES(g) && $("#saveId")?.checked && !S.saved.some(s=>s.game_id===g.id && s.player_id===pid)){
-    await run(async()=>{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:g.id,player_id:pid})); await loadSaved(); });
+    await run(async()=>{ const lbl=($("#saveLbl")?.value||"").trim().slice(0,24)||null;
+    try{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:g.id,player_id:pid,label:lbl})); }catch(_){ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:g.id,player_id:pid})); }
+    await loadSaved(); });
   }
   await refreshProfile(); paintTop();
   S.sel.pkgId=null;
@@ -1070,6 +1080,7 @@ async function renderOrders(){
     const g=o.packages?.games, isCard=g?.input_type==="gift_card", manual=o.payment_method==="baridimob"||o.payment_method==="ccp";
     const acts=[];
     if(o.payment_status==="pending" && o.fulfillment_status!=="rejected") acts.push(manual && rc[o.id]==="pending_review" ? `<span class="badge wait">الوصل قيد المراجعة</span>` : `<button class="btn primary sm" data-pay="${o.id}" type="button">أكمل الدفع</button>`);
+    if(o.payment_status==="pending" && o.fulfillment_status!=="rejected") acts.push(`<button class="btn bad sm" data-cancel="${o.id}" type="button">إلغاء الطلب</button>`);
     if(o.fulfillment_status==="completed" && isCard) acts.push(`<button class="btn primary sm" data-code="${o.id}" type="button">إظهار الكود</button>`);
     if(o.fulfillment_status==="completed" && !S.myReviews[o.id]) acts.push(`<button class="btn ghost sm" data-rev="${o.id}" type="button">⭐ قيّم الطلب</button>`);
     if(isPES(g) && o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status)) acts.push(`<a class="btn primary sm" target="_blank" rel="noopener" href="${wa(`مرحباً، طلبي لبيس موبايل #${o.id.slice(0,8)}\nرمز التحقق (OTP) هو: `)}">${ic("wa")}إرسال رمز OTP</a>`);
@@ -1319,9 +1330,24 @@ async function renderAdmin(){
       <button class="btn primary" id="bnGo" type="button">حفظ التنبيه</button></div>
       <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
   } else if(t==="sales"){
-    const rows=await q(sb.from("admin_sales_summary").select("*").order("day",{ascending:false}).limit(14));
-    const sum=rows.reduce((a,r)=>a+Number(r.revenue),0);
-    b.innerHTML = `<div class="item"><span class="muted">مبيعات آخر ${rows.length} يوم</span><div style="font-family:var(--display);font-size:2rem">${fmt(sum)}</div></div>` + (rows.length ? rows.map(r=>`<div class="item"><div class="row"><b>${r.day}</b><span>${r.orders} طلب · <b>${fmt(r.revenue)}</b></span></div></div>`).join("") : `<div class="empty">لا توجد مبيعات مكتملة بعد.</div>`);
+    const [rows, comp] = await Promise.all([
+      q(sb.from("admin_sales_summary").select("*").order("day",{ascending:false}).limit(14)),
+      q(sb.from("orders").select("total_price,packages(name)").eq("fulfillment_status","completed").order("created_at",{ascending:false}).limit(100))
+    ]);
+    const todayStr = new Date().toISOString().slice(0,10);
+    const todayRev = rows.find(r=>String(r.day).slice(0,10)===todayStr)?.revenue || 0;
+    const weekRev = rows.slice(0,7).reduce((a,r)=>a+Number(r.revenue),0);
+    const sum = rows.reduce((a,r)=>a+Number(r.revenue),0);
+    const cnt = rows.reduce((a,r)=>a+Number(r.orders||0),0);
+    const pkgMap = {}; comp.forEach(o=>{ const n=o.packages?.name; if(n) pkgMap[n]=(pkgMap[n]||0)+1; });
+    const topPkg = Object.entries(pkgMap).sort((a,b)=>b[1]-a[1])[0];
+    b.innerHTML = `<div class="stats3">
+        <div class="stbox"><b>${fmt(todayRev)}</b><small>مبيعات اليوم</small></div>
+        <div class="stbox"><b>${fmt(weekRev)}</b><small>آخر 7 أيام</small></div>
+        <div class="stbox"><b>${cnt} طلب</b><small>آخر 14 يوماً</small></div>
+      </div>
+      <div class="item"><div class="row"><span class="muted">إجمالي آخر ${rows.length} يوم</span><b style="font-size:1.2rem">${fmt(sum)}</b></div>${topPkg?`<div class="row"><span class="muted">الأكثر مبيعاً</span><b>${esc(topPkg[0])} (${topPkg[1]} مرة)</b></div>`:""}</div>`
+      + (rows.length ? rows.map(r=>`<div class="item"><div class="row"><b>${r.day}</b><span>${r.orders} طلب · <b>${fmt(r.revenue)}</b></span></div></div>`).join("") : `<div class="empty">لا توجد مبيعات مكتملة بعد.</div>`);
   }
 }
 $("#admSeg").addEventListener("click", e=>{ const t=e.target.closest("[data-t]"); if(t){ S.adminTab=t.dataset.t; run(renderAdmin); } });
@@ -1372,6 +1398,13 @@ document.addEventListener("click", e=>{
     location.href=data.checkout_url;
   }, x);
   if((x=T.closest("[data-rev]"))) return openReviewModal(x.dataset.rev);
+  if((x=T.closest("[data-cancel]"))){
+    if(!confirm("هل تريد إلغاء هذا الطلب؟")) return;
+    return run(async()=>{ await rpc("cancel_my_order",{p_order:x.dataset.cancel}); toast("تم إلغاء الطلب"); await renderOrders(); }, x);
+  }
+  if((x=T.closest("[data-delchip]"))){
+    return run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",x.dataset.delchip)); await loadSaved(); paintChips(); toast("تم الحذف"); }, x);
+  }
   if(T.closest("#installAppBtn")) return openInstallGuide();
   if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
   if((x=T.closest("[data-wflexy]"))) return openTopupFlexy(Number(x.dataset.wflexy));
@@ -1410,6 +1443,7 @@ async function loadCatalog(){
   ]);
   S.games=games; S.packages=pk; for(const r of st){ if(r.key==="flexy_fee") S.flexyFee=Number(r.value); if(r.key==="site_banner") S.banner=String(r.text_value||"").trim(); }
   try{ const {data:rvs,error:re}=await sb.from("reviews").select("order_id,user_name,game_name,rating,comment,created_at").order("created_at",{ascending:false}).limit(8); if(!re && rvs){ S.reviews=rvs; } }catch(_){}
+  try{ const {data:stData,error:stErr}=await sb.rpc("get_card_stock"); if(!stErr && Array.isArray(stData)){ S.stock={}; stData.forEach(x=>S.stock[x.package_id]=Number(x.stock_count)); } }catch(_){}
 }
 async function onAuth(session){
   S.user = session ? session.user : null;
@@ -1689,6 +1723,7 @@ async function boot(){
 })();
 
 boot();
+document.addEventListener("change",e=>{ if(e.target.id==="saveId"){ const l=$("#saveLbl"); if(l) l.hidden=!e.target.checked; } });
 </script>
 </body>
 </html>
