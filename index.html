@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a0920">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Abou Isaac">
 <meta name="description" content="Abou Isaac Store - شحن جواهر فري فاير وكوينز eFootball وبطاقات رقمية بالـ ID فقط">
 <title>Abou Isaac Store</title>
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
@@ -395,6 +398,17 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
 /* شكل أخف على الشاشات الصغيرة */
 @media (max-width:360px){.brand span[dir]{font-size:.95rem}.chipbtn{padding:0 10px}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--bg)}}
+
+/* ── Reviews & Stars ── */
+.revs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.rev{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:6px;backdrop-filter:blur(12px)}
+.rev-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem}
+.rev-stars{color:var(--accent);letter-spacing:1px;font-size:.9rem}
+.rev-txt{font-size:.86rem;color:var(--fg);line-height:1.55}
+.rev-meta{font-size:.76rem;color:var(--muted)}
+.stars-pick{display:flex;gap:8px;justify-content:center;padding:8px 0}
+.star-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:1.3rem;cursor:pointer;display:grid;place-items:center}
+.star-btn.on{background:rgba(255,182,39,.18);border-color:var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -502,6 +516,10 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
         <div><span><b>أدخل الـ ID وادفع</b><small>بالمحفظة أو بريدي موب أو CCP أو فليكسي</small></span></div>
         <div><span><b>نشحن حسابك</b><small>بعد تأكيد الدفع، وتتابع الحالة في طلباتي</small></span></div>
       </div>
+    </div>
+    <div id="revSec" style="display:grid;gap:12px" hidden>
+      <div class="sh"><h2>آراء الزبائن</h2></div>
+      <div class="revs" id="reviewsHome"></div>
     </div>
     <div style="display:grid;gap:12px">
       <div class="sh"><h2>أسئلة شائعة</h2><button type="button" class="more" data-go="support">كل الأسئلة</button></div>
@@ -614,7 +632,7 @@ const CARD_ENABLED = true;    // الدفع ببطاقة الذهبية / CIB ع
 const STORE_PHONE = "0558 80 55 31";        // الصيغة التي تظهر للزبون
 const STORE_CITY = "الجزائر";
 const ACCOUNT = { name:"MEZAG IBRAHIM ELKHALIL", rip:"00799999004257066366", ccp:"0042570663", cle:"66", flexy:"0562829690" };
-const TIERS = [["bronze","برونزي",0],["silver","فضي",2000],["gold","ذهبي",8000],["diamond","ماسي",20000]];
+const TIERS = [["bronze","برونزي",0,0],["silver","فضي",2000,1],["gold","ذهبي",8000,1.5],["diamond","ماسي",20000,2]];
 const FAQ = [
   ["أين أجد الـ ID الخاص بي؟","افتح اللعبة ثم ملفك الشخصي، وستجد الرقم تحت اسمك. انسخه كما هو بدون مسافات."],
   ["كم يستغرق الشحن؟","يبدأ التنفيذ بعد تأكيد الدفع، وغالباً يتم الشحن بعده بقليل. إذا تأخر طلبك راسلنا على واتساب."],
@@ -654,7 +672,7 @@ const gTheme = g => GTHEME[g.slug] || (g.input_type==="gift_card" ? "linear-grad
 const gIcon = g => g.slug==="free-fire" ? "gem" : g.slug==="efootball" ? "coin" : g.input_type==="gift_card" ? "card" : "gamepad";
 
 let sb = null;
-const S = { user:null, profile:null, games:[], packages:[], flexyFee:.16, banner:"", bannerClosed:false, refFromUrl:"", loaded:false, route:{v:"home",a:null},
+const S = { user:null, profile:null, games:[], packages:[], reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, refFromUrl:"", loaded:false, route:{v:"home",a:null},
   sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, ff:{id:"",st:"idle",name:"",reg:""}, pes:{email:"",pass:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", prefill:null };
 
 function toast(msg, ok=true){
@@ -761,6 +779,12 @@ function renderHome(){
   const sbEl=$("#siteBanner"); if(sbEl){ sbEl.hidden=!S.banner || S.bannerClosed; $("#siteBannerTxt").textContent="📢 "+S.banner; }
   $("#heroWa").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
   $("#supHome").innerHTML = supHtml();
+  const rvSec=$("#revSec"), rvBox=$("#reviewsHome");
+  if(rvSec && rvBox){
+    const rvs=S.reviews||[];
+    rvSec.hidden=!rvs.length;
+    rvBox.innerHTML = rvs.map(r=>`<div class="rev"><div class="rev-top"><b>${esc(r.user_name||"زبون")}</b><span class="rev-stars" aria-label="${r.rating} من 5">${"★".repeat(Math.max(1,Math.min(5,Number(r.rating)||5)))}${"☆".repeat(5-Math.max(1,Math.min(5,Number(r.rating)||5)))}</span></div>${r.comment?`<div class="rev-txt">${esc(r.comment)}</div>`:""}<div class="rev-meta">${esc(r.game_name||"")} · ${dt(r.created_at)}</div></div>`).join("");
+  }
   $("#faqHome").innerHTML = faqHtml(FAQ.slice(0,3));
   $$("[data-foot]").forEach(f=>f.innerHTML=footHtml());
   paintGames();
@@ -831,7 +855,11 @@ function openGame(id){
   if(S.sel.gameId!==id){ S.sel={gameId:id,pkgId:null,method:S.sel.method==="wallet"?"baridimob":S.sel.method,pid:""}; S.ff={id:"",st:"idle",name:"",reg:""}; S.pes={email:"",pass:""}; }
   if(S.prefill){ if(S.prefill.pkgId) S.sel.pkgId=S.prefill.pkgId; if(S.prefill.pid) S.sel.pid=S.prefill.pid; S.prefill=null; }
   const isCard=g.input_type==="gift_card";
-  if(!isCard && !S.sel.pid){ const sv=S.saved.find(s=>s.game_id===id); if(sv) S.sel.pid=sv.player_id; }
+  if(!isCard && !isPES(g) && !S.sel.pid){
+    const sv=S.saved.find(s=>s.game_id===id);
+    let ls=""; try{ ls=localStorage.getItem("ais_pid_"+id)||""; }catch(_){}
+    if(sv) S.sel.pid=sv.player_id; else if(ls) S.sel.pid=ls;
+  }
   $("#gameBody").innerHTML = `
     <div class="gh"><button type="button" class="ibtn" data-go="home" aria-label="رجوع">${ic("right")}</button>
       ${gImg(g)?`<img class="gh-img" src="${gImg(g)}" alt="${esc(g.name)}">`:`<span class="gi" style="--g:${gTheme(g)}">${ic(gIcon(g))}</span>`}<div><h2>${esc(g.name)}</h2><p>${isCard?"أكواد رقمية تصلك في طلباتي":isPES(g)?"شحن كوينز عبر حساب Konami":"شحن مباشر عبر ID اللاعب"}</p></div></div>
@@ -940,6 +968,7 @@ async function placeOrder(){
   const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:rawPlayer,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
   notifyTg({ title:"طلب جديد في المتجر", game:g.name, pkg:p.name, amount:fmt(curTotal().total), method:PAY[S.sel.method]||S.sel.method, player:rawPlayer||"بطاقة رقمية", orderId:id });
+  if(!isCard && !isPES(g) && pid){ try{ localStorage.setItem("ais_pid_"+g.id, pid); }catch(_){} }
   if(!isCard && !isPES(g) && $("#saveId")?.checked && !S.saved.some(s=>s.game_id===g.id && s.player_id===pid)){
     await run(async()=>{ await q(sb.from("saved_player_ids").insert({user_id:S.user.id,game_id:g.id,player_id:pid})); await loadSaved(); });
   }
@@ -1042,6 +1071,7 @@ async function renderOrders(){
     const acts=[];
     if(o.payment_status==="pending" && o.fulfillment_status!=="rejected") acts.push(manual && rc[o.id]==="pending_review" ? `<span class="badge wait">الوصل قيد المراجعة</span>` : `<button class="btn primary sm" data-pay="${o.id}" type="button">أكمل الدفع</button>`);
     if(o.fulfillment_status==="completed" && isCard) acts.push(`<button class="btn primary sm" data-code="${o.id}" type="button">إظهار الكود</button>`);
+    if(o.fulfillment_status==="completed" && !S.myReviews[o.id]) acts.push(`<button class="btn ghost sm" data-rev="${o.id}" type="button">⭐ قيّم الطلب</button>`);
     if(isPES(g) && o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status)) acts.push(`<a class="btn primary sm" target="_blank" rel="noopener" href="${wa(`مرحباً، طلبي لبيس موبايل #${o.id.slice(0,8)}\nرمز التحقق (OTP) هو: `)}">${ic("wa")}إرسال رمز OTP</a>`);
     if(o.packages) acts.push(`<button class="btn ghost sm" data-reorder="${o.id}" type="button">${ic("refresh")}أعد الطلب</button>`);
     acts.push(`<a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(`مرحباً، أحتاج مساعدة بخصوص الطلب #${o.id.slice(0,8)}\n${o.packages?.name||""}\nالمبلغ: ${fmt(o.total_price)}`)}">${ic("headset")}مساعدة</a>`);
@@ -1067,13 +1097,66 @@ async function renderWallet(){
   const tx = await q(sb.from("wallet_transactions").select("*").order("created_at",{ascending:false}).limit(50));
   box.innerHTML = `<div class="wcard"><small>الرصيد الحالي</small><div class="big">${fmt(p.wallet_balance)}</div>
       <div class="row"><span class="badge" style="background:rgba(255,255,255,.2)">${ic("star").replace('class="ic ','class="ic ')}مستوى ${TIERS[ti][1]}</span><small>${p.points} نقطة</small></div>
-      <div class="bar2"><i style="width:${pct}%"></i></div><small>${next?`${Math.max(0,next[2]-p.points)} نقطة للوصول إلى المستوى ${next[1]}`:"وصلت إلى أعلى مستوى"}</small></div>
+      <div class="bar2"><i style="width:${pct}%"></i></div><small>${TIERS[ti][3]>0?`كاش باك تلقائي ${TIERS[ti][3]}% على كل طلب مكتمل · `:""}${next?`${Math.max(0,next[2]-p.points)} نقطة للوصول إلى المستوى ${next[1]}`:"وصلت إلى أعلى مستوى"}</small></div>
     <div class="item"><b>شحن المحفظة</b><span class="muted">اختر المبلغ للشحن الفوري بالبطاقة الذهبية أو CIB أو USDT، أو عبر التحويل اليدوي.</span>
       <div class="amts">${[500,1000,2000,5000].map(a=>`<button type="button" data-topup="${a}">${a.toLocaleString("en")} دج</button>`).join("")}</div></div>
     <div class="sh"><h2>الحركات</h2></div>
     <div class="list">${tx.length ? tx.map(t=>{ const w=WT[t.type]||[t.type,"wait"]; return `<div class="item"><div class="row"><b>${w[0]}</b><b style="color:${t.amount<0?"var(--bad)":"var(--ok)"}" dir="ltr">${t.amount>0?"+":""}${Number(t.amount).toLocaleString("en")} دج</b></div><span class="muted" dir="ltr">${dt(t.created_at)}</span></div>`; }).join("") : `<div class="empty">${ic("wallet")}<div>لا توجد حركات بعد.</div></div>`}</div>`;
 }
 
+
+let _deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); _deferredPrompt = e; });
+(function initPWA(){
+  try{
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#0d0b26"/><polygon points="96,34 152,78 96,158 40,78" fill="#ffb627"/><polygon points="96,34 152,78 96,92" fill="#ffd97d"/></svg>';
+    const iconUrl="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+    const al=document.createElement("link"); al.rel="apple-touch-icon"; al.href=iconUrl; document.head.appendChild(al);
+    const mf=new Blob([JSON.stringify({name:"Abou Isaac Store",short_name:"Abou Isaac",start_url:"/",display:"standalone",background_color:"#0a0920",theme_color:"#0a0920",icons:[{src:iconUrl,sizes:"192x192",type:"image/svg+xml"}]})],{type:"application/manifest+json"});
+    const ml=document.createElement("link"); ml.rel="manifest"; ml.href=URL.createObjectURL(mf); document.head.appendChild(ml);
+  }catch(_){}
+})();
+function openInstallGuide(){
+  if(_deferredPrompt){ _deferredPrompt.prompt(); _deferredPrompt.userChoice.finally(()=>{ _deferredPrompt=null; }); return; }
+  showModal(`<h3>تثبيت المتجر كتطبيق</h3>
+    <div class="muted">ثبّت ${STORE_NAME} على شاشة هاتفك للوصول السريع بضغطة واحدة:</div>
+    <div class="payinfo"><b>على الآيفون (Safari):</b>
+      <span>1. اضغط على أيقونة المشاركة <b>(المربع والسهم للأعلى)</b> أسفل المتصفح.</span>
+      <span>2. انزل للأسفل واختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</span>
+      <span>3. اضغط <b>إضافة</b> في الأعلى.</span>
+    </div>
+    <div class="payinfo"><b>على الأندرويد (Chrome):</b>
+      <span>اضغط قائمة <b>⋮</b> أعلى المتصفح ثم اختر <b>«تثبيت التطبيق»</b> أو <b>«الإضافة إلى الشاشة الرئيسية»</b>.</span>
+    </div>
+    <button class="btn primary block" data-close type="button">فهمت</button>`);
+}
+function openReviewModal(orderId){
+  const o=(S.orders||[]).find(x=>x.id===orderId); if(!o) return;
+  let stars=5;
+  showModal(`<h3>تقييم الطلب</h3>
+    <div class="muted">${esc(o.packages?.name||"")} · ${esc(o.packages?.games?.name||"")}</div>
+    <div class="stars-pick" id="starPick">${[1,2,3,4,5].map(n=>`<button type="button" class="star-btn on" data-st="${n}" aria-label="${n} نجوم">★</button>`).join("")}</div>
+    <div class="field"><label for="revTxt">تعليقك (اختياري)</label><input id="revTxt" maxlength="140" placeholder="مثال: شحن سريع ومضمون"></div>
+    <button class="btn primary block" id="revGo" type="button">إرسال التقييم</button>
+    <button class="btn ghost block" data-close type="button">إلغاء</button>`);
+  $("#starPick").onclick = e => {
+    const b=e.target.closest("[data-st]"); if(!b) return;
+    stars=Number(b.dataset.st);
+    $$("#starPick .star-btn").forEach(x=>x.classList.toggle("on", Number(x.dataset.st)<=stars));
+  };
+  $("#revGo").onclick = () => run(async()=>{
+    const cmt=$("#revTxt").value.trim().slice(0,140);
+    const uname=(S.profile?.full_name||S.user?.email||"زبون").trim().split(" ")[0];
+    const gname=o.packages?.games?.name||"";
+    const {error}=await sb.from("reviews").insert({order_id:orderId,user_id:S.user.id,user_name:uname,game_name:gname,rating:stars,comment:cmt||null});
+    if(error) throw error;
+    S.myReviews[orderId]=true;
+    S.reviews.unshift({order_id:orderId,user_name:uname,game_name:gname,rating:stars,comment:cmt,created_at:new Date().toISOString()});
+    closeModal(); toast("شكراً لتقييمك!");
+    if(S.route.v==="orders") await renderOrders();
+    renderHome();
+  }, $("#revGo"));
+}
 function openTopup(amt){
   const flexyAmt = Math.ceil(Number(amt)*(1+S.flexyFee));
   showModal(`<h3>شحن المحفظة · ${Number(amt).toLocaleString("en")} دج</h3>
@@ -1112,6 +1195,7 @@ async function renderAccount(){
       <button type="button" data-go="orders"><span class="mi">${ic("orders")}</span>طلباتي<span class="go">${ic("left")}</span></button>
       <button type="button" data-go="wallet"><span class="mi">${ic("wallet")}</span>محفظتي<span class="go">${ic("left")}</span></button>
       <button type="button" data-go="support"><span class="mi">${ic("headset")}</span>الدعم والمساعدة<span class="go">${ic("left")}</span></button>
+      <button type="button" id="installAppBtn"><span class="mi">${ic("phone")}</span>تثبيت المتجر كتطبيق<span class="go">${ic("left")}</span></button>
       <button type="button" data-theme-toggle><span class="mi">${ic(dark?"sun":"moon")}</span>${dark?"الوضع الفاتح":"الوضع الداكن"}</button>
       ${p.is_admin?`<button type="button" data-go="admin"><span class="mi">${ic("shield")}</span>لوحة الإدارة<span class="go">${ic("left")}</span></button>`:""}
       <button type="button" class="danger" data-logout><span class="mi">${ic("logout")}</span>تسجيل الخروج</button>
@@ -1287,6 +1371,8 @@ document.addEventListener("click", e=>{
     if(error || !data || !data.checkout_url){ const er=$("#nowErr"); er.textContent="تعذّر فتح صفحة الدفع. حاول بعد قليل أو راسلنا على واتساب."; er.hidden=false; return; }
     location.href=data.checkout_url;
   }, x);
+  if((x=T.closest("[data-rev]"))) return openReviewModal(x.dataset.rev);
+  if(T.closest("#installAppBtn")) return openInstallGuide();
   if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
   if((x=T.closest("[data-wflexy]"))) return openTopupFlexy(Number(x.dataset.wflexy));
   if(T.id==="siteBannerX"){ S.bannerClosed=true; $("#siteBanner").hidden=true; return; }
@@ -1323,12 +1409,16 @@ async function loadCatalog(){
     q(sb.from("app_settings").select("*").in("key",["flexy_fee","site_banner"]))
   ]);
   S.games=games; S.packages=pk; for(const r of st){ if(r.key==="flexy_fee") S.flexyFee=Number(r.value); if(r.key==="site_banner") S.banner=String(r.text_value||"").trim(); }
+  try{ const {data:rvs,error:re}=await sb.from("reviews").select("order_id,user_name,game_name,rating,comment,created_at").order("created_at",{ascending:false}).limit(8); if(!re && rvs){ S.reviews=rvs; } }catch(_){}
 }
 async function onAuth(session){
   S.user = session ? session.user : null;
   await run(async()=>{
     await refreshProfile(); await loadSaved();
-    if(S.user){ const o=await q(sb.from("orders").select("id").eq("payment_status","pending").neq("fulfillment_status","rejected")); $("#cnt").hidden=!o.length; $("#cnt").textContent=o.length; } else $("#cnt").hidden=true;
+    if(S.user){
+      const o=await q(sb.from("orders").select("id").eq("payment_status","pending").neq("fulfillment_status","rejected")); $("#cnt").hidden=!o.length; $("#cnt").textContent=o.length;
+      try{ const {data:mr}=await sb.from("reviews").select("order_id").eq("user_id",S.user.id); S.myReviews={}; (mr||[]).forEach(x=>S.myReviews[x.order_id]=true); }catch(_){}
+    } else { $("#cnt").hidden=true; S.myReviews={}; }
   });
   paintTop();
 }
