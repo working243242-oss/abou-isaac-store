@@ -499,6 +499,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
       <div class="stbox"><b>100% آمن</b><small>بدون باسورد لفري فاير</small></div>
       <div class="stbox"><b>6 طرق</b><small>دفع محلي وعالمي</small></div>
     </div>
+    <div class="ticker" id="recentTicker" hidden aria-label="آخر الطلبات المكتملة"></div>
     <div id="gamesSec" style="display:grid;gap:12px">
       <div class="sh"><h2>اختر لعبتك</h2></div>
       <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="gq" type="search" placeholder="ابحث عن لعبة أو بطاقة" autocomplete="off" aria-label="بحث"></div>
@@ -672,7 +673,7 @@ const gTheme = g => GTHEME[g.slug] || (g.input_type==="gift_card" ? "linear-grad
 const gIcon = g => g.slug==="free-fire" ? "gem" : g.slug==="efootball" ? "coin" : g.input_type==="gift_card" ? "card" : "gamepad";
 
 let sb = null;
-const S = { user:null, profile:null, games:[], packages:[], stock:{}, reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, refFromUrl:"", loaded:false, route:{v:"home",a:null},
+const S = { user:null, profile:null, games:[], packages:[], stock:{}, recent:[], reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, refFromUrl:"", loaded:false, route:{v:"home",a:null},
   sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, ff:{id:"",st:"idle",name:"",reg:""}, pes:{email:"",pass:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", prefill:null };
 
 function toast(msg, ok=true){
@@ -779,6 +780,16 @@ function renderHome(){
   const sbEl=$("#siteBanner"); if(sbEl){ sbEl.hidden=!S.banner || S.bannerClosed; $("#siteBannerTxt").textContent="📢 "+S.banner; }
   $("#heroWa").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
   $("#supHome").innerHTML = supHtml();
+  const rtEl=$("#recentTicker");
+  if(rtEl){
+    const rcList=S.recent||[];
+    rtEl.hidden=!rcList.length;
+    rtEl.innerHTML = rcList.map(r=>{
+      const mins=Math.max(1, Math.round((Date.now()-new Date(r.created_at))/60000));
+      const ago=mins<60?`منذ ${mins} د`:mins<1440?`منذ ${Math.round(mins/60)} س`:`منذ ${Math.round(mins/1440)} ي`;
+      return `<span class="tk-pill">⚡ تم شحن ${esc(r.pkg_name)} (${esc(r.game_name)}) · ${ago}</span>`;
+    }).join("");
+  }
   const rvSec=$("#revSec"), rvBox=$("#reviewsHome");
   if(rvSec && rvBox){
     const rvs=S.reviews||[];
@@ -893,12 +904,13 @@ function paintPkgs(){
   grid.innerHTML = ps.length ? ps.map((p,idx)=>{
     const hasStockInfo = g.input_type==="gift_card" && Object.prototype.hasOwnProperty.call(S.stock, p.id);
     const outOfStock = hasStockInfo && S.stock[p.id] <= 0;
-    const tagTxt = outOfStock ? "نفدت الكمية" : (p.bonus_text || (idx===popIdx ? "الأكثر طلباً 🔥" : ""));
-    const isHot = !outOfStock && !p.bonus_text && idx===popIdx;
+    const hasOffer = !outOfStock && Number(p.old_price_dzd) > Number(p.price_dzd);
+    const tagTxt = outOfStock ? "نفدت الكمية" : hasOffer ? "عرض اليوم 🔥" : (p.bonus_text || (idx===popIdx ? "الأكثر طلباً 🔥" : ""));
+    const isHot = !outOfStock && (hasOffer || (!p.bonus_text && idx===popIdx));
     return `<button type="button" class="pk" data-pick="${esc(p.id)}" aria-pressed="${S.sel.pkgId===p.id}"${outOfStock?' disabled style="opacity:.5;cursor:not-allowed"':""}>
       ${tagTxt?`<span class="tag${isHot?" hot":""}">${esc(tagTxt)}</span>`:""}
       <span class="a">${ic(gIcon(g))}${p.amount?Number(p.amount).toLocaleString("en"):esc(p.name)}</span>
-      <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${fmt(p.price_dzd)}</span></button>`; }).join("")
+      <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${hasOffer?`<del style="opacity:.5;font-size:.78rem;margin-inline-end:5px">${fmt(p.old_price_dzd)}</del>`:""}${fmt(p.price_dzd)}</span></button>`; }).join("")
     : `<div class="empty" style="grid-column:1/-1">${ic("gamepad")}<div>لا توجد باقات لهذه اللعبة حالياً.</div></div>`;
 }
 function paintPay(){
@@ -967,8 +979,15 @@ async function placeOrder(){
   const isCard=g.input_type==="gift_card", pid=S.sel.pid.trim();
   if(!isCard && !idOk()) return idState();
   const rawPlayer = isCard ? null : isPES(g) ? `${S.pes.email.trim()} | ${S.pes.pass.trim()}` : pid;
+  try{
+    const prev=JSON.parse(localStorage.getItem("ais_last_ord")||"null");
+    if(prev && prev.pkg===p.id && prev.pl===rawPlayer && Date.now()-prev.ts<120000){
+      if(!confirm("طلبت نفس هذه الباقة لنفس الحساب قبل قليل. هل تريد تأكيد طلب جديد؟")) return;
+    }
+  }catch(_){}
   const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:rawPlayer,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
+  try{ localStorage.setItem("ais_last_ord", JSON.stringify({pkg:p.id,pl:rawPlayer,ts:Date.now()})); }catch(_){}
   notifyTg({ title:"طلب جديد في المتجر", game:g.name, pkg:p.name, amount:fmt(curTotal().total), method:PAY[S.sel.method]||S.sel.method, player:rawPlayer||"بطاقة رقمية", orderId:id });
   if(isCard && Object.prototype.hasOwnProperty.call(S.stock, p.id)){
     S.stock[p.id] = Math.max(0, Number(S.stock[p.id]) - 1);
@@ -1127,6 +1146,24 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); _defer
     const ml=document.createElement("link"); ml.rel="manifest"; ml.href=URL.createObjectURL(mf); document.head.appendChild(ml);
   }catch(_){}
 })();
+function openTgBindModal(){
+  const curId=S.profile?.telegram_chat_id||"";
+  showModal(`<h3>إشعارات تيليجرام لطلباتي</h3>
+    <div class="muted">احصل على إشعار فوري في تيليجرام عند اكتمال شحن طلبك:</div>
+    <div class="payinfo">
+      <span>1. افتح بوت المتجر <b>@AbouIsaacDZ_bot</b> واضغط <b>/start</b>.</span>
+      <span>2. أدخل معرف الدردشة الخاص بك (Chat ID) بالأسفل:</span>
+    </div>
+    <div class="field"><label for="tgCidIn">معرف تيليجرام (Chat ID)</label><input id="tgCidIn" dir="ltr" inputmode="numeric" placeholder="مثال: 9115883750" value="${esc(curId)}"></div>
+    <button class="btn primary block" id="tgCidSave" type="button">حفظ</button>
+    <button class="btn ghost block" data-close type="button">إلغاء</button>`);
+  $("#tgCidSave").onclick = () => run(async()=>{
+    const cid=$("#tgCidIn").value.trim();
+    if(cid && !/^\d{5,15}$/.test(cid)) return toast("أدخل رقم Chat ID صحيحاً",false);
+    await q(sb.from("profiles").update({telegram_chat_id:cid||null}).eq("id",S.user.id));
+    await refreshProfile(); closeModal(); toast(cid?"تم تفعيل إشعارات تيليجرام":"تم إيقاف إشعارات تيليجرام");
+  }, $("#tgCidSave"));
+}
 function openInstallGuide(){
   if(_deferredPrompt){ _deferredPrompt.prompt(); _deferredPrompt.userChoice.finally(()=>{ _deferredPrompt=null; }); return; }
   showModal(`<h3>تثبيت المتجر كتطبيق</h3>
@@ -1206,6 +1243,7 @@ async function renderAccount(){
       <button type="button" data-go="orders"><span class="mi">${ic("orders")}</span>طلباتي<span class="go">${ic("left")}</span></button>
       <button type="button" data-go="wallet"><span class="mi">${ic("wallet")}</span>محفظتي<span class="go">${ic("left")}</span></button>
       <button type="button" data-go="support"><span class="mi">${ic("headset")}</span>الدعم والمساعدة<span class="go">${ic("left")}</span></button>
+      <button type="button" id="tgBindBtn"><span class="mi">${ic("bell")}</span>إشعارات تيليجرام لطلباتي<span class="go">${ic("left")}</span></button>
       <button type="button" id="installAppBtn"><span class="mi">${ic("phone")}</span>تثبيت المتجر كتطبيق<span class="go">${ic("left")}</span></button>
       <button type="button" data-theme-toggle><span class="mi">${ic(dark?"sun":"moon")}</span>${dark?"الوضع الفاتح":"الوضع الداكن"}</button>
       ${p.is_admin?`<button type="button" data-go="admin"><span class="mi">${ic("shield")}</span>لوحة الإدارة<span class="go">${ic("left")}</span></button>`:""}
@@ -1310,7 +1348,7 @@ async function renderAdmin(){
       <div class="row"><span class="badge ${PST[o.payment_status][1]}">${PST[o.payment_status][0]}</span><span class="muted">${PAY[o.payment_method]} · <span dir="ltr">${dt(o.created_at)}</span></span></div>
       <div class="row">${o.payment_status==="pending"?`<button class="btn primary sm" data-conf="${o.id}" type="button">تأكيد الدفع</button>`:`<button class="btn primary sm" data-done="${o.id}" type="button">تم الشحن</button>`}<button class="btn bad sm" data-rej="${o.id}" type="button">رفض واسترداد</button></div></div>`).join("") : `<div class="empty">${ic("orders")}<div>لا توجد طلبات تنتظر إجراءً.</div></div>`;
   } else if(t==="prices"){
-    b.innerHTML = S.games.map(g=>`<div class="sh"><h2 style="font-size:1.1rem">${esc(g.name)}</h2></div>`+S.packages.filter(p=>p.game_id===g.id).map(p=>`<div class="item"><div class="row"><span>${esc(p.name)}</span><span style="display:flex;gap:6px"><input data-pr="${p.id}" type="number" min="1" value="${p.price_dzd}" style="width:110px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 10px"><button class="btn primary sm" data-save="${p.id}" type="button">حفظ</button></span></div></div>`).join("")).join("");
+    b.innerHTML = S.games.map(g=>`<div class="sh"><h2 style="font-size:1.1rem">${esc(g.name)}</h2></div>`+S.packages.filter(p=>p.game_id===g.id).map(p=>`<div class="item"><div class="row"><span>${esc(p.name)}</span><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input data-pr="${p.id}" type="number" min="1" value="${p.price_dzd}" title="السعر الحالي" style="width:92px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px"><input data-opr="${p.id}" type="number" min="0" placeholder="قبل العرض" value="${p.old_price_dzd||""}" title="السعر القديم المشطوب (اختياري)" style="width:92px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px"><button class="btn primary sm" data-save="${p.id}" type="button">حفظ</button></span></div></div>`).join("")).join("");
   } else if(t==="codes"){
     const cards=S.packages.filter(p=>S.games.find(g=>g.id===p.game_id&&g.input_type==="gift_card"));
     b.innerHTML = cards.length ? `<div class="item"><div class="field"><label for="cdPkg">الباقة</label><select id="cdPkg">${cards.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>
@@ -1358,7 +1396,16 @@ $("#admBody").addEventListener("click", async e=>{
   if(t.dataset.conf) return run(async()=>{ await rpc("admin_confirm_payment",{p_order:t.dataset.conf}); toast("تم تأكيد الدفع"); await renderAdmin(); }, t);
   if(t.dataset.done) return run(async()=>{ await rpc("admin_complete_order",{p_order:t.dataset.done,p_provider_tx:null}); toast("تم إكمال الطلب"); await renderAdmin(); }, t);
   if(t.dataset.rej) return run(async()=>{ await rpc("admin_reject_order",{p_order:t.dataset.rej,p_reason:"تعذّر تنفيذ الطلب"}); toast("تم الرفض والاسترداد"); await renderAdmin(); }, t);
-  if(t.dataset.save) return run(async()=>{ const v=Number(document.querySelector(`[data-pr="${t.dataset.save}"]`).value); if(!(v>0)) return toast("أدخل سعراً صحيحاً",false); await q(sb.from("packages").update({price_dzd:v}).eq("id",t.dataset.save)); const p=S.packages.find(x=>x.id===t.dataset.save); if(p) p.price_dzd=v; toast("تم حفظ السعر"); }, t);
+  if(t.dataset.save) return run(async()=>{
+    const v=Number(document.querySelector(`[data-pr="${t.dataset.save}"]`).value);
+    const ovRaw=document.querySelector(`[data-opr="${t.dataset.save}"]`)?.value||"";
+    const ov=ovRaw.trim()?Number(ovRaw):null;
+    if(!(v>0)) return toast("أدخل سعراً صحيحاً",false);
+    try{ await q(sb.from("packages").update({price_dzd:v,old_price_dzd:ov}).eq("id",t.dataset.save)); }
+    catch(_){ await q(sb.from("packages").update({price_dzd:v}).eq("id",t.dataset.save)); }
+    const p=S.packages.find(x=>x.id===t.dataset.save); if(p){ p.price_dzd=v; p.old_price_dzd=ov; }
+    toast("تم حفظ السعر");
+  }, t);
   if(t.id==="cdAdd") return run(async()=>{ const codes=$("#cdTxt").value.split("\n").map(s=>s.trim()).filter(Boolean); if(!codes.length) return toast("اكتب كوداً واحداً على الأقل",false); const n=await rpc("admin_add_codes",{p_package:$("#cdPkg").value,p_codes:codes}); $("#cdTxt").value=""; toast(`تمت إضافة ${n} كود`); }, t);
   if(t.id==="crGo") return run(async()=>{ const a=Number($("#crA").value); if(!(a>0)) return toast("أدخل مبلغاً صحيحاً",false); await rpc("admin_credit_wallet",{p_user:$("#crU").value,p_amount:a}); toast("تمت إضافة الرصيد"); await renderAdmin(); }, t);
   if(t.id==="bnGo") return run(async()=>{
@@ -1405,6 +1452,7 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-delchip]"))){
     return run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",x.dataset.delchip)); await loadSaved(); paintChips(); toast("تم الحذف"); }, x);
   }
+  if(T.closest("#tgBindBtn")) return openTgBindModal();
   if(T.closest("#installAppBtn")) return openInstallGuide();
   if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
   if((x=T.closest("[data-wflexy]"))) return openTopupFlexy(Number(x.dataset.wflexy));
@@ -1444,6 +1492,8 @@ async function loadCatalog(){
   S.games=games; S.packages=pk; for(const r of st){ if(r.key==="flexy_fee") S.flexyFee=Number(r.value); if(r.key==="site_banner") S.banner=String(r.text_value||"").trim(); }
   try{ const {data:rvs,error:re}=await sb.from("reviews").select("order_id,user_name,game_name,rating,comment,created_at").order("created_at",{ascending:false}).limit(8); if(!re && rvs){ S.reviews=rvs; } }catch(_){}
   try{ const {data:stData,error:stErr}=await sb.rpc("get_card_stock"); if(!stErr && Array.isArray(stData)){ S.stock={}; stData.forEach(x=>S.stock[x.package_id]=Number(x.stock_count)); } }catch(_){}
+  try{ const {data:rcData,error:rcErr}=await sb.rpc("get_recent_activity"); if(!rcErr && Array.isArray(rcData)){ S.recent=rcData; } }catch(_){}
+  try{ const {data:opData,error:opErr}=await sb.from("packages").select("id,old_price_dzd").gt("old_price_dzd",0); if(!opErr && Array.isArray(opData)){ const m={}; opData.forEach(x=>m[x.id]=Number(x.old_price_dzd)); S.packages.forEach(p=>{ if(m[p.id]) p.old_price_dzd=m[p.id]; }); } }catch(_){}
 }
 async function onAuth(session){
   S.user = session ? session.user : null;
@@ -1479,6 +1529,7 @@ async function boot(){
   else { $$("main > section").forEach(x=>x.hidden=x.id!=="v-home"); renderHome(); setDock("home"); }
   const [,ses]=await Promise.all([run(loadCatalog), sb.auth.getSession().catch(()=>({data:{session:null}}))]);
   S.loaded=true;
+if(typeof _gFromUrl!=="undefined" && _gFromUrl){ const dg=S.games.find(x=>x.slug===_gFromUrl||x.id===_gFromUrl); if(dg) nav("game/"+dg.id, true); }
   await onAuth(ses.data.session);
   await render();
   sb.auth.onAuthStateChange((_ev,session)=>{
