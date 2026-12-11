@@ -409,6 +409,9 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
 .stars-pick{display:flex;gap:8px;justify-content:center;padding:8px 0}
 .star-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:1.3rem;cursor:pointer;display:grid;place-items:center}
 .star-btn.on{background:rgba(255,182,39,.18);border-color:var(--accent);color:var(--accent)}
+.flashbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(245,158,11,.18),rgba(139,92,246,.18));border:1px solid rgba(245,158,11,.45);margin-bottom:12px;font-size:.9rem}
+.flashbar b{background:rgba(0,0,0,.35);padding:3px 9px;border-radius:9px;color:#fcd34d;font-variant-numeric:tabular-nums}
+.maintbox{padding:11px 14px;border-radius:14px;background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);color:#fecaca;margin-bottom:12px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -472,6 +475,8 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
   <!-- الرئيسية -->
   <section class="wrap view" id="v-home" hidden>
     <div class="sbanner" id="siteBanner" hidden><span id="siteBannerTxt"></span><button type="button" id="siteBannerX" aria-label="إغلاق">×</button></div>
+    <div class="flashbar" id="flashBanner" hidden><span id="flashBannerTxt"></span><b id="flashTimer" dir="ltr">00:00:00</b></div>
+    <div class="maintbox" id="maintBanner" hidden></div>
     <div class="hero">
       <canvas id="hero3d" aria-hidden="true"></canvas>
       <div class="art" aria-hidden="true" style="opacity:.18"><svg class="ic"><use href="#i-gem"/></svg><svg class="ic"><use href="#i-coin"/></svg></div>
@@ -528,6 +533,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
       <div class="sh"><h2>أسئلة شائعة</h2><button type="button" class="more" data-go="support">كل الأسئلة</button></div>
       <div class="faq" id="faqHome"></div>
     </div>
+    <div class="item" id="homeReorder" hidden></div>
     <div class="item" id="refHomeCard" hidden></div>
     <div class="supcard" id="supHome"></div>
     <footer class="foot" data-foot></footer>
@@ -676,7 +682,7 @@ const gTheme = g => GTHEME[g.slug] || (g.input_type==="gift_card" ? "linear-grad
 const gIcon = g => g.slug==="free-fire" ? "gem" : g.slug==="efootball" ? "coin" : g.input_type==="gift_card" ? "card" : "gamepad";
 
 let sb = null;
-const S = { user:null, profile:null, games:[], packages:[], stock:{}, recent:[], reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, refFromUrl:"", loaded:false, route:{v:"home",a:null},
+const S = { user:null, profile:null, games:[], packages:[], stock:{}, recent:[], reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, flash:null, maint:{on:false,msg:""}, lastOrd:null, refFromUrl:"", loaded:false, route:{v:"home",a:null},
   sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, ff:{id:"",st:"idle",name:"",reg:""}, pes:{email:"",pass:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", admOrdQ:"", admOrdF:"all", rtChan:null, prefill:null };
 
 function toast(msg, ok=true){
@@ -777,10 +783,47 @@ async function render(){
 window.addEventListener("hashchange", render);
 
 /* ---------- الرئيسية ---------- */
+let _flashTmr=null;
+function paintFlash(){
+  clearInterval(_flashTmr);
+  const el=$("#flashBanner"), txt=$("#flashBannerTxt"), tm=$("#flashTimer");
+  if(!el||!txt||!tm) return;
+  const f=S.flash;
+  if(!f || !f.text || !f.ends_at){ el.hidden=true; return; }
+  const endMs=new Date(f.ends_at).getTime();
+  if(!Number.isFinite(endMs) || endMs<=Date.now()){ el.hidden=true; return; }
+  txt.textContent="⚡ "+f.text; el.hidden=false;
+  const tick=()=>{
+    const diff=Math.max(0, Math.floor((endMs-Date.now())/1000));
+    if(diff<=0){ el.hidden=true; clearInterval(_flashTmr); return; }
+    const d=Math.floor(diff/86400), h=Math.floor((diff%86400)/3600), m=Math.floor((diff%3600)/60), s=diff%60;
+    const p2=n=>String(n).padStart(2,"0");
+    tm.textContent=(d>0?d+"d ":"")+`${p2(h)}:${p2(m)}:${p2(s)}`;
+  };
+  tick(); _flashTmr=setInterval(tick,1000);
+}
+async function paintHomeReorder(){
+  const box=$("#homeReorder"); if(!box) return;
+  if(!S.user){ box.hidden=true; return; }
+  try{
+    if(!S.lastOrd){
+      const {data}=await sb.from("orders").select("id,package_id,player_id,total_price,packages(name,game_id)").eq("user_id",S.user.id).order("created_at",{ascending:false}).limit(1);
+      if(data && data[0]) S.lastOrd=data[0];
+    }
+    const o=S.lastOrd;
+    if(!o || !o.packages){ box.hidden=true; return; }
+    box.hidden=false;
+    box.innerHTML=`<div class="row"><b>⚡ أعد شحن آخر باقة بضغطة واحدة</b><span class="muted">${fmt(o.total_price)}</span></div>
+      <div class="row"><span class="muted">${esc(o.packages.name||"")}${o.player_id&&!o.player_id.includes(" | ")?" · "+esc(o.player_id):""}</span><button type="button" class="btn primary sm" id="hReordBtn">أعد الشحن الآن</button></div>`;
+  }catch(_){ box.hidden=true; }
+}
 function renderHome(){
   const n = S.profile && S.profile.full_name ? S.profile.full_name.trim().split(" ")[0] : "";
   $("#hello").textContent = n ? `مرحباً ${n}` : "مرحباً بك";
   const sbEl=$("#siteBanner"); if(sbEl){ sbEl.hidden=!S.banner || S.bannerClosed; $("#siteBannerTxt").textContent="📢 "+S.banner; }
+  paintFlash();
+  const mb=$("#maintBanner"); if(mb){ mb.hidden=!S.maint?.on; if(!mb.hidden) mb.textContent="🛠️ "+(S.maint.msg||"المتجر في صيانة مؤقتة، سنعود قريباً."); }
+  paintHomeReorder();
   $("#heroWa").href = wa("مرحباً "+STORE_NAME+"، عندي استفسار");
   $("#supHome").innerHTML = supHtml();
   const rfc=$("#refHomeCard");
@@ -839,9 +882,13 @@ const PM = [
 ];
 function curG(){ return S.games.find(g=>g.id===S.sel.gameId); }
 function curP(){ return S.packages.find(p=>p.id===S.sel.pkgId); }
+const effPrice = p => {
+  if(!p) return 0;
+  return (S.profile?.is_reseller && Number(p.reseller_price_dzd)>0) ? Number(p.reseller_price_dzd) : Number(p.price_dzd);
+};
 function curTotal(){
   const p=curP(); if(!p) return {base:0,fee:0,total:0};
-  const base=Number(p.price_dzd), total = S.sel.method==="flexy" ? Math.round(base*(1+S.flexyFee)) : base;
+  const base=effPrice(p), total = S.sel.method==="flexy" ? Math.round(base*(1+S.flexyFee)) : base;
   return {base,fee:total-base,total};
 }
 const isFF = g => !!g && (g.slug==="free-fire" || /free\s*fire|فري\s*فاير/i.test(g.name||""));
@@ -920,14 +967,16 @@ function paintPkgs(){
   grid.innerHTML = ps.length ? ps.map((p,idx)=>{
     const hasStockInfo = g.input_type==="gift_card" && Object.prototype.hasOwnProperty.call(S.stock, p.id);
     const outOfStock = hasStockInfo && S.stock[p.id] <= 0;
-    const hasOffer = !outOfStock && Number(p.old_price_dzd) > Number(p.price_dzd);
-    const discPct = hasOffer ? Math.round((1 - Number(p.price_dzd)/Number(p.old_price_dzd))*100) : 0;
-    const tagTxt = outOfStock ? "نفدت الكمية" : hasOffer ? (discPct>0 ? `وفر ${discPct}% 🔥` : "عرض اليوم 🔥") : (p.bonus_text || (idx===popIdx ? "الأكثر طلباً 🔥" : ""));
-    const isHot = !outOfStock && (hasOffer || (!p.bonus_text && idx===popIdx));
+    const ep = effPrice(p);
+    const isResP = !!(S.profile?.is_reseller && Number(p.reseller_price_dzd)>0 && Number(p.reseller_price_dzd)<Number(p.price_dzd));
+    const hasOffer = !outOfStock && Number(p.old_price_dzd) > ep;
+    const discPct = hasOffer ? Math.round((1 - ep/Number(p.old_price_dzd))*100) : 0;
+    const tagTxt = outOfStock ? "نفدت الكمية" : isResP ? "🏷️ سعر التاجر" : hasOffer ? (discPct>0 ? `وفر ${discPct}% 🔥` : "عرض اليوم 🔥") : (p.bonus_text || (idx===popIdx ? "الأكثر طلباً 🔥" : ""));
+    const isHot = !outOfStock && (isResP || hasOffer || (!p.bonus_text && idx===popIdx));
     return `<button type="button" class="pk" data-pick="${esc(p.id)}" aria-pressed="${S.sel.pkgId===p.id}"${outOfStock?' disabled style="opacity:.5;cursor:not-allowed"':""}>
       ${tagTxt?`<span class="tag${isHot?" hot":""}">${esc(tagTxt)}</span>`:""}
       <span class="a">${ic(gIcon(g))}${p.amount?Number(p.amount).toLocaleString("en"):esc(p.name)}</span>
-      <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${hasOffer?`<del style="opacity:.5;font-size:.78rem;margin-inline-end:5px">${fmt(p.old_price_dzd)}</del>`:""}${fmt(p.price_dzd)}</span></button>`; }).join("")
+      <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${(isResP||hasOffer)?`<del style="opacity:.5;font-size:.78rem;margin-inline-end:5px">${fmt(isResP?p.price_dzd:p.old_price_dzd)}</del>`:""}${fmt(ep)}</span></button>`; }).join("")
     : `<div class="empty" style="grid-column:1/-1">${ic("gamepad")}<div>لا توجد باقات لهذه اللعبة حالياً.</div></div>`;
 }
 function paintPay(){
@@ -985,7 +1034,7 @@ function paintSum(){
   let sumHint = p ? (S.sel.method==="flexy" ? `شامل رسوم الفليكسي ${fmt(t.fee)}` : p.name) : "المجموع";
   if(p && S.user && S.profile){
     const tier=TIERS.find(x=>x[0]===S.profile.vip_tier)||TIERS[0];
-    if(tier[3]>0){ const cb=Math.round(Number(p.price_dzd)*tier[3]/100); if(cb>0) sumHint += ` · 🎁 كاش باك ${cb} دج`; }
+    if(tier[3]>0){ const cb=Math.round(effPrice(p)*tier[3]/100); if(cb>0) sumHint += ` · 🎁 كاش باك ${cb} دج`; }
     else sumHint += " · 🎁 يكسبك نقاط VIP";
   }
   $("#sumL").textContent = sumHint;
@@ -999,6 +1048,7 @@ function paintSum(){
   else { b.textContent="تأكيد الطلب"; b.disabled=false; }
 }
 async function placeOrder(){
+  if(S.maint?.on && !S.profile?.is_admin) return toast(S.maint.msg||"المتجر في صيانة مؤقتة، سنعود قريباً.",false);
   const g=curG(), p=curP(); if(!g||!p) return;
   if(!S.user){ S.after="game/"+g.id; return nav("auth"); }
   const isCard=g.input_type==="gift_card", pid=S.sel.pid.trim();
@@ -1081,6 +1131,7 @@ async function openPay(orderId){
     const path=`${S.user.id}/${o.id}-${Date.now()}.${ext}`;
     const up=await sb.storage.from("receipts").upload(path,f,{contentType:f.type||"image/jpeg"}); if(up.error) throw up.error;
     await rpc("submit_receipt",{p_order:o.id,p_image_path:path,p_tx_ref:$("#rcRef").value.trim()||null,p_amount:Number(o.total_price)});
+    notifyTg({title:"وصل دفع جديد للمراجعة",game:o.packages?.games?.name||"",pkg:o.packages?.name||"",amount:fmt(o.total_price),method:PAY[o.payment_method]||o.payment_method,player:o.player_id||"بطاقة رقمية",txRef:$("#rcRef").value.trim()||"",orderId:o.id,actionable:true});
     closeModal(); toast("وصلنا الوصل، سنراجعه قريباً."); if(S.route.v==="orders") await renderOrders();
   }, send);
 }
@@ -1494,6 +1545,7 @@ async function renderAdmin(){
           <input data-pr="${p.id}" type="number" min="1" value="${p.price_dzd}" title="سعر البيع" placeholder="البيع" style="width:84px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px">
           <input data-opr="${p.id}" type="number" min="0" value="${p.old_price_dzd||""}" title="قبل العرض" placeholder="قبل العرض" style="width:84px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px">
           <input data-cpr="${p.id}" type="number" min="0" value="${p.cost_dzd||""}" title="التكلفة (دج)" placeholder="التكلفة" style="width:84px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px">
+          <input data-rpr="${p.id}" type="number" min="0" value="${p.reseller_price_dzd||""}" title="سعر التاجر (دج)" placeholder="للتاجر" style="width:84px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px">
           <button class="btn primary sm" data-save="${p.id}" type="button">حفظ</button>
         </div></div>`).join("");
       }).join("");
@@ -1503,17 +1555,28 @@ async function renderAdmin(){
       <div class="field"><label for="cdTxt">الأكواد (كود في كل سطر)</label><textarea id="cdTxt" rows="6" dir="ltr"></textarea></div><button class="btn primary" id="cdAdd" type="button">إضافة الأكواد</button></div>`
       : `<div class="empty">لا توجد ألعاب من نوع بطاقات. أضف لعبة بطاقات من Table Editor في Supabase أولاً.</div>`;
   } else if(t==="credit"){
-    const ps=await q(sb.from("profiles").select("id,full_name,phone,wallet_balance").order("created_at",{ascending:false}).limit(200));
-    b.innerHTML = `<div class="item"><div class="field"><label for="crU">الزبون</label><select id="crU">${ps.map(p=>`<option value="${p.id}">${esc(p.full_name||"بدون اسم")} · ${esc(p.phone||"")} · ${fmt(p.wallet_balance)}</option>`).join("")}</select></div>
-      <div class="field"><label for="crA">المبلغ (دج)</label><input id="crA" type="number" min="1"></div><button class="btn primary" id="crGo" type="button">إضافة الرصيد</button></div>`;
+    const ps=await q(sb.from("profiles").select("id,full_name,phone,wallet_balance,is_reseller").order("created_at",{ascending:false}).limit(200));
+    b.innerHTML = `<div class="item"><div class="field"><label for="crU">الزبون</label><select id="crU">${ps.map(p=>`<option value="${p.id}" data-res="${p.is_reseller?1:0}">${p.is_reseller?"🏷️ تاجر · ":""}${esc(p.full_name||"بدون اسم")} · ${esc(p.phone||"")} · ${fmt(p.wallet_balance)}</option>`).join("")}</select></div>
+      <div class="field"><label for="crA">المبلغ (دج)</label><input id="crA" type="number" min="1"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="crGo" type="button">إضافة الرصيد</button><button class="btn ghost" id="resTog" type="button">🏷️ تبديل رتبة تاجر (جملة)</button></div></div>`;
   } else if(t==="banner"){
-    const [stRes, gsRes] = await Promise.all([
-      q(sb.from("app_settings").select("text_value").eq("key","site_banner").maybeSingle()),
+    const [stRows, gsRes] = await Promise.all([
+      q(sb.from("app_settings").select("*").in("key",["site_banner","flash_deal","maintenance_mode"])),
       q(sb.from("games").select("id,name,is_active").order("sort_order"))
     ]);
+    const stMap={}; (stRows||[]).forEach(r=>stMap[r.key]=r);
+    let fl={text:"",ends_at:""}; try{ if(stMap.flash_deal?.text_value) fl=JSON.parse(stMap.flash_deal.text_value); }catch(_){}
+    const mtOn=Number(stMap.maintenance_mode?.value||0)===1;
     b.innerHTML = `<div class="item"><b>الشريط الإعلاني أعلى الموقع</b>
-      <div class="field"><label for="bnTxt">النص (اتركه فارغاً لإخفاء الشريط)</label><input id="bnTxt" value="${esc(stRes?.text_value||"")}" placeholder="مثال: تخفيض 5% اليوم بكود VIP5"></div>
+      <div class="field"><label for="bnTxt">النص (اتركه فارغاً لإخفاء الشريط)</label><input id="bnTxt" value="${esc(stMap.site_banner?.text_value||"")}" placeholder="مثال: تخفيض على جواهر فري فاير اليوم 🔥"></div>
       <button class="btn primary" id="bnGo" type="button">حفظ التنبيه</button></div>
+      <div class="item"><b>⚡ عرض فلاش بعدّاد تنازلي</b>
+      <div class="field"><label for="flTxt">نص العرض</label><input id="flTxt" value="${esc(fl.text||"")}" placeholder="مثال: عرض نهاية الأسبوع على 583 جوهرة"></div>
+      <div class="field"><label for="flEnd">ينتهي في</label><input id="flEnd" type="datetime-local" value="${esc(fl.ends_at||"")}" dir="ltr"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="flGo" type="button">تفعيل عرض الفلاش</button><button class="btn ghost" id="flOff" type="button">إيقاف العرض</button></div></div>
+      <div class="item"><b>🛠️ وضع الصيانة السريعة</b>
+      <div class="field"><label for="mtMsg">رسالة الصيانة للزبائن</label><input id="mtMsg" value="${esc(stMap.maintenance_mode?.text_value||"المتجر في صيانة مؤقتة، سنعود خلال دقائق.")}"></div>
+      <button class="btn ${mtOn?"bad":"ghost"}" id="mtTog" data-on="${mtOn?1:0}" type="button">${mtOn?"الصيانة مفعّلة (إيقاف الصيانة)":"تفعيل وضع الصيانة الآن"}</button></div>
       <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
   } else if(t==="sales"){
     const [rows, comp] = await Promise.all([
@@ -1572,14 +1635,36 @@ $("#admBody").addEventListener("click", async e=>{
     const v=Number(document.querySelector(`[data-pr="${t.dataset.save}"]`).value);
     const ovRaw=document.querySelector(`[data-opr="${t.dataset.save}"]`)?.value||"";
     const csRaw=document.querySelector(`[data-cpr="${t.dataset.save}"]`)?.value||"";
-    const ov=ovRaw.trim()?Number(ovRaw):null, cs=csRaw.trim()?Number(csRaw):0;
+    const rpRaw=document.querySelector(`[data-rpr="${t.dataset.save}"]`)?.value||"";
+    const ov=ovRaw.trim()?Number(ovRaw):null, cs=csRaw.trim()?Number(csRaw):0, rp=rpRaw.trim()?Number(rpRaw):null;
     if(!(v>0)) return toast("أدخل سعراً صحيحاً",false);
-    try{ await q(sb.from("packages").update({price_dzd:v,old_price_dzd:ov,cost_dzd:cs}).eq("id",t.dataset.save)); }
+    try{ await q(sb.from("packages").update({price_dzd:v,old_price_dzd:ov,cost_dzd:cs,reseller_price_dzd:rp}).eq("id",t.dataset.save)); }
     catch(_){ await q(sb.from("packages").update({price_dzd:v}).eq("id",t.dataset.save)); }
     await loadCatalog(); toast("تم حفظ السعر والتكلفة");
   }, t);
   if(t.id==="cdAdd") return run(async()=>{ const codes=$("#cdTxt").value.split("\n").map(s=>s.trim()).filter(Boolean); if(!codes.length) return toast("اكتب كوداً واحداً على الأقل",false); const n=await rpc("admin_add_codes",{p_package:$("#cdPkg").value,p_codes:codes}); $("#cdTxt").value=""; toast(`تمت إضافة ${n} كود`); }, t);
   if(t.id==="crGo") return run(async()=>{ const a=Number($("#crA").value); if(!(a>0)) return toast("أدخل مبلغاً صحيحاً",false); await rpc("admin_credit_wallet",{p_user:$("#crU").value,p_amount:a}); toast("تمت إضافة الرصيد"); await renderAdmin(); }, t);
+  if(t.id==="resTog") return run(async()=>{
+    const sel=$("#crU"), uid=sel.value, opt=sel.options[sel.selectedIndex], cur=opt?.dataset.res==="1";
+    await q(sb.from("profiles").update({is_reseller:!cur}).eq("id",uid));
+    toast(!cur?"تمت ترقية الحساب إلى تاجر 🏷️":"تمت إزالة رتبة التاجر"); await renderAdmin();
+  }, t);
+  if(t.id==="flGo") return run(async()=>{
+    const text=$("#flTxt").value.trim(), ends_at=$("#flEnd").value;
+    if(!text || !ends_at) return toast("أدخل نص العرض ووقت الانتهاء",false);
+    const payload=JSON.stringify({text,ends_at});
+    await q(sb.from("app_settings").upsert({key:"flash_deal",value:1,text_value:payload}));
+    S.flash={text,ends_at}; paintFlash(); toast("تم تفعيل عرض الفلاش ⚡");
+  }, t);
+  if(t.id==="flOff") return run(async()=>{
+    await q(sb.from("app_settings").upsert({key:"flash_deal",value:0,text_value:""}));
+    S.flash=null; paintFlash(); toast("تم إيقاف عرض الفلاش");
+  }, t);
+  if(t.id==="mtTog") return run(async()=>{
+    const nxt=t.dataset.on!=="1", msg=$("#mtMsg").value.trim()||"المتجر في صيانة مؤقتة، سنعود خلال دقائق.";
+    await q(sb.from("app_settings").upsert({key:"maintenance_mode",value:nxt?1:0,text_value:msg}));
+    S.maint={on:nxt,msg}; toast(nxt?"تم تفعيل وضع الصيانة 🛠️":"تم فتح المتجر للزبائن"); await renderAdmin();
+  }, t);
   if(t.id==="bnGo") return run(async()=>{
     const val=$("#bnTxt").value.trim();
     await q(sb.from("app_settings").upsert({key:"site_banner",value:0,text_value:val}));
@@ -1650,6 +1735,7 @@ document.addEventListener("click", e=>{
   }, x);
   if((x=T.closest("[data-pay]"))) return openPay(x.dataset.pay);
   if((x=T.closest("[data-code]"))) return run(async()=>{ const code=await rpc("get_order_code",{p_order:x.dataset.code}); const box=$("#code-"+x.dataset.code); box.hidden=false; box.innerHTML = code ? `${esc(code)} <button class="mini" type="button" data-copy="${esc(code)}">نسخ</button>` : "الكود غير متاح."; }, x);
+  if((x=T.closest("#hReordBtn"))){ const o=S.lastOrd; if(o&&o.packages){ S.sel={gameId:o.packages.game_id,pkgId:o.package_id,method:S.sel.method==="wallet"?"baridimob":S.sel.method,pid:o.player_id||""}; return nav("game/"+o.packages.game_id); } return; }
   if((x=T.closest("[data-reorder]"))){ const o=S.orders.find(v=>v.id===x.dataset.reorder); if(o&&o.packages){ S.sel={gameId:o.packages.game_id,pkgId:o.package_id,method:S.sel.method==="wallet"?"baridimob":S.sel.method,pid:o.player_id||""}; return nav("game/"+o.packages.game_id); } return; }
   if((x=T.closest("[data-policy]"))) return openPolicy(x.dataset.policy);
   if((x=T.closest("[data-del]"))) return run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",x.dataset.del)); await loadSaved(); await renderAccount(); }, x);
@@ -1674,13 +1760,20 @@ async function loadCatalog(){
   const [games,pk,st]=await Promise.all([
     q(sb.from("games").select("*").eq("is_active",true).order("sort_order")),
     q(sb.from("packages").select("id,game_id,name,amount,price_dzd,price_usd,bonus_text,sort_order").eq("is_active",true).order("sort_order")),
-    q(sb.from("app_settings").select("*").in("key",["flexy_fee","site_banner"]))
+    q(sb.from("app_settings").select("*").in("key",["flexy_fee","site_banner","flash_deal","maintenance_mode"]))
   ]);
-  S.games=games; S.packages=pk; for(const r of st){ if(r.key==="flexy_fee") S.flexyFee=Number(r.value); if(r.key==="site_banner") S.banner=String(r.text_value||"").trim(); }
+  S.games=games; S.packages=pk; S.flash=null; S.maint={on:false,msg:""};
+  for(const r of st){
+    if(r.key==="flexy_fee") S.flexyFee=Number(r.value);
+    if(r.key==="site_banner") S.banner=String(r.text_value||"").trim();
+    if(r.key==="flash_deal" && r.text_value){ try{ S.flash=JSON.parse(r.text_value); }catch(_){} }
+    if(r.key==="maintenance_mode"){ S.maint={on:Number(r.value)===1,msg:String(r.text_value||"").trim()}; }
+  }
   try{ const {data:rvs,error:re}=await sb.from("reviews").select("order_id,user_name,game_name,rating,comment,created_at").order("created_at",{ascending:false}).limit(8); if(!re && rvs){ S.reviews=rvs; } }catch(_){}
   try{ const {data:stData,error:stErr}=await sb.rpc("get_card_stock"); if(!stErr && Array.isArray(stData)){ S.stock={}; stData.forEach(x=>S.stock[x.package_id]=Number(x.stock_count)); } }catch(_){}
   try{ const {data:rcData,error:rcErr}=await sb.rpc("get_recent_activity"); if(!rcErr && Array.isArray(rcData)){ S.recent=rcData; } }catch(_){}
   try{ const {data:opData,error:opErr}=await sb.from("packages").select("id,old_price_dzd").gt("old_price_dzd",0); if(!opErr && Array.isArray(opData)){ const m={}; opData.forEach(x=>m[x.id]=Number(x.old_price_dzd)); S.packages.forEach(p=>{ if(m[p.id]) p.old_price_dzd=m[p.id]; }); } }catch(_){}
+  try{ const {data:rpData,error:rpErr}=await sb.from("packages").select("id,reseller_price_dzd").gt("reseller_price_dzd",0); if(!rpErr && Array.isArray(rpData)){ const rm={}; rpData.forEach(x=>rm[x.id]=Number(x.reseller_price_dzd)); S.packages.forEach(p=>{ if(rm[p.id]) p.reseller_price_dzd=rm[p.id]; }); } }catch(_){}
 }
 async function onAuth(session){
   S.user = session ? session.user : null;
