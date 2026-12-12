@@ -844,7 +844,7 @@ function renderHome(){
     if(!rfc.hidden){
       const rurl="https://abouisaacstore.com/?ref="+rc;
       rfc.innerHTML=`<div class="row"><b>🎁 ادعُ أصدقاءك واكسب مكافآت</b><span class="badge ok" dir="ltr">${esc(rc)}</span></div>
-        <span class="muted" style="font-size:.86rem">شارك رابطك الخاص مع أصدقائك ليحصلوا على شحن سريع وتحصل على مكافأة في محفظتك.</span>
+        <span class="muted" style="font-size:.86rem">شارك رابطك الخاص مع أصدقائك؛ عن كل صديقين يُكملان أول طلب لهما، تحصل تلقائياً على +10 دج في محفظتك.</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-copy="${esc(rurl)}">نسخ الرابط</button><a class="btn wa sm" target="_blank" rel="noopener" href="${wa("اشحن ألعابك بسرعة وأمان عبر Abou Isaac Store! سجّل عبر رابطي: "+rurl)}">${ic("wa")}مشاركة على واتساب</a></div>`;
     }
   }
@@ -998,6 +998,11 @@ function paintPkgs(){
       <span class="a">${ic(gIcon(g))}${p.amount?Number(p.amount).toLocaleString("en"):esc(p.name)}</span>
       <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${(isResP||hasOffer)?`<del style="opacity:.5;font-size:.78rem;margin-inline-end:5px">${fmt(isResP?p.price_dzd:p.old_price_dzd)}</del>`:""}${fmt(ep)}</span></button>`; }).join("")
     : `<div class="empty" style="grid-column:1/-1">${ic("gamepad")}<div>لا توجد باقات لهذه اللعبة حالياً.</div></div>`;
+  const oosPkgs = ps.filter(p=>g.input_type==="gift_card" && Object.prototype.hasOwnProperty.call(S.stock,p.id) && S.stock[p.id]<=0);
+  let oosBox = $("#oosAlertBox");
+  if(!oosBox){ oosBox=document.createElement("div"); oosBox.id="oosAlertBox"; oosBox.style.cssText="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px"; grid.after(oosBox); }
+  oosBox.hidden = !oosPkgs.length;
+  oosBox.innerHTML = oosPkgs.map(p=>`<button type="button" class="btn ghost sm" data-stock-notify="${esc(p.id)}">🔔 أعلمني عند توفر ${esc(p.name)}</button>`).join("");
 }
 function paintPay(){
   const box=$("#prs"); if(!box) return;
@@ -1305,7 +1310,7 @@ function openTgBindModal(){
   showModal(`<h3>إشعارات تيليجرام لطلباتي</h3>
     <div class="muted">احصل على إشعار فوري في تيليجرام عند اكتمال شحن طلبك:</div>
     <div class="payinfo">
-      <span>1. افتح بوت المتجر <b>@AbouIsaacDZ_bot</b> واضغط <b>/start</b>.</span>
+      <span>1. افتح بوت المتجر <b>@AbouIsaacDZ_bot</b> واضغط <b>/start</b>، وسيرد عليك البوت فوراً برقمك.</span>
       <span>2. أدخل معرف الدردشة الخاص بك (Chat ID) بالأسفل:</span>
     </div>
     <div class="field"><label for="tgCidIn">معرف تيليجرام (Chat ID)</label><input id="tgCidIn" dir="ltr" inputmode="numeric" placeholder="مثال: 9115883750" value="${esc(curId)}"></div>
@@ -1876,6 +1881,13 @@ document.addEventListener("click", e=>{
   if(T.closest("#addSavedBtn")) return openAddSavedModal();
   if(T.closest("#saveNowBtn")){ const g=curG(); if(g) savePlayerIdRecord(g.id, S.sel.pid.trim(), $("#saveLbl")?.value, $("#saveNowBtn")).then(ok=>{ if(ok){ paintChips(); idState(); } }); return; }
   if(T.closest("#installAppBtn")) return openInstallGuide();
+  if((x=T.closest("[data-stock-notify]"))) return run(async()=>{
+    const pid=x.dataset.stockNotify, g=curG(), p=S.packages.find(k=>k.id===pid);
+    if(!S.user){ S.after="game/"+(g?g.id:""); return nav("auth"); }
+    await q(sb.from("stock_alerts").upsert({user_id:S.user.id,package_id:pid,email:S.user.email},{onConflict:"user_id,package_id"}));
+    notifyTg({title:"🔔 طلب تنبيه توفر بطاقة",game:g?.name||"",pkg:p?.name||"",player:S.user.email||""});
+    toast("تم تسجيل طلبك، سنُعلمك فور توفر البطاقة 🔔");
+  }, x);
   if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
   if((x=T.closest("[data-wflexy]"))) return openTopupFlexy(Number(x.dataset.wflexy));
   if(T.id==="siteBannerX"){ S.bannerClosed=true; $("#siteBanner").hidden=true; return; }
