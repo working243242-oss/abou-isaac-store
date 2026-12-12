@@ -674,7 +674,13 @@ const ERR = {
   OUT_OF_STOCK:"نفد المخزون من هذه البطاقة حالياً.", DUPLICATE_TX_REF:"رقم العملية هذا مستعمل من قبل.", PACKAGE_NOT_FOUND:"هذه الباقة غير متوفرة.",
   GAME_NOT_AVAILABLE:"هذه اللعبة غير متوفرة حالياً.", ALREADY_PAID:"هذا الطلب مدفوع.", ORDER_NOT_FOUND:"الطلب غير موجود.", FORBIDDEN:"ليست لديك صلاحية.",
   ALREADY_REVIEWED:"تمت مراجعة هذا الوصل من قبل.", ORDER_NOT_PENDING:"هذا الطلب ليس بانتظار الدفع.", ORDER_NOT_PAYABLE:"لا يمكن إتمام هذا الطلب في حالته الحالية.",
-  "Invalid login credentials":"البريد أو كلمة السر غير صحيحة.", "User already registered":"هذا البريد مسجّل من قبل.", "Email not confirmed":"أكّد بريدك الإلكتروني من الرسالة التي وصلتك أولاً."
+  "Invalid login credentials":"البريد أو كلمة السر غير صحيحة.", "User already registered":"هذا البريد مسجّل من قبل.", "Email not confirmed":"أكّد بريدك الإلكتروني من الرسالة التي وصلتك أولاً.",
+  "New password should be different":"كلمة السر الجديدة يجب أن تختلف عن الحالية.",
+  "rate limit":"تم إرسال طلبات كثيرة، انتظر دقيقة ثم أعد المحاولة.",
+  "For security purposes":"تم إرسال طلبات كثيرة، انتظر دقيقة ثم أعد المحاولة.",
+  "already been registered":"هذا البريد الإلكتروني مسجّل لحساب آخر.",
+  "Password should be at least":"كلمة السر يجب أن تكون 6 أحرف على الأقل.",
+  "expired":"انتهت صلاحية الرابط، اطلب رابطاً جديداً."
 };
 const errText = e => { const m=(e&&e.message)||String(e); for(const k in ERR) if(m.includes(k)) return ERR[k]; return "حدث خطأ: "+m; };
 const GTHEME = {"free-fire":"linear-gradient(135deg,#ff8a3d,#d93a0b)", "efootball":"linear-gradient(135deg,#4aa3ff,#1740b0)"};
@@ -696,7 +702,10 @@ async function run(fn, btn){
 async function rpc(name, args){ const {data,error}=await sb.rpc(name,args||{}); if(error) throw error; return data; }
 async function q(b){ const {data,error}=await b; if(error) throw error; return data; }
 function copyText(t, btn){
-  navigator.clipboard?.writeText(t).then(()=>{ if(btn){ const o=btn.textContent; btn.textContent="تم"; setTimeout(()=>btn.textContent=o,1200);} else toast("تم النسخ"); }).catch(()=>toast("انسخ يدوياً", false));
+  const done=()=>{ if(btn){ const o=btn.textContent; btn.textContent="تم"; setTimeout(()=>btn.textContent=o,1200);} else toast("تم النسخ"); };
+  const fb=()=>{ try{ const ta=document.createElement("textarea"); ta.value=t; ta.setAttribute("readonly",""); ta.style.cssText="position:fixed;top:-9999px;opacity:0"; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,99999); const ok=document.execCommand("copy"); ta.remove(); if(ok) done(); else toast("انسخ يدوياً",false); }catch(_){ toast("انسخ يدوياً",false); } };
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done).catch(fb);
+  else fb();
 }
 
 /* ---------- القالب المشترك ---------- */
@@ -1484,12 +1493,6 @@ async function renderSupport(){
 
 /* ---------- الدخول ---------- */
 let _pendingVerifyEmail="";
-function normDZPhone(raw){
-  let p=String(raw||"").replace(/[\s\-().]/g,"");
-  if(p.startsWith("+213")) p="0"+p.slice(4);
-  else if(p.startsWith("00213")) p="0"+p.slice(5);
-  return /^0[567]\d{8}$/.test(p) ? p : "";
-}
 function authUI(keepWait=false){
   const up=S.authMode==="up";
   $$("[data-amode]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.amode===S.authMode));
@@ -1518,12 +1521,14 @@ $("#forgotBtn").onclick = () => run(async()=>{
   toast("تحقق من بريدك الإلكتروني ✉️");
 }, $("#forgotBtn"));
 function openResetPassModal(){
+  if($("#saveNewPw")) return;
   showModal(`<h3>تعيين كلمة سر جديدة</h3>
     <div class="muted">تم التحقق من بريدك. أدخل كلمة السر الجديدة لحسابك:</div>
-    <div class="field"><label for="newPw1">كلمة السر الجديدة</label><input id="newPw1" type="password" dir="ltr" placeholder="6 أحرف على الأقل"></div>
-    <div class="field"><label for="newPw2">تأكيد كلمة السر</label><input id="newPw2" type="password" dir="ltr"></div>
+    <div class="field"><label for="newPw1">كلمة السر الجديدة</label><div class="pw"><input id="newPw1" type="password" dir="ltr" autocomplete="new-password" placeholder="6 أحرف على الأقل"><button type="button" data-eye="newPw1" aria-label="إظهار">${ic("eye")}</button></div></div>
+    <div class="field"><label for="newPw2">تأكيد كلمة السر</label><div class="pw"><input id="newPw2" type="password" dir="ltr" autocomplete="new-password"><button type="button" data-eye="newPw2" aria-label="إظهار">${ic("eye")}</button></div></div>
     <p class="err" id="rpErr" hidden></p>
     <button class="btn primary block" id="saveNewPw" type="button">حفظ كلمة السر الجديدة</button>`);
+  $$("[data-eye]").forEach(b=>b.onclick=()=>{ const i=$("#"+b.dataset.eye), sh=i.type==="password"; i.type=sh?"text":"password"; b.innerHTML=ic(sh?"eyeoff":"eye"); });
   $("#saveNewPw").onclick = () => run(async()=>{
     const p1=$("#newPw1").value, p2=$("#newPw2").value, er=$("#rpErr"); er.hidden=true;
     if(p1.length<6){ er.textContent="كلمة السر يجب أن تكون 6 أحرف على الأقل."; er.hidden=false; return; }
@@ -1548,7 +1553,7 @@ async function doAuth(){
   if(S.authMode==="up"){
     const fullName=$("#aName").value.trim();
     if(fullName.length<2){ err.textContent="أدخل الاسم الكامل."; err.hidden=false; return; }
-    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:fullName,referral_code:$("#aRef").value.trim()}}});
+    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:fullName,referral_code:$("#aRef").value.trim()},emailRedirectTo:"https://abouisaacstore.com/"}});
     if(error) throw error;
     if(!data.session){
       if(data.user && data.user.identities && !data.user.identities.length) throw new Error("User already registered");
