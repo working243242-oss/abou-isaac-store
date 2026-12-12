@@ -298,7 +298,7 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .menu .danger .mi{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
 
 /* auth screen */
-#v-auth{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:0;padding-top:34px}
+#v-auth{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:0;padding-top:max(54px,calc(env(safe-area-inset-top) + 28px))}
 .auth-top{text-align:center;display:grid;justify-items:center;gap:8px;padding-bottom:22px}
 .auth-logo{width:78px;height:78px;border-radius:26px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 34px color-mix(in srgb,var(--accent) 35%,transparent)}
 .auth-logo .ic{width:44px;height:44px}
@@ -308,8 +308,8 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .tabs2 button{border:0;background:none;border-radius:12px;padding:9px;font-weight:700;color:var(--muted)}
 .tabs2 button[aria-pressed="true"]{background:var(--card2);color:var(--fg);box-shadow:0 2px 8px var(--shadow)}
 .pw{position:relative}
-.pw input{padding-inline-end:46px}
-.pw button{position:absolute;top:50%;inset-inline-end:8px;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--muted);display:grid;place-items:center}
+.pw input{padding-left:46px!important;padding-right:14px!important}
+.pw button{position:absolute;top:50%;left:8px;right:auto;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--muted);display:grid;place-items:center}
 .link{background:none;border:0;color:var(--violet);font-weight:700;padding:0}
 .auth-foot{margin-top:auto;padding:30px 0 24px;display:grid;gap:10px;justify-items:center;text-align:center;color:var(--muted);font-size:.82rem}
 .auth-foot .fl{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
@@ -594,7 +594,6 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
         <button type="button" data-amode="up" aria-pressed="false">حساب جديد</button>
       </div>
       <div class="field" id="nameF" hidden><label for="aName">الاسم</label><input id="aName" autocomplete="name"></div>
-      <div class="field" id="phoneF" hidden><label for="aPhone">رقم الهاتف</label><input id="aPhone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
       <div class="field"><label for="aMail">البريد الإلكتروني</label><input id="aMail" type="email" autocomplete="email" dir="ltr" placeholder="name@gmail.com"></div>
       <div class="field"><label for="aPass">كلمة السر</label><div class="pw"><input id="aPass" type="password" autocomplete="current-password" dir="ltr"><button type="button" id="pwEye" aria-label="إظهار كلمة السر"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
       <div id="forgotWrap" style="text-align:left;margin-top:-6px"><button type="button" class="link" id="forgotBtn" style="font-size:.86rem">نسيت كلمة السر؟</button></div>
@@ -1423,7 +1422,7 @@ async function renderAccount(){
   await refreshProfile(); await loadSaved(); paintTop();
   const p=S.profile||{}, dark=document.documentElement.getAttribute("data-theme")!=="light";
   box.innerHTML = `<div class="prof"><span class="av">${esc((p.full_name||S.user.email||"؟").trim().charAt(0).toUpperCase())}</span>
-      <div style="min-width:0"><b>${esc(p.full_name||"حسابي")}</b><div class="muted" dir="ltr" style="word-break:break-all">${esc(S.user.email||"")}</div>${p.phone?`<div class="muted" dir="ltr">${esc(p.phone)}</div>`:""}</div></div>
+      <div style="min-width:0;flex:1"><b>${esc(p.full_name||"حسابي")}</b><div class="muted" dir="ltr" style="word-break:break-all">${esc(S.user.email||"")}</div></div><button type="button" class="btn ghost sm" id="editProfBtn">تعديل</button></div>
     <div class="item"><div class="row"><span class="muted">كود الإحالة</span><span style="display:flex;gap:8px;align-items:center"><code class="code">${esc(p.referral_code||"")}</code><button class="mini" type="button" data-copy="${esc(p.referral_code||"")}">نسخ</button><button class="mini" type="button" data-copy="${esc("https://abouisaacstore.com/?ref="+(p.referral_code||""))}">نسخ الرابط</button><a class="mini" style="text-decoration:none;background:#12a553;color:#fff" target="_blank" rel="noopener" href="${wa("اشحن ألعابك بسرعة وأمان عبر Abou Isaac Store! سجّل عبر رابطي: https://abouisaacstore.com/?ref="+(p.referral_code||""))}">مشاركة</a></span></div></div>
     <div class="menu">
       <button type="button" data-go="orders"><span class="mi">${ic("orders")}</span>طلباتي<span class="go">${ic("left")}</span></button>
@@ -1436,7 +1435,32 @@ async function renderAccount(){
       <button type="button" class="danger" data-logout><span class="mi">${ic("logout")}</span>تسجيل الخروج</button>
     </div>
     <div class="sh"><h2>حساباتي المحفوظة</h2><button type="button" class="btn primary sm" id="addSavedBtn">+ إضافة ID</button></div>
-    <div class="list">${S.saved.length ? S.saved.map(s=>{ const g=S.games.find(x=>x.id===s.game_id); return `<div class="item"><div class="row"><span>${esc(g?g.name:"")}${s.label?` (${esc(s.label)})`:""} · <b dir="ltr">${esc(s.player_id)}</b></span><button class="btn bad sm" type="button" data-del="${s.id}">حذف</button></div></div>`; }).join("") : `<div class="empty">${ic("gamepad")}<div>لا توجد حسابات محفوظة. اضغط «+ إضافة ID» لحفظ معرفك.</div></div>`}</div>`;
+    <div class="list">${S.saved.length ? S.saved.map(s=>{ const g=S.games.find(x=>x.id===s.game_id); return `<div class="item"><div class="row"><span>${esc(g?g.name:"")}${s.label?` (${esc(s.label)})`:""} · <b dir="ltr">${esc(s.player_id)}</b></span><span style="display:flex;gap:6px;flex-shrink:0"><button class="btn ghost sm" type="button" data-copy="${esc(s.player_id)}">نسخ</button><button class="btn bad sm" type="button" data-del="${s.id}">حذف</button></span></div></div>`; }).join("") : `<div class="empty">${ic("gamepad")}<div>لا توجد حسابات محفوظة. اضغط «+ إضافة ID» لحفظ معرفك.</div></div>`}</div>`;
+}
+function openEditProfileModal(){
+  if(!S.user) return;
+  const p=S.profile||{};
+  showModal(`<h3>تعديل الملف الشخصي</h3>
+    <div class="field"><label for="epName">الاسم</label><input id="epName" value="${esc(p.full_name||"")}"></div>
+    <div class="field"><label for="epMail">البريد الإلكتروني</label><input id="epMail" type="email" dir="ltr" value="${esc(S.user.email||"")}"></div>
+    <p class="muted" style="font-size:.82rem">عند تغيير البريد الإلكتروني، ستصلك رسالة تأكيد على البريد الجديد (والقديم إن تطلب الأمر).</p>
+    <p class="err" id="epErr" hidden></p>
+    <button class="btn primary block" id="epSave" type="button">حفظ التعديلات</button>`);
+  $("#epSave").onclick = () => run(async()=>{
+    const nm=$("#epName").value.trim(), em=$("#epMail").value.trim(), er=$("#epErr"); er.hidden=true;
+    if(nm.length<2){ er.textContent="أدخل اسماً صحيحاً."; er.hidden=false; return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){ er.textContent="أدخل بريداً إلكترونياً صحيحاً."; er.hidden=false; return; }
+    if(nm!==(p.full_name||"")){
+      await q(sb.from("profiles").update({full_name:nm}).eq("id",S.user.id));
+    }
+    let msg="تم تحديث الملف الشخصي ✅";
+    if(em.toLowerCase()!==(S.user.email||"").toLowerCase()){
+      const {error}=await sb.auth.updateUser({email:em},{emailRedirectTo:"https://abouisaacstore.com/"});
+      if(error) throw error;
+      msg="تم حفظ الاسم وإرسال رابط تأكيد البريد الجديد ✉️";
+    }
+    closeModal(); toast(msg); await renderAccount();
+  }, $("#epSave"));
 }
 function toggleTheme(){
   const next = document.documentElement.getAttribute("data-theme")==="light" ? "dark" : "light";
@@ -1469,7 +1493,7 @@ function normDZPhone(raw){
 function authUI(keepWait=false){
   const up=S.authMode==="up";
   $$("[data-amode]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.amode===S.authMode));
-  ["nameF","phoneF","refF"].forEach(id=>$("#"+id).hidden=!up);
+  ["nameF","refF"].forEach(id=>$("#"+id).hidden=!up);
   const fw=$("#forgotWrap"); if(fw) fw.hidden=up;
   $("#authGo").textContent = up ? "إنشاء الحساب" : "دخول";
   $("#aPass").autocomplete = up ? "new-password" : "current-password";
@@ -1483,6 +1507,10 @@ $("#authGo").onclick = async () => { const b=$("#authGo"); b.disabled=true; cons
 $("#forgotBtn").onclick = () => run(async()=>{
   const mail=$("#aMail").value.trim(), err=$("#authErr"); err.hidden=true;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)){ err.textContent="اكتب بريدك الإلكتروني أولاً للتحقق من حسابك وإرسال رابط التعيين."; err.hidden=false; $("#aMail").focus(); return; }
+  try{
+    const {data:exists,error:chkErr}=await sb.rpc("check_email_exists",{p_email:mail});
+    if(!chkErr && exists===false){ err.textContent="هذا البريد غير مسجّل لدينا، يمكنك إنشاء حساب جديد."; err.hidden=false; $("#authWait").hidden=true; return; }
+  }catch(_){}
   const {error}=await sb.auth.resetPasswordForEmail(mail, {redirectTo:"https://abouisaacstore.com/"});
   if(error) throw error;
   $("#authWaitMsg").textContent="تم إرسال رابط التحقق وتعيين كلمة سر جديدة إلى بريدك الإلكتروني ("+mail+").";
@@ -1502,7 +1530,7 @@ function openResetPassModal(){
     if(p1!==p2){ er.textContent="كلمتا السر غير متطابقتين."; er.hidden=false; return; }
     const {error}=await sb.auth.updateUser({password:p1});
     if(error) throw error;
-    closeModal(); toast("تم تحديث كلمة السر والتحقق من حسابك ✅");
+    S._needResetPw=false; closeModal(); toast("تم تحديث كلمة السر والتحقق من حسابك ✅");
   }, $("#saveNewPw"));
 }
 $("#authResend").onclick = () => run(async()=>{
@@ -1520,10 +1548,7 @@ async function doAuth(){
   if(S.authMode==="up"){
     const fullName=$("#aName").value.trim();
     if(fullName.length<2){ err.textContent="أدخل الاسم الكامل."; err.hidden=false; return; }
-    const phone=normDZPhone($("#aPhone").value);
-    if(!phone){ err.textContent="أدخل رقم هاتف جزائري صحيح (10 أرقام يبدأ بـ 05 أو 06 أو 07)."; err.hidden=false; return; }
-    $("#aPhone").value=phone;
-    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:fullName,phone,referral_code:$("#aRef").value.trim()}}});
+    const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:fullName,referral_code:$("#aRef").value.trim()}}});
     if(error) throw error;
     if(!data.session){
       if(data.user && data.user.identities && !data.user.identities.length) throw new Error("User already registered");
@@ -1790,6 +1815,7 @@ document.addEventListener("click", e=>{
     return run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",x.dataset.delchip)); await loadSaved(); paintChips(); toast("تم الحذف"); }, x);
   }
   if(T.closest("#tgBindBtn")) return openTgBindModal();
+  if(T.closest("#editProfBtn")) return openEditProfileModal();
   if(T.closest("#addSavedBtn")) return openAddSavedModal();
   if(T.closest("#saveNowBtn")){ const g=curG(); if(g) savePlayerIdRecord(g.id, S.sel.pid.trim(), $("#saveLbl")?.value, $("#saveNowBtn")).then(ok=>{ if(ok){ paintChips(); idState(); } }); return; }
   if(T.closest("#installAppBtn")) return openInstallGuide();
@@ -1864,12 +1890,21 @@ let errShown=false;
 window.addEventListener("error", e=>{ if(errShown) return; errShown=true; toast("خطأ في الصفحة: "+(e.message||""), false); });
 window.addEventListener("unhandledrejection", e=>{ if(errShown) return; errShown=true; toast(errText(e.reason), false); });
 async function boot(){
+  const _isRecUrl=/type=recovery|recovery=1/.test(location.hash+location.search);
+  if(_isRecUrl) S._needResetPw=true;
   try{ const uRef=new URLSearchParams(location.search).get("ref"); if(uRef){ S.refFromUrl=uRef.trim(); S.authMode="up"; } }catch(_){}
   if(!window.supabase || SUPABASE_URL.startsWith("PASTE") || SUPABASE_KEY.startsWith("PASTE")){
     $("#setup").hidden=false; $("#setup").innerHTML=`<div class="item" style="margin-top:40px"><h2>تعذّر تحميل المتجر</h2><p class="muted">تحقق من اتصال الإنترنت ثم أعد فتح الصفحة. إن استمرت المشكلة افتح الرابط في Safari مباشرة.</p><button class="btn primary" onclick="location.reload()" type="button">إعادة المحاولة</button></div>`;
     document.querySelector(".dock").hidden=true; return;
   }
   try{ sb = mkClient(); }catch(e){ sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY,{auth:{storage:memStore,persistSession:false}}); }
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==="PASSWORD_RECOVERY"){ S._needResetPw=true; setTimeout(openResetPassModal, 150); }
+    const nid=session?.user?.id||null;
+    if(nid!==(S.user?.id||null)) setTimeout(()=>onAuth(session).then(()=>{
+      if(session){ const to=S.after||"home"; S.after=null; nav(to,true); if(S._needResetPw) setTimeout(openResetPassModal, 150); } else nav("home",true);
+    }),0);
+  });
   $("#app").hidden=false;
   if(!location.hash) history.replaceState(null,"","#/home");
   paintGames(); paintTop();
@@ -1881,14 +1916,9 @@ async function boot(){
 if(typeof _gFromUrl!=="undefined" && _gFromUrl){ const dg=S.games.find(x=>x.slug===_gFromUrl||x.id===_gFromUrl); if(dg) nav("game/"+dg.id, true); }
   await onAuth(ses.data.session);
   await render();
-  if(location.hash.includes("type=recovery") && ses.data.session) setTimeout(openResetPassModal, 200);
-  sb.auth.onAuthStateChange((ev,session)=>{
-    if(ev==="PASSWORD_RECOVERY") setTimeout(openResetPassModal, 150);
-    const nid=session?.user?.id||null;
-    if(nid!==(S.user?.id||null)) setTimeout(()=>onAuth(session).then(()=>{
-      if(session){ const to=S.after||"home"; S.after=null; nav(to,true); } else nav("home",true);
-    }),0);
-  });
+  if((S._needResetPw || _isRecUrl) && (ses.data.session || S.user)){
+    setTimeout(openResetPassModal, 200);
+  }
 }
 /* ---------- تصميم ثلاثي الأبعاد متكامل ومتناسق مع Liquid Glass ---------- */
 (function init3D(){
