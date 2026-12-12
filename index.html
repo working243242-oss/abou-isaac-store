@@ -597,6 +597,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
       <div class="field" id="phoneF" hidden><label for="aPhone">رقم الهاتف</label><input id="aPhone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
       <div class="field"><label for="aMail">البريد الإلكتروني</label><input id="aMail" type="email" autocomplete="email" dir="ltr" placeholder="name@gmail.com"></div>
       <div class="field"><label for="aPass">كلمة السر</label><div class="pw"><input id="aPass" type="password" autocomplete="current-password" dir="ltr"><button type="button" id="pwEye" aria-label="إظهار كلمة السر"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+      <div id="forgotWrap" style="text-align:left;margin-top:-6px"><button type="button" class="link" id="forgotBtn" style="font-size:.86rem">نسيت كلمة السر؟</button></div>
       <div class="field" id="refF" hidden><label for="aRef">كود الإحالة (اختياري)</label><input id="aRef" dir="ltr" autocomplete="off"></div>
       <p class="err" id="authErr" hidden></p>
       <div class="payinfo" id="authWait" hidden><b id="authWaitMsg"></b><button type="button" class="btn ghost block" id="authResend">إعادة إرسال رابط التأكيد</button></div>
@@ -1469,6 +1470,7 @@ function authUI(keepWait=false){
   const up=S.authMode==="up";
   $$("[data-amode]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.amode===S.authMode));
   ["nameF","phoneF","refF"].forEach(id=>$("#"+id).hidden=!up);
+  const fw=$("#forgotWrap"); if(fw) fw.hidden=up;
   $("#authGo").textContent = up ? "إنشاء الحساب" : "دخول";
   $("#aPass").autocomplete = up ? "new-password" : "current-password";
   $("#authErr").hidden=true;
@@ -1478,6 +1480,31 @@ function authUI(keepWait=false){
 }
 $("#authGo").onclick = async () => { const b=$("#authGo"); b.disabled=true; const err=$("#authErr"); err.hidden=true;
   try{ await doAuth(); }catch(e){ err.textContent=errText(e); err.hidden=false; } finally{ b.disabled=false; } };
+$("#forgotBtn").onclick = () => run(async()=>{
+  const mail=$("#aMail").value.trim(), err=$("#authErr"); err.hidden=true;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)){ err.textContent="اكتب بريدك الإلكتروني أولاً للتحقق من حسابك وإرسال رابط التعيين."; err.hidden=false; $("#aMail").focus(); return; }
+  const {error}=await sb.auth.resetPasswordForEmail(mail, {redirectTo:"https://abouisaacstore.com/"});
+  if(error) throw error;
+  $("#authWaitMsg").textContent="تم إرسال رابط التحقق وتعيين كلمة سر جديدة إلى بريدك الإلكتروني ("+mail+").";
+  $("#authResend").hidden=true; $("#authWait").hidden=false;
+  toast("تحقق من بريدك الإلكتروني ✉️");
+}, $("#forgotBtn"));
+function openResetPassModal(){
+  showModal(`<h3>تعيين كلمة سر جديدة</h3>
+    <div class="muted">تم التحقق من بريدك. أدخل كلمة السر الجديدة لحسابك:</div>
+    <div class="field"><label for="newPw1">كلمة السر الجديدة</label><input id="newPw1" type="password" dir="ltr" placeholder="6 أحرف على الأقل"></div>
+    <div class="field"><label for="newPw2">تأكيد كلمة السر</label><input id="newPw2" type="password" dir="ltr"></div>
+    <p class="err" id="rpErr" hidden></p>
+    <button class="btn primary block" id="saveNewPw" type="button">حفظ كلمة السر الجديدة</button>`);
+  $("#saveNewPw").onclick = () => run(async()=>{
+    const p1=$("#newPw1").value, p2=$("#newPw2").value, er=$("#rpErr"); er.hidden=true;
+    if(p1.length<6){ er.textContent="كلمة السر يجب أن تكون 6 أحرف على الأقل."; er.hidden=false; return; }
+    if(p1!==p2){ er.textContent="كلمتا السر غير متطابقتين."; er.hidden=false; return; }
+    const {error}=await sb.auth.updateUser({password:p1});
+    if(error) throw error;
+    closeModal(); toast("تم تحديث كلمة السر والتحقق من حسابك ✅");
+  }, $("#saveNewPw"));
+}
 $("#authResend").onclick = () => run(async()=>{
   const mail=_pendingVerifyEmail||$("#aMail").value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return toast("أدخل بريدك الإلكتروني أولاً",false);
@@ -1502,7 +1529,7 @@ async function doAuth(){
       if(data.user && data.user.identities && !data.user.identities.length) throw new Error("User already registered");
       _pendingVerifyEmail=email;
       $("#authWaitMsg").textContent=`تم إرسال رابط تأكيد إلى ${email}. افتح بريدك واضغط على الرابط ثم سجّل الدخول.`;
-      $("#authWait").hidden=false;
+      $("#authResend").hidden=false; $("#authWait").hidden=false;
       S.authMode="in"; authUI(true);
     }
   } else {
@@ -1854,7 +1881,9 @@ async function boot(){
 if(typeof _gFromUrl!=="undefined" && _gFromUrl){ const dg=S.games.find(x=>x.slug===_gFromUrl||x.id===_gFromUrl); if(dg) nav("game/"+dg.id, true); }
   await onAuth(ses.data.session);
   await render();
-  sb.auth.onAuthStateChange((_ev,session)=>{
+  if(location.hash.includes("type=recovery") && ses.data.session) setTimeout(openResetPassModal, 200);
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==="PASSWORD_RECOVERY") setTimeout(openResetPassModal, 150);
     const nid=session?.user?.id||null;
     if(nid!==(S.user?.id||null)) setTimeout(()=>onAuth(session).then(()=>{
       if(session){ const to=S.after||"home"; S.after=null; nav(to,true); } else nav("home",true);
