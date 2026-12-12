@@ -671,7 +671,9 @@ const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", 
 const ERR = {
   AUTH_REQUIRED:"سجّل الدخول أولاً.", BAD_PLAYER_ID:"الـ ID غير صحيح، يجب أن يكون أرقاماً (6 إلى 15 رقماً).",
   DUPLICATE_ORDER:"أرسلت هذا الطلب قبل قليل. انتظر دقيقتين ثم أعد المحاولة.", INSUFFICIENT_BALANCE:"رصيد المحفظة لا يكفي.",
-  OUT_OF_STOCK:"نفد المخزون من هذه البطاقة حالياً.", DUPLICATE_TX_REF:"رقم العملية هذا مستعمل من قبل.", PACKAGE_NOT_FOUND:"هذه الباقة غير متوفرة.",
+  OUT_OF_STOCK:"نفد المخزون من هذه البطاقة حالياً.", DUPLICATE_TX_REF:"رقم العملية هذا مستعمل من قبل.",
+  DUPLICATE_FLEXY_AMOUNT:"يوجد حجز نشط حالياً بنفس هذا المبلغ، جرّب مبلغاً مختلفاً (مثلاً أضف 10 دج) أو انتظر انتهاء الـ 15 دقيقة.",
+  INVALID_FLEXY_AMOUNT:"أدخل مبلغاً بين 100 دج و 50,000 دج.", PACKAGE_NOT_FOUND:"هذه الباقة غير متوفرة.",
   GAME_NOT_AVAILABLE:"هذه اللعبة غير متوفرة حالياً.", ALREADY_PAID:"هذا الطلب مدفوع.", ORDER_NOT_FOUND:"الطلب غير موجود.", FORBIDDEN:"ليست لديك صلاحية.",
   ALREADY_REVIEWED:"تمت مراجعة هذا الوصل من قبل.", ORDER_NOT_PENDING:"هذا الطلب ليس بانتظار الدفع.", ORDER_NOT_PAYABLE:"لا يمكن إتمام هذا الطلب في حالته الحالية.",
   "Invalid login credentials":"البريد أو كلمة السر غير صحيحة.", "User already registered":"هذا البريد مسجّل من قبل.", "Email not confirmed":"أكّد بريدك الإلكتروني من الرسالة التي وصلتك أولاً.",
@@ -1219,20 +1221,71 @@ async function renderOrders(){
 
 /* ---------- المحفظة ---------- */
 const WT = {deposit:["إيداع","ok"],purchase:["شراء","no"],cashback:["كاش باك","ok"],referral:["مكافأة إحالة","ok"],refund:["استرداد","ok"]};
+let _flexyTmr=null, _flexyPoll=null;
+async function bookFlexyTopup(sentAmt, btn){
+  const amt=Math.round(Number(sentAmt));
+  if(!Number.isFinite(amt)||amt<100||amt>50000) return toast("أدخل مبلغاً بين 100 و 50,000 دج",false);
+  const res=await run(()=>rpc("reserve_flexy_number",{p_sent_amount:amt,p_phone:ACCOUNT.flexy}), btn);
+  if(!res) return;
+  notifyTg({
+    title:"حجز فليكسي لشحن المحفظة",
+    pkg:`شحن رصيد +${Number(res.net_amount).toLocaleString("en")} دج`,
+    amount:`${Number(res.sent_amount).toLocaleString("en")} دج (فليكسي إلى ${res.phone_number})`,
+    method:`Flexy ${res.operator||"Ooredoo"}`,
+    player:S.profile?.full_name||S.user?.email||"عميل",
+    flexyId:res.id,
+    actionable:true
+  });
+  toast("تم حجز الرقم لمدة 15 دقيقة ✅");
+  await renderWallet();
+}
 async function renderWallet(){
   const box=$("#walletBox");
+  clearInterval(_flexyTmr); clearTimeout(_flexyPoll);
   if(!S.user){ box.innerHTML=needLogin("لعرض محفظتك"); return; }
   await refreshProfile(); paintTop();
   const p=S.profile, ti=Math.max(0,TIERS.findIndex(t=>t[0]===p.vip_tier)), next=TIERS[ti+1];
   const pct = next ? Math.min(100, Math.round((p.points-TIERS[ti][2])/(next[2]-TIERS[ti][2])*100)) : 100;
-  const tx = await q(sb.from("wallet_transactions").select("*").order("created_at",{ascending:false}).limit(50));
+  const [tx, fres] = await Promise.all([
+    q(sb.from("wallet_transactions").select("*").order("created_at",{ascending:false}).limit(50)),
+    sb.from("flexy_reservations").select("*").order("created_at",{ascending:false}).limit(10).then(r=>r.data||[]).catch(()=>[])
+  ]);
+  const feePct=Math.round(S.flexyFee*100);
+  const activeRes=fres.find(r=>r.status==="pending" && new Date(r.expires_at).getTime()>Date.now());
+  const FL_ST={pending:["قيد الانتظار","wait"],confirmed:["تم الشحن","ok"],rejected:["مرفوض","no"],expired:["منتهي","no"]};
   box.innerHTML = `<div class="wcard"><small>الرصيد الحالي</small><div class="big">${fmt(p.wallet_balance)}</div>
       <div class="row"><span class="badge" style="background:rgba(255,255,255,.2)">${ic("star").replace('class="ic ','class="ic ')}مستوى ${TIERS[ti][1]}</span><small>${p.points} نقطة</small></div>
       <div class="bar2"><i style="width:${pct}%"></i></div><small>${TIERS[ti][3]>0?`كاش باك تلقائي ${TIERS[ti][3]}% على كل طلب مكتمل · `:""}${next?`${Math.max(0,next[2]-p.points)} نقطة للوصول إلى المستوى ${next[1]}`:"وصلت إلى أعلى مستوى"}</small></div>
-    <div class="item"><b>شحن المحفظة</b><span class="muted">اختر المبلغ للشحن الفوري بالبطاقة الذهبية أو CIB أو USDT، أو عبر التحويل اليدوي.</span>
+    ${activeRes ? `<div class="item" id="flexyActiveBox" style="border-color:rgba(16,185,129,.45);background:linear-gradient(135deg,rgba(16,185,129,.12),var(--card))">
+      <div class="row"><b>📱 تم حجز رقم فليكسي (15 دقيقة)</b><span class="badge ok" id="flexyCd" dir="ltr">15:00</span></div>
+      <div class="payinfo" style="margin-top:8px">
+        <div class="row"><span>أرسل <b>${Number(activeRes.sent_amount).toLocaleString("en")} دج</b> إلى رقم ${esc(activeRes.operator||"Ooredoo")}</span></div>
+        <div class="row"><code style="font-size:1.2rem;font-weight:800;letter-spacing:1px" dir="ltr">${esc(activeRes.phone_number)}</code><button class="btn primary sm" type="button" data-copy="${esc(activeRes.phone_number)}">نسخ</button></div>
+        <small class="muted">يصل لرصيدك <b>${Number(activeRes.net_amount).toLocaleString("en")} دج</b> · فليكسي عادي (ماشي Mactivi). بعد انتهاء الوقت لا ترسل لهذا الرقم.</small>
+      </div>
+    </div>` : ""}
+    <div class="item">
+      <div class="row"><b>📱 إيداع عبر Flexy</b><span class="badge wait">خصم ${feePct}% · حجز 15 دقيقة</span></div>
+      <span class="muted">أدخل المبلغ الذي سترسله بالفليكسي (من 100 إلى 50,000 دج)، واحجز الرقم لمدة 15 دقيقة:</span>
+      <div class="idrow" style="margin-top:6px"><input id="wFlexyIn" type="number" inputmode="numeric" min="100" max="50000" value="1000" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px" dir="ltr"><button class="btn primary" id="wFlexyBook" type="button">احجز رقم فليكسي</button></div>
+      <div class="muted" id="wFlexyNet" style="margin-top:6px;font-weight:700">يصل لرصيدك: ${(1000*(1-S.flexyFee)).toLocaleString("en")} دج</div>
+    </div>
+    <div class="item"><b>طرق شحن المحفظة الأخرى</b><span class="muted">اختر المبلغ للشحن الفوري بالبطاقة الذهبية أو CIB أو USDT، أو بريدي موب وCCP.</span>
       <div class="amts">${[500,1000,2000,5000].map(a=>`<button type="button" data-topup="${a}">${a.toLocaleString("en")} دج</button>`).join("")}</div></div>
+    ${fres.length ? `<div class="sh"><h2>حجوزات الفليكسي</h2></div><div class="list">${fres.map(r=>{ const st=FL_ST[r.status]||[r.status,"wait"]; return `<div class="item"><div class="row"><b>فليكسي ${Number(r.sent_amount).toLocaleString("en")} دج ← +${Number(r.net_amount).toLocaleString("en")} دج</b><span class="badge ${st[1]}">${st[0]}</span></div><span class="muted" dir="ltr">${dt(r.created_at)}</span></div>`; }).join("")}</div>` : ""}
     <div class="sh"><h2>الحركات</h2></div>
     <div class="list">${tx.length ? tx.map(t=>{ const w=WT[t.type]||[t.type,"wait"]; return `<div class="item"><div class="row"><b>${w[0]}</b><b style="color:${t.amount<0?"var(--bad)":"var(--ok)"}" dir="ltr">${t.amount>0?"+":""}${Number(t.amount).toLocaleString("en")} دج</b></div><span class="muted" dir="ltr">${dt(t.created_at)}</span></div>`; }).join("") : `<div class="empty">${ic("wallet")}<div>لا توجد حركات بعد.</div></div>`}</div>`;
+  const fin=$("#wFlexyIn"), fnet=$("#wFlexyNet"), fbtn=$("#wFlexyBook");
+  if(fin && fnet){
+    fin.oninput=()=>{ const v=Number(fin.value||0); fnet.textContent = v>=100 ? `يصل لرصيدك: ${(Math.round(v*(1-S.flexyFee)*100)/100).toLocaleString("en")} دج` : "الحد الأدنى للإيداع 100 دج"; };
+  }
+  if(fbtn && fin) fbtn.onclick=()=>bookFlexyTopup(fin.value, fbtn);
+  if(activeRes){
+    const endMs=new Date(activeRes.expires_at).getTime(), cd=$("#flexyCd");
+    const tick=()=>{ const s=Math.max(0,Math.floor((endMs-Date.now())/1000)); if(cd) cd.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); if(s<=0){ clearInterval(_flexyTmr); renderWallet(); } };
+    tick(); _flexyTmr=setInterval(tick,1000);
+    if(S.route.v==="wallet") _flexyPoll=setTimeout(()=>{ if(S.route.v==="wallet") renderWallet(); }, 12000);
+  }
 }
 
 
@@ -1412,15 +1465,14 @@ function openTopup(amt){
     <button class="btn ghost block" data-close type="button">إلغاء</button>`);
 }
 function openTopupFlexy(amt){
-  const flexyAmt = Math.ceil(Number(amt)*(1+S.flexyFee));
-  const who = [S.profile?.full_name, S.profile?.phone].filter(Boolean).join(" - ");
-  const msg = `طلب شحن محفظة عبر فليكسي\nالرصيد المطلوب: ${fmt(amt)}\nالمبلغ المرسل: ${fmt(flexyAmt)} إلى ${ACCOUNT.flexy}${who ? `\nالحساب: ${who}` : ""}`;
+  const flexyAmt = Math.ceil(Number(amt)/(1-S.flexyFee));
   showModal(`<h3>شحن المحفظة عبر فليكسي</h3>
     <div class="muted">لإضافة ${fmt(amt)} إلى محفظتك</div>
-    <div class="payinfo"><b>أرسل فليكسي بقيمة ${fmt(flexyAmt)} إلى الرقم:</b>${prow("الرقم",ACCOUNT.flexy)}<span class="muted">يشمل رسوم تحويل الفليكسي (${Math.round(S.flexyFee*100)}%). بعد الإرسال أرسل رسالة أو صورة التأكيد على واتساب.</span></div>
-    <a class="btn wa block" target="_blank" rel="noopener" href="${wa(msg)}">${ic("wa")}أرسل تأكيد الفليكسي (واتساب)</a>
+    <div class="payinfo"><b>المبلغ المطلوب إرساله: ${fmt(flexyAmt)}</b><span class="muted">يشمل خصم الفليكسي (${Math.round(S.flexyFee*100)}%). عند الضغط على الزر سيتم حجز الرقم لك لمدة 15 دقيقة.</span></div>
+    <button class="btn primary block" id="modFlexyBook" type="button">احجز رقم فليكسي (15 دقيقة)</button>
     <button class="btn ghost block" data-topup="${amt}" type="button">رجوع</button>
     <button class="btn ghost block" data-close type="button">إغلاق</button>`);
+  $("#modFlexyBook").onclick=()=>{ closeModal(); bookFlexyTopup(flexyAmt, $("#modFlexyBook")); };
 }
 
 /* ---------- الحساب ---------- */
