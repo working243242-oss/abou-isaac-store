@@ -248,7 +248,7 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .item{border-radius:20px;padding:14px;display:grid;gap:10px;background:var(--card);border:1px solid var(--line)}
 .item .r{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .item b{font-variant-numeric:tabular-nums}
-.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:700;background:var(--card2)}
+.badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;border-radius:999px;padding:4px 11px;font-size:.75rem;font-weight:700;line-height:1.3;background:var(--card2);white-space:nowrap}
 .badge.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
 .badge.wait{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
 .badge.no{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
@@ -1218,7 +1218,7 @@ async function renderOrders(){
     return true;
   });
   clearTimeout(renderOrders.t);
-  if(S.route.v==="orders" && orders.some(o=>o.payment_status==="pending" && (o.payment_method==="chargily"||o.payment_method==="crypto") && Date.now()-new Date(o.created_at)<3600e3) && (renderOrders.n=(renderOrders.n||0)+1)<=12) renderOrders.t=setTimeout(()=>{ if(S.route.v==="orders") renderOrders().catch(()=>{}); },5000); else renderOrders.n=0;
+  if(S.route.v==="orders" && orders.some(o=>((o.payment_status==="pending" && (o.payment_method==="chargily"||o.payment_method==="crypto"||rc[o.id]==="pending_review")) || (o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status))) && Date.now()-new Date(o.created_at)<3600e3) && (renderOrders.n=(renderOrders.n||0)+1)<=12) renderOrders.t=setTimeout(()=>{ if(S.route.v==="orders") renderOrders().catch(()=>{}); },5000); else renderOrders.n=0;
   box.innerHTML = list.length ? list.map(o=>{
     const g=o.packages?.games, isCard=g?.input_type==="gift_card", manual=o.payment_method==="baridimob"||o.payment_method==="ccp";
     const acts=[];
@@ -1236,7 +1236,7 @@ async function renderOrders(){
       <div class="row"><span class="muted">${esc(g?.name||"")}${dispId?` · <span dir="ltr">${esc(dispId)}${pname?` (${esc(pname)})`:""}</span>`:""}</span><span class="muted" dir="ltr">${dt(o.created_at)}</span></div>
       ${tlHtml(o)}
       ${o.rejection_reason?`<div class="err">${esc(o.rejection_reason)}</div>`:""}
-      <div class="row"><span class="oid">#${o.id.slice(0,8)} · ${PAY[o.payment_method]}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${acts.join("")}</span></div>
+      <div class="row"><span class="oid">#${o.id.slice(0,8)} · ${PAY[o.payment_method]}</span><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${acts.join("")}</span></div>
       <div class="code" id="code-${o.id}" hidden></div></div>`;
   }).join("") : `<div class="empty">${ic("orders")}<div>${orders.length?"لا توجد طلبات في هذا القسم.":"لا توجد طلبات بعد."}</div><button type="button" class="btn primary" data-go="home">تصفّح الألعاب</button></div>`;
 }
@@ -1512,14 +1512,30 @@ function openReviewModal(orderId){
 function openTopup(amt){
   const flexyAmt = Math.ceil(Number(amt)*(1+S.flexyFee));
   showModal(`<h3>شحن المحفظة · ${Number(amt).toLocaleString("en")} دج</h3>
-    <div class="muted">البطاقة والـ USDT فوريان، والفليكسي يُضاف بعد التحقق من الوصول.</div>
+    <div class="muted">البطاقة والـ USDT فوريان، وبريدي موب / CCP / فليكسي بعد تأكيد الوصول.</div>
     <p class="err" id="topErr" hidden></p>
     <button class="btn primary block" data-wpay="edahabia" data-wamt="${amt}" type="button">${ic("card")}البطاقة الذهبية (Edahabia)</button>
     <button class="btn primary block" data-wpay="cib" data-wamt="${amt}" type="button">${ic("card")}بطاقة CIB</button>
     <button class="btn ghost block" data-wpay="crypto" data-wamt="${amt}" type="button">${ic("coin")}العملات الرقمية (${usd(amt)} USD)</button>
+    <button class="btn ghost block" data-wmanual="baridimob" data-wamt="${amt}" type="button">${ic("phone")}بريدي موب (BaridiMob)</button>
+    <button class="btn ghost block" data-wmanual="ccp" data-wamt="${amt}" type="button">${ic("doc")}بريد الجزائر (CCP)</button>
     <button class="btn ghost block" data-wflexy="${amt}" type="button">${ic("phone")}فليكسي (${fmt(flexyAmt)})</button>
-    <a class="btn ghost block" target="_blank" rel="noopener" href="${wa(`أريد شحن رصيد محفظتي بمبلغ ${amt} دج في ${STORE_NAME}`)}">${ic("wa")}تحويل يدوي (واتساب)</a>
     <button class="btn ghost block" data-close type="button">إلغاء</button>`);
+}
+function openTopupManual(amt, method){
+  const isBM = method==="baridimob";
+  const info = isBM
+    ? `<b>حوّل ${fmt(amt)} عبر بريدي موب إلى RIP:</b>${prow("RIP",ACCOUNT.rip)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`
+    : `<b>ادفع ${fmt(amt)} إلى الحساب البريدي:</b>${prow("CCP",ACCOUNT.ccp)}${prow("المفتاح Clé",ACCOUNT.cle)}<div class="row"><span>الاسم</span><code>${esc(ACCOUNT.name)}</code></div>`;
+  const mName = isBM ? "بريدي موب" : "CCP";
+  const email = S.user?.email || "";
+  showModal(`<h3>شحن المحفظة عبر ${mName}</h3>
+    <div class="payinfo">${info}</div>
+    <div class="muted">بعد التحويل أرسل صورة الوصل عبر واتساب مع بريدك لإضافة الرصيد فوراً:</div>
+    <a class="btn primary block" target="_blank" rel="noopener" href="${wa(`مرحباً، حوّلت ${amt} دج عبر ${mName} لشحن محفظتي في ${STORE_NAME}
+بريدي: ${email}`)}">${ic("wa")}أرسل الوصل عبر واتساب</a>
+    <button class="btn ghost block" data-topup="${amt}" type="button">رجوع</button>
+    <button class="btn ghost block" data-close type="button">إغلاق</button>`);
 }
 function openTopupFlexy(amt){
   const flexyAmt = Math.ceil(Number(amt)/(1-S.flexyFee));
@@ -1954,6 +1970,7 @@ document.addEventListener("click", e=>{
   }, x);
   if((x=T.closest("[data-topup]"))) return openTopup(Number(x.dataset.topup));
   if((x=T.closest("[data-wflexy]"))) return openTopupFlexy(Number(x.dataset.wflexy));
+  if((x=T.closest("[data-wmanual]"))) return openTopupManual(Number(x.dataset.wamt), x.dataset.wmanual);
   if(T.id==="siteBannerX"){ S.bannerClosed=true; $("#siteBanner").hidden=true; return; }
   if((x=T.closest("[data-wpay]"))) return run(async()=>{
     const {data,error}=await sb.functions.invoke("create-wallet-topup",{body:{amount:Number(x.dataset.wamt),method:x.dataset.wpay}});
