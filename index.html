@@ -1500,7 +1500,12 @@ async function renderWallet(){
     if(!confirm(`تأكيد تحويل ${am.toLocaleString("en")} دج إلى ${em}؟ لا يمكن التراجع بعد الإرسال.`)) return;
     if(!(await requireWalletPin())) return;
     const res=await run(()=>rpc("transfer_wallet_balance",{p_to_email:em,p_amount:am}), tbtn);
-    if(res){ toast(`تم تحويل ${am.toLocaleString("en")} دج بنجاح ✅`); renderWallet(); }
+    if(res){
+      if(res.to_tg) notifyTg({chat_id:res.to_tg,title:"💸 وصلك تحويل رصيد جديد!",amount:`+${am.toLocaleString("en")} دج`,method:"تحويل محفظة",player:`من: ${res.from_label||S.profile?.full_name||S.user?.email||"مستخدم"}`});
+      notifyTg({title:"💸 تحويل رصيد بين محافظ",amount:`${am.toLocaleString("en")} دج`,method:"تحويل محفظة",player:`${S.user?.email||""} ← ${em}`});
+      toast(`تم تحويل ${am.toLocaleString("en")} دج بنجاح ✅`);
+      renderWallet();
+    }
   };
   if(activeRes){
     const endMs=new Date(activeRes.expires_at).getTime(), cd=$("#flexyCd");
@@ -1731,7 +1736,21 @@ function getDevId(){
   }catch(_){ return null; }
 }
 let _devRegDone=false;
-async function refreshProfile(){ S.profile = S.user ? await q(sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle()) : null; if(S.user && !_devRegDone){ _devRegDone=true; const did=getDevId(); if(did) sb.rpc("register_device_id",{p_device_id:did}).then(()=>{},()=>{}); } }
+async function refreshProfile(){
+  S.profile = S.user ? await q(sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle()) : null;
+  if(S.user && !_devRegDone){ _devRegDone=true; const did=getDevId(); if(did) sb.rpc("register_device_id",{p_device_id:did}).then(()=>{},()=>{}); }
+  if(S.user){
+    sb.from("wallet_transactions").select("id,amount,created_at").eq("user_id",S.user.id).eq("type","deposit").order("created_at",{ascending:false}).limit(1).then(r=>{
+      const tx=r?.data?.[0]; if(!tx) return;
+      const age=Date.now()-new Date(tx.created_at).getTime();
+      const k="ais_seen_tx_"+S.user.id;
+      if(age>=0 && age<86400000 && localStorage.getItem(k)!==String(tx.id)){
+        localStorage.setItem(k,String(tx.id));
+        toast(`🎉 وصلك رصيد جديد في محفظتك (+${Number(tx.amount||0).toLocaleString("en")} دج)!`);
+      }
+    },()=>{});
+  }
+}
 async function renderAccount(){
   const box=$("#accBox");
   await refreshProfile(); await loadSaved(); paintTop();
