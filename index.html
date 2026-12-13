@@ -1169,7 +1169,7 @@ async function prepareReceiptCanvas(file){
     img.src=url;
   });
 }
-async function checkReceiptOCR(file, amt, txRef){
+async function checkReceiptOCR(file, amt, txRef, method){
   const cv = await prepareReceiptCanvas(file);
   if(!cv) return false;
   try{
@@ -1188,11 +1188,18 @@ async function checkReceiptOCR(file, amt, txRef){
       new Promise((_,rej)=>setTimeout(()=>rej(new Error("ocr_timeout")), 25000))
     ]);
     const txt=(out?.data?.text||"").toLowerCase().replace(/\s+/g," ");
-    if(txt.trim().length < 8) return false;
-    const kw=["baridimob","baridi","algerie poste","algérie poste","ccp","rip","rib","montant","versement","mandat","transaction","reference","référence","succes","succès","dzd","007999","004257","42570663","066366","mezag"];
-    const hasKw = kw.some(k=>txt.includes(k));
-    const hasDaAmt = amt>=100 && new RegExp("(^|\\D)"+Math.round(Number(amt))+"(\\D|$)").test(txt) && /(dzd|\bda\b|poste|baridi|ccp|rip|montant)/.test(txt);
-    return hasKw || hasDaAmt;
+    if(txt.trim().length < 10) return false;
+    if(/(payez|contre ce ch|ch[eè]que|a l'ordre|ordre de|zone blanche)/.test(txt)) return false;
+    const isBM = method==="baridimob", isCCP = method==="ccp";
+    if(isBM && /(sfp\s*0?1|guichet|bureau de poste)/.test(txt) && !/baridimob|baridi/.test(txt)) return false;
+    if(isCCP && /baridimob/.test(txt)) return false;
+    const bmKw = ["baridimob","baridi","rip","007999","montant","transaction","reference","référence","succes","succès","dzd","recu","reçu"];
+    const ccpKw = ["algerie poste","algérie poste","ccp","versement","mandat","sfp","bureau","guichet","montant","dzd","004257","recu","reçu"];
+    const hasCtx = (isBM ? bmKw : isCCP ? ccpKw : [...bmKw, ...ccpKw]).some(k=>txt.includes(k));
+    const hasStoreAcc = ["42570663","0042570663","066366","mezag","elkhalil"].some(k=>txt.includes(k));
+    const amtStr = String(Math.round(Number(amt||0)));
+    const hasExactAmt = Number(amt)>=100 && new RegExp("(^|\\D)"+amtStr+"(\\D|$)").test(txt);
+    return hasCtx && (hasStoreAcc || hasExactAmt);
   }catch(_){
     return !!(txRef && txRef.trim().length>=6);
   }
@@ -1240,7 +1247,7 @@ async function openPay(orderId){
     const txRef=$("#rcRef").value.trim()||null;
     const origTxt=send.textContent;
     send.textContent="جاري فحص الوصل...";
-    const [imgHash, ocrOk] = await Promise.all([fileSha256(f), checkReceiptOCR(f, o.total_price, txRef)]);
+    const [imgHash, ocrOk] = await Promise.all([fileSha256(f), checkReceiptOCR(f, o.total_price, txRef, o.payment_method)]);
     send.textContent=origTxt;
     try{
       await rpc("verify_receipt_guard",{p_image_hash:imgHash,p_tx_ref:txRef,p_is_valid_ocr:ocrOk});
