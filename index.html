@@ -1027,10 +1027,14 @@ function paintPkgs(){
 function paintPay(){
   const box=$("#prs"); if(!box) return;
   const t=curTotal(), bal=S.profile?Number(S.profile.wallet_balance):0;
-  if(S.sel.method==="wallet" && (!S.user || (t.total && bal<t.total))) S.sel.method="baridimob";
+  const under500 = t.base>0 && t.base<500;
+  if(S.sel.method==="wallet" && (!S.user || (t.total && bal<t.total))) S.sel.method = under500 ? (CARD_ENABLED?"chargily":"flexy") : "baridimob";
+  if(under500 && (S.sel.method==="baridimob"||S.sel.method==="ccp")) S.sel.method = (S.user && bal>=t.base) ? "wallet" : (CARD_ENABLED?"chargily":"flexy");
   box.innerHTML = PM.map(([k,icon,name,desc])=>{
-    const off = k==="wallet" && (!S.user || (t.total && bal<t.total));
+    const offManual = under500 && (k==="baridimob"||k==="ccp");
+    const off = (k==="wallet" && (!S.user || (t.total && bal<t.total))) || offManual;
     let d=desc;
+    if(offManual) d = "الحد الأدنى للدفع 500 دج";
     if(k==="wallet") d = S.user ? `رصيدك ${fmt(bal)}${t.total&&bal<t.total?" · لا يكفي":""}` : "سجّل الدخول لاستعمال المحفظة";
     if(k==="crypto") d = t.base ? `المبلغ ≈ ${usd(t.base)} USD · دفع تلقائي عالمي` : desc;
     if(k==="flexy") d = `رسوم تحويل ${Math.round(S.flexyFee*100)}%${t.base?` · المجموع ${fmt(Math.round(t.base*(1+S.flexyFee)))}`:""}`;
@@ -1095,6 +1099,7 @@ function paintSum(){
 async function placeOrder(){
   if(S.maint?.on && !S.profile?.is_admin) return toast(S.maint.msg||"المتجر في صيانة مؤقتة، سنعود قريباً.",false);
   const g=curG(), p=curP(); if(!g||!p) return;
+  if((S.sel.method==="baridimob"||S.sel.method==="ccp") && curTotal().total<500) return toast("الحد الأدنى للدفع عبر بريدي موب وCCP هو 500 دج.",false);
   if(!S.user){ try{ localStorage.setItem("ais_draft_order", JSON.stringify({gameId:g.id,pkgId:p.id,method:S.sel.method,pid:S.sel.pid.trim(),pesEmail:S.pes.email.trim(),ts:Date.now()})); }catch(_){} S.after="game/"+g.id; return nav("auth"); }
   const isCard=g.input_type==="gift_card", pid=S.sel.pid.trim();
   if(!isCard && !idOk()) return idState();
