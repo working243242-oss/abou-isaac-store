@@ -1139,20 +1139,20 @@ async function fileSha256(file){
     return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,"0")).join("");
   }catch(_){ return null; }
 }
-async function checkReceiptCanvas(file){
+async function prepareReceiptCanvas(file){
   return new Promise(res=>{
     const url=URL.createObjectURL(file);
     const img=new Image();
     img.onload=()=>{
       try{
-        if(img.width<180 || img.height<180){ URL.revokeObjectURL(url); return res(false); }
-        const sc=Math.min(1, 360/Math.max(img.width,img.height));
+        if(img.width<180 || img.height<180){ URL.revokeObjectURL(url); return res(null); }
+        const sc=Math.min(1, 1000/Math.max(img.width,img.height));
         const w=Math.max(1,Math.round(img.width*sc)), h=Math.max(1,Math.round(img.height*sc));
         const cv=document.createElement("canvas"); cv.width=w; cv.height=h;
         const ctx=cv.getContext("2d"); ctx.drawImage(img,0,0,w,h);
-        const d=ctx.getImageData(0,0,w,h).data;
-        let sum=0, sum2=0, edges=0, n=w*h;
-        let prevL=0;
+        const sw=Math.min(w,320), sh=Math.min(h,320);
+        const d=ctx.getImageData(0,0,sw,sh).data;
+        let sum=0, sum2=0, edges=0, n=sw*sh, prevL=0;
         for(let i=0;i<d.length;i+=4){
           const L=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
           sum+=L; sum2+=L*L;
@@ -1161,37 +1161,41 @@ async function checkReceiptCanvas(file){
         }
         const mean=sum/n, std=Math.sqrt(Math.max(0, sum2/n - mean*mean));
         URL.revokeObjectURL(url);
-        if(std<10 || (edges/n)<0.004) return res(false);
-        res(true);
-      }catch(_){ URL.revokeObjectURL(url); res(true); }
+        if(std<12 || (edges/n)<0.005) return res(null);
+        res(cv);
+      }catch(_){ URL.revokeObjectURL(url); res(null); }
     };
-    img.onerror=()=>{ URL.revokeObjectURL(url); res(false); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); res(null); };
     img.src=url;
   });
 }
-async function checkReceiptOCR(file, amt){
-  const looksNonBlank = await checkReceiptCanvas(file);
-  if(!looksNonBlank) return false;
+async function checkReceiptOCR(file, amt, txRef){
+  const cv = await prepareReceiptCanvas(file);
+  if(!cv) return false;
   try{
     if(!window.Tesseract){
       await new Promise((res,rej)=>{
         const s=document.createElement("script");
         s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
         s.onload=res; s.onerror=rej;
-        setTimeout(()=>rej(new Error("timeout")), 10000);
+        setTimeout(()=>rej(new Error("timeout")), 12000);
         document.head.appendChild(s);
       });
     }
-    if(!window.Tesseract) return true;
+    if(!window.Tesseract) return !!(txRef && txRef.trim().length>=6);
     const out = await Promise.race([
-      window.Tesseract.recognize(file, "eng"),
+      window.Tesseract.recognize(cv, "eng"),
       new Promise((_,rej)=>setTimeout(()=>rej(new Error("ocr_timeout")), 25000))
     ]);
     const txt=(out?.data?.text||"").toLowerCase().replace(/\s+/g," ");
-    if(txt.trim().length < 6) return false;
-    const kw=["baridimob","baridi","poste","algerie","ccp","rip","rib","montant","recu","versement","mandat","transaction","reference","operat","succes","valide","dzd","007999","004257","2025","2026","2027",String(Math.round(Number(amt||0)))];
-    return kw.some(k=>txt.includes(k));
-  }catch(_){ return true; }
+    if(txt.trim().length < 8) return false;
+    const kw=["baridimob","baridi","algerie poste","algérie poste","ccp","rip","rib","montant","versement","mandat","transaction","reference","référence","succes","succès","dzd","007999","004257","42570663","066366","mezag"];
+    const hasKw = kw.some(k=>txt.includes(k));
+    const hasDaAmt = amt>=100 && new RegExp("(^|\\D)"+Math.round(Number(amt))+"(\\D|$)").test(txt) && /(dzd|\bda\b|poste|baridi|ccp|rip|montant)/.test(txt);
+    return hasKw || hasDaAmt;
+  }catch(_){
+    return !!(txRef && txRef.trim().length>=6);
+  }
 }
 async function openPay(orderId){
   const o = await run(()=>q(sb.from("orders").select("id,total_price,payment_method,payment_status,player_id,packages(name)").eq("id",orderId).single()));
@@ -1236,7 +1240,7 @@ async function openPay(orderId){
     const txRef=$("#rcRef").value.trim()||null;
     const origTxt=send.textContent;
     send.textContent="جاري فحص الوصل...";
-    const [imgHash, ocrOk] = await Promise.all([fileSha256(f), checkReceiptOCR(f, o.total_price)]);
+    const [imgHash, ocrOk] = await Promise.all([fileSha256(f), checkReceiptOCR(f, o.total_price, txRef)]);
     send.textContent=origTxt;
     try{
       await rpc("verify_receipt_guard",{p_image_hash:imgHash,p_tx_ref:txRef,p_is_valid_ocr:ocrOk});
