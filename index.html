@@ -1182,7 +1182,7 @@ async function checkReceiptOCR(file, amt, txRef, method){
         document.head.appendChild(s);
       });
     }
-    if(!window.Tesseract) return !!(txRef && txRef.trim().length>=6);
+    if(!window.Tesseract) return false;
     const out = await Promise.race([
       window.Tesseract.recognize(cv, "eng"),
       new Promise((_,rej)=>setTimeout(()=>rej(new Error("ocr_timeout")), 25000))
@@ -1201,7 +1201,7 @@ async function checkReceiptOCR(file, amt, txRef, method){
     const hasExactAmt = Number(amt)>=100 && new RegExp("(^|\\D)"+amtStr+"(\\D|$)").test(txt);
     return hasCtx && (hasStoreAcc || hasExactAmt);
   }catch(_){
-    return !!(txRef && txRef.trim().length>=6);
+    return false;
   }
 }
 async function openPay(orderId){
@@ -1233,7 +1233,7 @@ async function openPay(orderId){
   else body=`<b>أرسل فليكسي بقيمة ${fmt(o.total_price)} إلى الرقم:</b>${prow("الرقم",ACCOUNT.flexy)}<span class="muted">المبلغ يشمل رسوم التحويل. بعد الإرسال أكّد الدفع على واتساب.</span>`;
   const txt = wa(`طلب رقم ${o.id.slice(0,8)} - ${name}\nالمبلغ: ${fmt(o.total_price)}\nطريقة الدفع: ${PAY[m]}`);
   showModal(`<h3>أكمل الدفع</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)}</div><div class="payinfo">${body}</div>
-    ${manual?`<div class="pes-note">${ic("doc")}<span>تأكد أن صورة الوصل واضحة وتُظهر <b>المبلغ والتاريخ ورقم العملية</b> لتسريع القبول.</span></div><div class="field"><label for="rcFile">صورة الوصل</label><input id="rcFile" type="file" accept="image/*"></div>
+    ${manual?`<div class="pes-note">${ic("doc")}<span>تأكد أن صورة الوصل واضحة وتُظهر <b>المبلغ والتاريخ ورقم العملية</b> لتسريع القبول (فحص تلقائي v2 🛡️).</span></div><div class="field"><label for="rcFile">صورة الوصل</label><input id="rcFile" type="file" accept="image/*"></div>
       <div class="field"><label for="rcRef">رقم العملية (اختياري، يسرّع القبول)</label><input id="rcRef" dir="ltr" autocomplete="off"></div>
       <p class="err" id="rcErr" hidden></p><button class="btn primary block" id="rcSend" type="button">إرسال الوصل</button>`:""}
     <a class="btn ${manual?"ghost":"wa"} block" target="_blank" rel="noopener" href="${txt}">${ic("wa")}${manual?"أرسل الوصل أيضاً على واتساب":m==="crypto"?"أرسل إثبات التحويل على واتساب":"أكّد الدفع على واتساب"}</a>
