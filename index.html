@@ -1668,7 +1668,7 @@ function getDevId(){
   }catch(_){ return null; }
 }
 let _devRegDone=false;
-async function refreshProfile(){ S.profile = S.user ? await q(sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle()) : null; if(S.user && !_devRegDone){ _devRegDone=true; const did=getDevId(); if(did) sb.rpc("register_device_id",{p_device_id:did}).catch(()=>{}); } }
+async function refreshProfile(){ S.profile = S.user ? await q(sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle()) : null; if(S.user && !_devRegDone){ _devRegDone=true; const did=getDevId(); if(did) sb.rpc("register_device_id",{p_device_id:did}).then(()=>{},()=>{}); } }
 async function renderAccount(){
   const box=$("#accBox");
   await refreshProfile(); await loadSaved(); paintTop();
