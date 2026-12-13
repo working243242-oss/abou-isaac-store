@@ -677,6 +677,13 @@ const ERR = {
   INVALID_POINTS_AMOUNT:"اختر مضاعفات 1,000 نقطة للتحويل.",
   INVALID_TRANSFER_AMOUNT:"أدخل مبلغاً بين 50 دج و 50,000 دج.",
   RECIPIENT_NOT_FOUND:"لم يُعثر على حساب مسجّل بهذا البريد الإلكتروني.",
+  TOO_MANY_PENDING_ORDERS:"لديك طلبان بانتظار الدفع حالياً. أكمل الدفع أو ألغِ أحدهما أولاً.",
+  TOO_MANY_FLEXY_ATTEMPTS:"تجاوزت الحد المسموح لحجز الفليكسي. حاول بعد ساعة.",
+  OLD_RECEIPT_DATE:"تاريخ هذا الوصل قديم (أكثر من 48 ساعة)! يُقبل فقط وصل الدفع الحديث.",
+  EMAIL_NOT_CONFIRMED_ACTION:"أكّد بريدك الإلكتروني من الرسالة التي وصلتك لتفعيل النقاط والتحويلات.",
+  INVALID_PIN:"رمز المحفظة (PIN) غير صحيح.",
+  INVALID_PIN_FORMAT:"أدخل 4 أرقام فقط لرمز المحفظة.",
+  PIN_LOCKED:"تم قفل رمز المحفظة مؤقتاً لمدة 15 دقيقة بعد 3 محاولات خاطئة.",
   DEVICE_BANNED:"تم إيقاف هذا الجهاز مؤقتاً لارتباطه بحساب محظور.",
   DEVICE_ALREADY_CLAIMED_TODAY:"تم استلام نقاط اليوم بالفعل من هذا الجهاز لحساب آخر.",
   ACCOUNT_BANNED:"تم إيقاف حسابك مؤقتاً بسبب محاولات تلاعب أو رفع وصولات غير صالحة. تواصل مع الدعم.",
@@ -1112,6 +1119,7 @@ async function placeOrder(){
       if(!confirm("طلبت نفس هذه الباقة لنفس الحساب قبل قليل. هل تريد تأكيد طلب جديد؟")) return;
     }
   }catch(_){}
+  if(S.sel.method==="wallet" && !(await requireWalletPin())) return;
   const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:rawPlayer,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
   try{ localStorage.setItem("ais_last_ord", JSON.stringify({pkg:p.id,pl:rawPlayer,ts:Date.now()})); }catch(_){} try{ localStorage.removeItem("ais_draft_order"); }catch(_){}
@@ -1209,10 +1217,64 @@ async function checkReceiptOCR(file, amt, txRef, method){
     let foundRef = null;
     const refM = txt.match(/(?:op[eé]ration|r[eé]f[eé]rence|transaction|n[°o]\s*op|ref)[:\s#-]*([a-z0-9-]{6,20})/i);
     if(refM && !/^(007999|004257|42570663)/.test(refM[1])) foundRef = refM[1].toUpperCase();
-    return { ok: hasCtx && (hasStoreAcc || hasExactAmt), txRef: foundRef };
+    let isOldDate = false;
+    const dm = txt.match(/(?:^|\D)(0?[1-9]|[12][0-9]|3[01])[\/-](0?[1-9]|1[0-2])[\/-](202[0-9])(?:\D|$)/) || txt.match(/(?:^|\D)(202[0-9])[\/-](0?[1-9]|1[0-2])[\/-](0?[1-9]|[12][0-9]|3[01])(?:\D|$)/);
+    if(dm){
+      const y = dm[1].length===4 ? Number(dm[1]) : Number(dm[3]);
+      const m = Number(dm[2]) - 1;
+      const d = dm[1].length===4 ? Number(dm[3]) : Number(dm[1]);
+      const dtMs = Date.UTC(y, m, d);
+      if(Number.isFinite(dtMs)){
+        if(Date.now() - dtMs > 72*3600e3 || dtMs - Date.now() > 36*3600e3) isOldDate = true;
+      }
+    }
+    return { ok: hasCtx && (hasStoreAcc || hasExactAmt), txRef: foundRef, isOldDate };
   }catch(_){
     return { ok: false, txRef: null };
   }
+}
+async function openPinModal(){
+  const has=!!S.profile?.wallet_pin;
+  showModal(`<h3>🔐 رمز أمان المحفظة (PIN)</h3>
+    <div class="muted">${has?"لحماية رصيدك، أدخل الرمز الحالي لتغييره أو إيقافه (اترك الجديد فارغاً للإيقاف).":"فعّل رمزاً من 4 أرقام لحماية الدفع من المحفظة وتحويل الرصيد."}</div>
+    ${has?`<div class="field"><label for="pinOld">الرمز الحالي (4 أرقام)</label><input id="pinOld" type="password" inputmode="numeric" maxlength="4" dir="ltr" placeholder="••••"></div>`:""}
+    <div class="field"><label for="pinNew">${has?"الرمز الجديد (أو فارغ للإيقاف)":"الرمز الجديد (4 أرقام)"}</label><input id="pinNew" type="password" inputmode="numeric" maxlength="4" dir="ltr" placeholder="••••"></div>
+    <p class="err" id="pinErr" hidden></p>
+    <button class="btn primary block" id="pinSaveBtn" type="button">حفظ</button>
+    <button class="btn ghost block" data-close type="button">إلغاء</button>`);
+  $("#pinSaveBtn").onclick=()=>run(async()=>{
+    const np=($("#pinNew")?.value||"").trim(), op=($("#pinOld")?.value||"").trim();
+    if(np && !/^[0-9]{4}$/.test(np)) throw new Error("أدخل 4 أرقام فقط لرمز المحفظة.");
+    const res=await rpc("set_wallet_pin",{p_pin:np,p_old_pin:has?op:null});
+    await refreshProfile();
+    closeModal();
+    toast(res?.enabled?"تم تفعيل رمز المحفظة 🔐":"تم إيقاف رمز المحفظة");
+    if(S.route.v==="account") renderAccount();
+  }, $("#pinSaveBtn"));
+}
+function requireWalletPin(){
+  if(!S.profile?.wallet_pin) return Promise.resolve(true);
+  return new Promise(resolve=>{
+    showModal(`<h3>🔐 أدخل رمز المحفظة (PIN)</h3>
+      <div class="muted">أدخل الرمز المكوّن من 4 أرقام لإتمام العملية من محفظتك.</div>
+      <div class="field"><input id="pinChkIn" type="password" inputmode="numeric" maxlength="4" dir="ltr" placeholder="••••" autofocus></div>
+      <p class="err" id="pinChkErr" hidden></p>
+      <button class="btn primary block" id="pinChkGo" type="button">تأكيد الرمز</button>
+      <button class="btn ghost block" id="pinChkNo" type="button">إلغاء</button>`);
+    $("#pinChkNo").onclick=()=>{ closeModal(); resolve(false); };
+    $("#pinChkGo").onclick=async()=>{
+      const b=$("#pinChkGo"), err=$("#pinChkErr"); err.hidden=true;
+      const pin=($("#pinChkIn")?.value||"").trim();
+      if(!/^[0-9]{4}$/.test(pin)){ err.textContent="أدخل 4 أرقام."; err.hidden=false; return; }
+      b.disabled=true;
+      try{
+        await rpc("verify_wallet_pin",{p_pin:pin});
+        closeModal(); resolve(true);
+      }catch(e){
+        err.textContent=errText(e); err.hidden=false;
+      }finally{ b.disabled=false; }
+    };
+  });
 }
 async function openPay(orderId){
   const o = await run(()=>q(sb.from("orders").select("id,total_price,payment_method,payment_status,player_id,packages(name)").eq("id",orderId).single()));
@@ -1262,7 +1324,7 @@ async function openPay(orderId){
     if(!txRef && ocrRes?.txRef){ txRef=ocrRes.txRef; if($("#rcRef")) $("#rcRef").value=txRef; }
     send.textContent=origTxt;
     try{
-      await rpc("verify_receipt_guard",{p_image_hash:imgHash,p_tx_ref:txRef,p_is_valid_ocr:ocrOk});
+      await rpc("verify_receipt_guard",{p_image_hash:imgHash,p_tx_ref:txRef,p_is_valid_ocr:ocrOk,p_is_old_date:!!ocrRes?.isOldDate});
     }catch(gErr){
       const gm=String(gErr?.message||gErr||"");
       if(gm.includes("ACCOUNT_BANNED")){
@@ -1436,6 +1498,7 @@ async function renderWallet(){
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return toast("أدخل بريداً إلكترونياً صحيحاً للمستلم.",false);
     if(!Number.isFinite(am)||am<50||am>50000) return toast("أدخل مبلغاً بين 50 دج و 50,000 دج.",false);
     if(!confirm(`تأكيد تحويل ${am.toLocaleString("en")} دج إلى ${em}؟ لا يمكن التراجع بعد الإرسال.`)) return;
+    if(!(await requireWalletPin())) return;
     const res=await run(()=>rpc("transfer_wallet_balance",{p_to_email:em,p_amount:am}), tbtn);
     if(res){ toast(`تم تحويل ${am.toLocaleString("en")} دج بنجاح ✅`); renderWallet(); }
   };
@@ -1680,6 +1743,7 @@ async function renderAccount(){
       <button type="button" data-go="orders"><span class="mi">${ic("orders")}</span>طلباتي<span class="go">${ic("left")}</span></button>
       <button type="button" data-go="wallet"><span class="mi">${ic("wallet")}</span>محفظتي<span class="go">${ic("left")}</span></button>
       <button type="button" data-go="support"><span class="mi">${ic("headset")}</span>الدعم والمساعدة<span class="go">${ic("left")}</span></button>
+      <button type="button" id="pinMenuBtn"><span class="mi">${ic("shield")}</span>رمز أمان المحفظة (PIN)<span class="badge ${p.wallet_pin?"ok":"wait"}" style="margin-inline-end:8px">${p.wallet_pin?"مفعّل":"غير مفعّل"}</span><span class="go">${ic("left")}</span></button>
       <button type="button" id="tgBindBtn"><span class="mi">${ic("bell")}</span>إشعارات تيليجرام لطلباتي<span class="go">${ic("left")}</span></button>
       <button type="button" id="installAppBtn"><span class="mi">${ic("phone")}</span>تثبيت المتجر كتطبيق<span class="go">${ic("left")}</span></button>
       <button type="button" data-theme-toggle><span class="mi">${ic(dark?"sun":"moon")}</span>${dark?"الوضع الفاتح":"الوضع الداكن"}</button>
@@ -1904,7 +1968,10 @@ async function renderAdmin(){
       <button class="btn ${mtOn?"bad":"ghost"}" id="mtTog" data-on="${mtOn?1:0}" type="button">${mtOn?"الصيانة مفعّلة (إيقاف الصيانة)":"تفعيل وضع الصيانة الآن"}</button></div>
       <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
   } else if(t==="bans"){
-    const flagged = await q(sb.from("profiles").select("id,full_name,fraud_strikes,banned_until,ban_reason").or("fraud_strikes.gt.0,banned_until.not.is.null").order("banned_until",{ascending:false}));
+    const [flagged, secLogs] = await Promise.all([
+      q(sb.from("profiles").select("id,full_name,fraud_strikes,banned_until,ban_reason").or("fraud_strikes.gt.0,banned_until.not.is.null").order("banned_until",{ascending:false})),
+      sb.from("security_logs").select("*").order("created_at",{ascending:false}).limit(25).then(r=>r.data||[]).catch(()=>[])
+    ]);
     b.innerHTML = `<div class="item"><b>🚫 حظر حساب يدوياً</b>
       <div class="field"><label for="banEmail">البريد الإلكتروني للحساب</label><input id="banEmail" type="email" dir="ltr" placeholder="user@gmail.com"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -1919,7 +1986,9 @@ async function renderAdmin(){
           ${u.ban_reason?`<div class="muted">السبب: ${esc(u.ban_reason)}</div>`:""}
           ${isBan?`<div class="muted" dir="ltr">ينتهي في: ${dt(u.banned_until)}</div>`:""}
           <div class="row" style="margin-top:6px"><span class="muted">المخالفات: ${u.fraud_strikes||0}</span><button type="button" class="btn primary sm" data-unban="${u.id}">✅ فك الحظر وتصفير المخالفات</button></div></div>`;
-      }).join("") : `<div class="empty">${ic("shield")}<div>لا توجد حسابات محظورة أو مخالفة حالياً.</div></div>`);
+      }).join("") : `<div class="empty">${ic("shield")}<div>لا توجد حسابات محظورة أو مخالفة حالياً.</div></div>`)
+      + `<div class="sh"><h2>🛡️ سجل التنبيهات الأمنية</h2></div>`
+      + (secLogs.length ? secLogs.map(l=>`<div class="item"><div class="row"><b>${esc(l.event_type)}</b><span class="muted" dir="ltr">${dt(l.created_at)}</span></div>${l.details?`<div class="muted" dir="ltr">${esc(l.details)}</div>`:""}</div>`).join("") : `<div class="empty">لا توجد أحداث أمنية مسجّلة بعد.</div>`);
   } else if(t==="sales"){
     const [rows, comp] = await Promise.all([
       q(sb.from("admin_sales_summary").select("*").order("day",{ascending:false}).limit(14)),
@@ -2101,6 +2170,7 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-delchip]"))){
     return run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",x.dataset.delchip)); await loadSaved(); paintChips(); toast("تم الحذف"); }, x);
   }
+  if(T.closest("#pinMenuBtn")) return openPinModal();
   if(T.closest("#tgBindBtn")) return openTgBindModal();
   if(T.closest("#editProfBtn")) return openEditProfileModal();
   if(T.closest("#addSavedBtn")) return openAddSavedModal();
