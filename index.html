@@ -1832,7 +1832,7 @@ async function renderAdmin(){
       <button class="btn ${mtOn?"bad":"ghost"}" id="mtTog" data-on="${mtOn?1:0}" type="button">${mtOn?"الصيانة مفعّلة (إيقاف الصيانة)":"تفعيل وضع الصيانة الآن"}</button></div>
       <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
   } else if(t==="bans"){
-    const flagged = await q(sb.from("profiles").select("id,full_name,email,fraud_strikes,banned_until,ban_reason").or("fraud_strikes.gt.0,banned_until.not.is.null").order("banned_until",{ascending:false}));
+    const flagged = await q(sb.from("profiles").select("id,full_name,fraud_strikes,banned_until,ban_reason").or("fraud_strikes.gt.0,banned_until.not.is.null").order("banned_until",{ascending:false}));
     b.innerHTML = `<div class="item"><b>🚫 حظر حساب يدوياً</b>
       <div class="field"><label for="banEmail">البريد الإلكتروني للحساب</label><input id="banEmail" type="email" dir="ltr" placeholder="user@gmail.com"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -1842,8 +1842,8 @@ async function renderAdmin(){
       <button class="btn bad" id="banGo" type="button">تطبيق الحظر الآن</button></div>`
       + (flagged.length ? flagged.map(u=>{
         const isBan = u.banned_until && new Date(u.banned_until).getTime() > Date.now();
-        return `<div class="item"><div class="row"><b>${esc(u.full_name||u.email||"مستخدم")}</b><span class="badge ${isBan?"no":"wait"}">${isBan?"محظور":"مخالفات: "+u.fraud_strikes}</span></div>
-          <div class="muted" dir="ltr">${esc(u.email||u.id)}</div>
+        return `<div class="item"><div class="row"><b>${esc(u.full_name||"مستخدم")}</b><span class="badge ${isBan?"no":"wait"}">${isBan?"محظور":"مخالفات: "+u.fraud_strikes}</span></div>
+          <div class="muted" dir="ltr">#${esc(u.id.slice(0,8))}</div>
           ${u.ban_reason?`<div class="muted">السبب: ${esc(u.ban_reason)}</div>`:""}
           ${isBan?`<div class="muted" dir="ltr">ينتهي في: ${dt(u.banned_until)}</div>`:""}
           <div class="row" style="margin-top:6px"><span class="muted">المخالفات: ${u.fraud_strikes||0}</span><button type="button" class="btn primary sm" data-unban="${u.id}">✅ فك الحظر وتصفير المخالفات</button></div></div>`;
