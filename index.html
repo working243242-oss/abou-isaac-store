@@ -677,6 +677,9 @@ const ERR = {
   INVALID_POINTS_AMOUNT:"اختر مضاعفات 1,000 نقطة للتحويل.",
   INVALID_TRANSFER_AMOUNT:"أدخل مبلغاً بين 50 دج و 50,000 دج.",
   RECIPIENT_NOT_FOUND:"لم يُعثر على حساب مسجّل بهذا البريد الإلكتروني.",
+  ACCOUNT_BANNED:"تم إيقاف حسابك مؤقتاً بسبب محاولات تلاعب أو رفع وصولات غير صالحة. تواصل مع الدعم.",
+  DUPLICATE_RECEIPT_IMAGE:"تم رفع صورة هذا الوصل مسبقاً! (تم تسجيل مخالفة — 3 مخالفات تؤدي للحظر 24 ساعة).",
+  INVALID_RECEIPT_IMAGE:"هذه الصورة لا تبدو كوصل بريدي موب أو CCP حقيقي! ارفع صورة الوصل الواضحة (تم تسجيل مخالفة).",
   CANNOT_TRANSFER_SELF:"لا يمكنك تحويل الرصيد لنفس حسابك.",
   DUPLICATE_FLEXY_AMOUNT:"يوجد حجز نشط حالياً بنفس هذا المبلغ، جرّب مبلغاً مختلفاً (مثلاً أضف 10 دج) أو انتظر انتهاء الـ 15 دقيقة.",
   INVALID_FLEXY_AMOUNT:"أدخل مبلغاً بين 100 دج و 50,000 دج.", PACKAGE_NOT_FOUND:"هذه الباقة غير متوفرة.",
@@ -1129,6 +1132,35 @@ function showModal(html){ const m=$("#modal"); m.innerHTML=`<div class="sheet">$
 function closeModal(){ $("#modal").hidden=true; $("#modal").innerHTML=""; }
 $("#modal").addEventListener("click", e => { if(e.target.id==="modal" || e.target.closest("[data-close]")) closeModal(); });
 const prow = (l,v) => `<div class="row"><span>${l}</span><code>${esc(v)}</code><button type="button" class="mini" data-copy="${esc(v)}">نسخ</button></div>`;
+async function fileSha256(file){
+  try{
+    const buf=await file.arrayBuffer();
+    const hash=await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  }catch(_){ return null; }
+}
+async function checkReceiptOCR(file, amt){
+  try{
+    if(!window.Tesseract){
+      await new Promise((res,rej)=>{
+        const s=document.createElement("script");
+        s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        s.onload=res; s.onerror=rej;
+        setTimeout(()=>rej(new Error("timeout")), 8000);
+        document.head.appendChild(s);
+      });
+    }
+    if(!window.Tesseract) return true;
+    const out = await Promise.race([
+      window.Tesseract.recognize(file, "eng+fra"),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error("ocr_timeout")), 12000))
+    ]);
+    const txt=(out?.data?.text||"").toLowerCase().replace(/\s+/g," ");
+    if(txt.trim().length < 8) return false;
+    const kw=["baridimob","baridi","poste","algerie","algérie","ccp","rip","rib","montant","recu","reçu","versement","mandat","transaction","reference","référence","operat","opérat","succes","succès","valide","dzd","007999","004257",String(Math.round(Number(amt||0)))];
+    return kw.some(k=>txt.includes(k));
+  }catch(_){ return true; }
+}
 async function openPay(orderId){
   const o = await run(()=>q(sb.from("orders").select("id,total_price,payment_method,payment_status,player_id,packages(name)").eq("id",orderId).single()));
   if(!o) return;
@@ -1169,17 +1201,32 @@ async function openPay(orderId){
     const f=$("#rcFile").files[0], err=$("#rcErr"); err.hidden=true;
     if(!f){ err.textContent="اختر صورة الوصل أولاً."; err.hidden=false; return; }
     if(f.size>6*1024*1024){ err.textContent="الصورة كبيرة (الحد 6 ميغابايت)."; err.hidden=false; return; }
+    const txRef=$("#rcRef").value.trim()||null;
+    const origTxt=send.textContent;
+    send.textContent="جاري فحص الوصل...";
+    const [imgHash, ocrOk] = await Promise.all([fileSha256(f), checkReceiptOCR(f, o.total_price)]);
+    send.textContent=origTxt;
+    try{
+      await rpc("verify_receipt_guard",{p_image_hash:imgHash,p_tx_ref:txRef,p_is_valid_ocr:ocrOk});
+    }catch(gErr){
+      const gm=String(gErr?.message||gErr||"");
+      if(gm.includes("ACCOUNT_BANNED")){
+        notifyTg({title:"🚨 حظر تلقائي لحساب (محاولة تلاعب بالوصل)",game:o.packages?.games?.name||"",amount:fmt(o.total_price),player:S.user?.email||S.user?.id||"",orderId:o.id});
+      }
+      throw gErr;
+    }
     const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"jpg";
     const path=`${S.user.id}/${o.id}-${Date.now()}.${ext}`;
     const up=await sb.storage.from("receipts").upload(path,f,{contentType:f.type||"image/jpeg"}); if(up.error) throw up.error;
     try{
-      await rpc("submit_receipt",{p_order:o.id,p_image_path:path,p_tx_ref:$("#rcRef").value.trim()||null,p_amount:Number(o.total_price)});
+      await rpc("submit_receipt",{p_order:o.id,p_image_path:path,p_tx_ref:txRef,p_amount:Number(o.total_price)});
+      if(imgHash) await rpc("save_receipt_hash",{p_order:o.id,p_image_hash:imgHash}).catch(()=>{});
     }catch(err){
       const msg=String(err?.message||err||"");
       if(msg.includes("23505") || msg.includes("uq_payment_receipts_tx_ref") || msg.toLowerCase().includes("duplicate")) throw new Error("رقم العملية هذا مستخدم في طلب آخر بالفعل!");
       throw err;
     }
-    notifyTg({title:"وصل دفع جديد للمراجعة",game:o.packages?.games?.name||"",pkg:o.packages?.name||"",amount:fmt(o.total_price),method:PAY[o.payment_method]||o.payment_method,player:o.player_id||"بطاقة رقمية",txRef:$("#rcRef").value.trim()||"",orderId:o.id,actionable:true});
+    notifyTg({title:"وصل دفع جديد للمراجعة",game:o.packages?.games?.name||"",pkg:o.packages?.name||"",amount:fmt(o.total_price),method:PAY[o.payment_method]||o.payment_method,player:o.player_id||"بطاقة رقمية",txRef:txRef||"",orderId:o.id,actionable:true});
     closeModal(); toast("وصلنا الوصل، سنراجعه قريباً."); if(S.route.v==="orders") await renderOrders();
   }, send);
 }
@@ -1694,7 +1741,7 @@ async function doAuth(){
 $("#pwEye").onclick = () => { const i=$("#aPass"), show=i.type==="password"; i.type=show?"text":"password"; $("#pwEye").innerHTML=ic(show?"eyeoff":"eye"); };
 
 /* ---------- الإدارة ---------- */
-const ADM=[["receipts","الوصولات"],["orders","الطلبات"],["prices","الأسعار"],["codes","الأكواد"],["banner","التنبيهات"],["credit","شحن رصيد"],["sales","المبيعات"]];
+const ADM=[["receipts","الوصولات"],["orders","الطلبات"],["prices","الأسعار"],["codes","الأكواد"],["banner","التنبيهات"],["credit","شحن رصيد"],["bans","الحظر"],["sales","المبيعات"]];
 const PST={pending:["بانتظار الدفع","wait"],paid:["مدفوع","ok"],failed:["فشل الدفع","no"]};
 async function renderAdmin(){
   $("#admSeg").innerHTML = ADM.map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${S.adminTab===k}">${n}</button>`).join("");
@@ -1705,7 +1752,7 @@ async function renderAdmin(){
     b.innerHTML = rs.length ? rs.map(r=>`<div class="item"><div class="row"><b>${esc(r.orders?.packages?.name||"")}</b><b>${fmt(r.orders?.total_price)}</b></div>
       <div class="row"><span class="muted">${esc(r.orders?.profiles?.full_name||"")} <span dir="ltr">${esc(r.orders?.profiles?.phone||"")}</span></span><span class="muted">${PAY[r.method]} · <span dir="ltr">${esc(r.orders?.player_id||"")}</span></span></div>
       <div class="muted">رقم العملية: <span dir="ltr">${esc(r.extracted_tx_ref||"—")}</span>${r.extracted_tx_ref&&rs.filter(x=>x.extracted_tx_ref&&x.extracted_tx_ref.trim().toLowerCase()===r.extracted_tx_ref.trim().toLowerCase()).length>1?` <span class="badge no">⚠️ مكرر</span>`:""} · المبلغ المصرّح: ${fmt(r.extracted_amount)}</div>
-      <div class="row"><button class="btn ghost sm" data-img="${esc(r.receipt_image_url)}" type="button">عرض الوصل</button><span style="display:flex;gap:8px"><button class="btn primary sm" data-rc="${r.id}" data-ok="1" type="button">قبول</button><button class="btn bad sm" data-rc="${r.id}" data-ok="0" type="button">رفض</button></span></div>
+      <div class="row"><button class="btn ghost sm" data-img="${esc(r.receipt_image_url)}" type="button">عرض الوصل</button><span style="display:flex;gap:8px"><button class="btn primary sm" data-rc="${r.id}" data-ok="1" type="button">قبول</button><button class="btn bad sm" data-rc="${r.id}" data-ok="0" type="button">رفض</button><button class="btn bad sm" data-fake="${r.id}" type="button" title="رفض وحظر الحساب 24 ساعة">🚫 مزوّر</button></span></div>
       <img class="rcimg" alt="" hidden style="width:100%;border-radius:14px"></div>`).join("") : `<div class="empty">${ic("doc")}<div>لا توجد وصولات بانتظار المراجعة.</div></div>`;
   } else if(t==="orders"){
     const os=await q(sb.from("orders").select("id,total_price,payment_method,payment_status,fulfillment_status,player_id,created_at,packages(name,games(name,input_type)),profiles(full_name,phone,telegram_chat_id)").order("created_at",{ascending:false}).limit(100));
@@ -1784,6 +1831,23 @@ async function renderAdmin(){
       <div class="field"><label for="mtMsg">رسالة الصيانة للزبائن</label><input id="mtMsg" value="${esc(stMap.maintenance_mode?.text_value||"المتجر في صيانة مؤقتة، سنعود خلال دقائق.")}"></div>
       <button class="btn ${mtOn?"bad":"ghost"}" id="mtTog" data-on="${mtOn?1:0}" type="button">${mtOn?"الصيانة مفعّلة (إيقاف الصيانة)":"تفعيل وضع الصيانة الآن"}</button></div>
       <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
+  } else if(t==="bans"){
+    const flagged = await q(sb.from("profiles").select("id,full_name,email,fraud_strikes,banned_until,ban_reason").or("fraud_strikes.gt.0,banned_until.not.is.null").order("banned_until",{ascending:false}));
+    b.innerHTML = `<div class="item"><b>🚫 حظر حساب يدوياً</b>
+      <div class="field"><label for="banEmail">البريد الإلكتروني للحساب</label><input id="banEmail" type="email" dir="ltr" placeholder="user@gmail.com"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="field"><label for="banHrs">مدة الحظر</label><select id="banHrs"><option value="24">24 ساعة</option><option value="72">3 أيام</option><option value="168">7 أيام</option><option value="0">حظر دائم</option></select></div>
+        <div class="field"><label for="banWhy">السبب</label><input id="banWhy" value="رفع وصولات مزوّرة / تلاعب"></div>
+      </div>
+      <button class="btn bad" id="banGo" type="button">تطبيق الحظر الآن</button></div>`
+      + (flagged.length ? flagged.map(u=>{
+        const isBan = u.banned_until && new Date(u.banned_until).getTime() > Date.now();
+        return `<div class="item"><div class="row"><b>${esc(u.full_name||u.email||"مستخدم")}</b><span class="badge ${isBan?"no":"wait"}">${isBan?"محظور":"مخالفات: "+u.fraud_strikes}</span></div>
+          <div class="muted" dir="ltr">${esc(u.email||u.id)}</div>
+          ${u.ban_reason?`<div class="muted">السبب: ${esc(u.ban_reason)}</div>`:""}
+          ${isBan?`<div class="muted" dir="ltr">ينتهي في: ${dt(u.banned_until)}</div>`:""}
+          <div class="row" style="margin-top:6px"><span class="muted">المخالفات: ${u.fraud_strikes||0}</span><button type="button" class="btn primary sm" data-unban="${u.id}">✅ فك الحظر وتصفير المخالفات</button></div></div>`;
+      }).join("") : `<div class="empty">${ic("shield")}<div>لا توجد حسابات محظورة أو مخالفة حالياً.</div></div>`);
   } else if(t==="sales"){
     const [rows, comp] = await Promise.all([
       q(sb.from("admin_sales_summary").select("*").order("day",{ascending:false}).limit(14)),
@@ -1830,6 +1894,14 @@ $("#admBody").addEventListener("click", async e=>{
   const t=e.target.closest("button"); if(!t) return;
   if(t.dataset.img){ const {data,error}=await sb.storage.from("receipts").createSignedUrl(t.dataset.img,300); if(error) return toast(errText(error),false); const im=t.closest(".item").querySelector(".rcimg"); im.src=data.signedUrl; im.hidden=false; return; }
   if(t.dataset.rc) return run(async()=>{ let why=null; if(t.dataset.ok==="0"){ why=prompt("سبب الرفض (اختياري)")||null; } await rpc("admin_review_receipt",{p_receipt:t.dataset.rc,p_approve:t.dataset.ok==="1",p_reason:why}); toast("تم"); await renderAdmin(); }, t);
+  if(t.dataset.fake) return run(async()=>{ if(!confirm("رفض الوصل وحظر هذا الحساب لمدة 24 ساعة؟")) return; await rpc("admin_mark_fake_receipt",{p_receipt:t.dataset.fake,p_hours:24}); toast("تم رفض الوصل وحظر الحساب 24 ساعة 🚫"); await renderAdmin(); }, t);
+  if(t.id==="banGo") return run(async()=>{
+    const em=$("#banEmail").value.trim(), hrs=Number($("#banHrs").value||24), why=$("#banWhy").value.trim();
+    if(!em) return toast("أدخل البريد الإلكتروني.",false);
+    await rpc("admin_ban_user",{p_email:em,p_hours:hrs,p_reason:why});
+    toast("تم حظر الحساب بنجاح 🚫"); await renderAdmin();
+  }, t);
+  if(t.dataset.unban) return run(async()=>{ await rpc("admin_unban_user",{p_user_id:t.dataset.unban}); toast("تم فك الحظر وتصفير المخالفات ✅"); await renderAdmin(); }, t);
   if(t.dataset.conf) return run(async()=>{ const o=S.admOrdMap?.[t.dataset.conf]; await rpc("admin_confirm_payment",{p_order:t.dataset.conf}); if(o?.profiles?.telegram_chat_id) notifyTg({chat_id:o.profiles.telegram_chat_id,title:"تم تأكيد دفع طلبك ✅",game:o.packages?.games?.name,pkg:o.packages?.name,amount:fmt(o.total_price),orderId:o.id}); toast("تم تأكيد الدفع"); await renderAdmin(); }, t);
   if(t.dataset.done) return run(async()=>{ const o=S.admOrdMap?.[t.dataset.done]; await rpc("admin_complete_order",{p_order:t.dataset.done,p_provider_tx:null}); if(o?.profiles?.telegram_chat_id) notifyTg({chat_id:o.profiles.telegram_chat_id,title:"تم شحن طلبك بنجاح 🎉",game:o.packages?.games?.name,pkg:o.packages?.name,amount:fmt(o.total_price),orderId:o.id}); toast("تم إكمال الطلب"); await renderAdmin(); }, t);
   if(t.dataset.rej) return run(async()=>{ const o=S.admOrdMap?.[t.dataset.rej]; await rpc("admin_reject_order",{p_order:t.dataset.rej,p_reason:"تعذّر تنفيذ الطلب"}); if(o?.profiles?.telegram_chat_id) notifyTg({chat_id:o.profiles.telegram_chat_id,title:"تم إلغاء الطلب واسترداد المبلغ لمحفظتك",game:o.packages?.games?.name,pkg:o.packages?.name,amount:fmt(o.total_price),orderId:o.id}); toast("تم الرفض والاسترداد"); await renderAdmin(); }, t);
