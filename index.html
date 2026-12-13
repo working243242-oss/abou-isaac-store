@@ -285,7 +285,7 @@ details p{padding-bottom:13px;color:var(--muted);font-size:.92rem}
 .bar2{height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 .bar2 i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
 .amts{display:flex;gap:8px;flex-wrap:wrap}
-.amts a,.amts button{flex:1;min-width:72px;text-align:center;text-decoration:none;font-weight:700;padding:10px 6px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-variant-numeric:tabular-nums;color:var(--txt);cursor:pointer;font-family:inherit;font-size:inherit}
+.amts a,.amts button{flex:1;min-width:76px;text-align:center;text-decoration:none;font-weight:700;padding:10px 6px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-variant-numeric:tabular-nums;color:var(--txt);cursor:pointer;font-family:inherit;font-size:.86rem;white-space:nowrap}
 
 /* account */
 .prof{display:flex;gap:14px;align-items:center;padding:16px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
@@ -669,7 +669,7 @@ const mail = (sub, body="") => `mailto:${STORE_EMAIL}?subject=${encodeURICompone
 function notifyTg(payload){ try{ sb.functions.invoke("telegram-notify",{body:payload}).catch(()=>{}); }catch(_){} }
 const PAY = {wallet:"المحفظة", baridimob:"بريدي موب", ccp:"CCP", flexy:"فليكسي", chargily:"بطاقة الذهبية / CIB", crypto:"USDT (Binance)"};
 const ERR = {
-  AUTH_REQUIRED:"سجّل الدخول أولاً.", BAD_PLAYER_ID:"الـ ID غير صحيح، يجب أن يكون أرقاماً (6 إلى 15 رقماً).",
+  AUTH_REQUIRED:"سجّل الدخول أولاً.", GAME_NOT_FOUND:"اللعبة غير موجودة أو غير متاحة حالياً.", BAD_PLAYER_ID:"الـ ID غير صحيح، يجب أن يكون أرقاماً (6 إلى 15 رقماً).",
   DUPLICATE_ORDER:"أرسلت هذا الطلب قبل قليل. انتظر دقيقتين ثم أعد المحاولة.", INSUFFICIENT_BALANCE:"رصيد المحفظة لا يكفي.",
   OUT_OF_STOCK:"نفد المخزون من هذه البطاقة حالياً.", DUPLICATE_TX_REF:"رقم العملية هذا مستعمل من قبل.",
   ALREADY_CLAIMED_TODAY:"لقد حصلت على نقاط اليوم بالفعل. عد غداً!",
@@ -1741,7 +1741,7 @@ async function refreshProfile(){
   S.profile = S.user ? await q(sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle()) : null;
   if(S.user && !_devRegDone){ _devRegDone=true; const did=getDevId(); if(did) sb.rpc("register_device_id",{p_device_id:did}).then(()=>{},()=>{}); }
   if(S.user){
-    sb.from("wallet_transactions").select("id,amount,note,created_at").eq("user_id",S.user.id).eq("type","deposit").order("created_at",{ascending:false}).limit(1).then(r=>{
+    sb.from("wallet_transactions").select("*").eq("user_id",S.user.id).eq("type","deposit").order("created_at",{ascending:false}).limit(1).then(r=>{
       const tx=r?.data?.[0]; if(!tx) return;
       const age=Date.now()-new Date(tx.created_at).getTime();
       const k="ais_seen_tx_"+S.user.id;
