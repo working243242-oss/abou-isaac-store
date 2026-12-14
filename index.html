@@ -1141,7 +1141,7 @@ async function placeOrder(){
   const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:rawPlayer,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
   try{ localStorage.setItem("ais_last_ord", JSON.stringify({pkg:p.id,pl:rawPlayer,ts:Date.now()})); }catch(_){} try{ localStorage.removeItem("ais_draft_order"); }catch(_){}
-  notifyTg({ title:"طلب جديد في المتجر", game:g.name, pkg:p.name, amount:fmt(curTotal().total), method:PAY[S.sel.method]||S.sel.method, player:rawPlayer||"بطاقة رقمية", orderId:id });
+  notifyTg({ title:"طلب جديد في المتجر", game:g.name, pkg:p.name, amount:fmt(curTotal().total), method:PAY[S.sel.method]||S.sel.method, player:rawPlayer||"بطاقة رقمية", orderId:id, actionable:S.sel.method==="wallet", isWallet:S.sel.method==="wallet" });
   if(isCard && Object.prototype.hasOwnProperty.call(S.stock, p.id)){
     S.stock[p.id] = Math.max(0, Number(S.stock[p.id]) - 1);
     if(S.stock[p.id] <= 1){
@@ -1466,8 +1466,11 @@ async function renderWallet(){
     <div class="item">
       <div class="row"><b>🎁 النقاط اليومية والمكافآت</b><span class="badge ok">${Number(p.points||0).toLocaleString("en")} نقطة</span></div>
       <span class="muted">احصل على +5 نقاط مجانية كل يوم، وحوّل كل 1,000 نقطة إلى 50 دج في محفظتك.</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn ${claimedToday?"ghost":"primary"} sm" id="wDailyBtn" type="button" ${claimedToday?"disabled":""}>${claimedToday?"✅ تم استلام نقاط اليوم":"🎁 سجل دخولك اليومي (+5 نقاط)"}</button>
+      ${(()=>{const st=Number(S.profile?.checkin_streak||0), yest=new Date(Date.now()-86400000).toLocaleDateString("en-CA",{timeZone:"Africa/Algiers"}), activeSt=(claimedToday||S.profile?.last_checkin_date===yest)?st:0, rw=[5,7,10,12,15,20,30], nxt=claimedToday?activeSt:((activeSt%7)+1), nPts=rw[nxt-1]||5;
+        return `<div style="margin-top:8px;font-size:.8rem;color:var(--mut)">🔥 سلسلة الدخول: <b style="color:var(--fg)">${activeSt}/7</b> أيام (اليوم 7 = +30 نقطة)</div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px">${rw.map((p,i)=>`<div style="text-align:center;padding:4px 2px;border-radius:8px;font-size:.72rem;font-weight:700;border:1px solid ${i<activeSt?"rgba(16,185,129,.5)":"var(--line)"};background:${i<activeSt?"rgba(16,185,129,.16)":"rgba(255,255,255,.03)"};color:${i<activeSt?"#34d399":"var(--mut)"}">+${p}</div>`).join("")}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn ${claimedToday?"ghost":"primary"} sm" id="wDailyBtn" type="button" ${claimedToday?"disabled":""}>${claimedToday?"✅ تم استلام نقاط اليوم":"🎁 سجل دخولك اليومي (+"+nPts+" نقاط)"}</button>`;})()}
         <button class="btn ghost sm" id="wRedeemBtn" type="button" ${canRedeemPts?"":"disabled"}>🔄 تحويل 1,000 نقطة ← 50 دج</button>
       </div>
     </div>
@@ -1505,7 +1508,7 @@ async function renderWallet(){
   const dbtn=$("#wDailyBtn"), rbtn=$("#wRedeemBtn"), tbtn=$("#wTrGo");
   if(dbtn) dbtn.onclick=async()=>{
     const res=await run(()=>rpc("claim_daily_points",{p_device_id:getDevId()}), dbtn);
-    if(res){ toast("تمت إضافة +5 نقاط لرصيدك 🎉"); renderWallet(); }
+    if(res){ toast(`تمت إضافة +${res.added||5} نقطة (اليوم ${res.streak||1}/7) 🎉`); await refreshProfile(); paintTop(); renderWallet(); }
   };
   if(rbtn) rbtn.onclick=async()=>{
     if(!confirm("تحويل 1,000 نقطة إلى 50 دج في محفظتك؟")) return;
