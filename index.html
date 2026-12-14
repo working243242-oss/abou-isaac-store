@@ -1896,6 +1896,17 @@ async function answerSupBot(raw){
     return;
   }
 
+  appendBotMsg("b", `<span id="botTyping" class="muted">جاري التفكير... ✨</span>`);
+  try{
+    const aiRes = await sb.functions.invoke("support-bot", { body: { web_chat: true, q: qtxt } });
+    const ans = aiRes?.data?.ok && aiRes?.data?.text ? String(aiRes.data.text).trim() : "";
+    if(ans){
+      _botHistory.pop();
+      appendBotMsg("b", `${esc(ans).replace(/\n/g,"<br>")}<div class="botacts"><a class="btn wa sm" target="_blank" rel="noopener" href="${wa("مرحباً "+STORE_NAME+"، بخصوص:\n"+qtxt)}">واتساب الإدارة</a></div>`);
+      return;
+    }
+  }catch(_){}
+  _botHistory.pop();
   if(has(["سلام","اهلا","مرحبا","شكرا","يعطيك","bonjour","hi","hello"])){
     appendBotMsg("b", `أهلاً وسهلاً بك في <b>${STORE_NAME}</b>! 😊 كيف أساعدك اليوم؟ اختر أحد الأزرار بالأسفل أو اكتب سؤالك.`);
     return;
