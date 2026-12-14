@@ -724,7 +724,7 @@ const gTheme = g => GTHEME[g.slug] || (g.input_type==="gift_card" ? "linear-grad
 const gIcon = g => g.slug==="free-fire" ? "gem" : g.slug==="efootball" ? "coin" : g.input_type==="gift_card" ? "card" : "gamepad";
 
 let sb = null;
-const S = { user:null, profile:null, games:[], packages:[], stock:{}, recent:[], reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, flash:null, maint:{on:false,msg:""}, lastOrd:null, refFromUrl:"", loaded:false, route:{v:"home",a:null},
+const S = { user:null, profile:null, games:[], packages:[], stock:{}, recent:[], reviews:[], myReviews:{}, flexyFee:.16, banner:"", bannerClosed:false, flash:null, maint:{on:false,msg:""}, cardOn:CARD_ENABLED, lastOrd:null, refFromUrl:"", loaded:false, route:{v:"home",a:null},
   sel:{gameId:null,pkgId:null,method:"baridimob",pid:""}, ff:{id:"",st:"idle",name:"",reg:""}, pes:{email:"",pass:""}, saved:[], orders:[], of:"all", gcat:"all", q:"", authMode:"in", after:null, adminTab:"receipts", admOrdQ:"", admOrdF:"all", rtChan:null, prefill:null };
 
 function toast(msg, ok=true){
@@ -1054,8 +1054,8 @@ function paintPay(){
   const box=$("#prs"); if(!box) return;
   const t=curTotal(), bal=S.profile?Number(S.profile.wallet_balance):0;
   const under500 = t.base>0 && t.base<500;
-  if(S.sel.method==="wallet" && (!S.user || (t.total && bal<t.total))) S.sel.method = under500 ? (CARD_ENABLED?"chargily":"flexy") : "baridimob";
-  if(under500 && (S.sel.method==="baridimob"||S.sel.method==="ccp")) S.sel.method = (S.user && bal>=t.base) ? "wallet" : (CARD_ENABLED?"chargily":"flexy");
+  if(S.sel.method==="wallet" && (!S.user || (t.total && bal<t.total))) S.sel.method = under500 ? (S.cardOn?"chargily":"flexy") : "baridimob";
+  if(under500 && (S.sel.method==="baridimob"||S.sel.method==="ccp")) S.sel.method = (S.user && bal>=t.base) ? "wallet" : (S.cardOn?"chargily":"flexy");
   box.innerHTML = PM.map(([k,icon,name,desc])=>{
     const offManual = under500 && (k==="baridimob"||k==="ccp");
     const off = (k==="wallet" && (!S.user || (t.total && bal<t.total))) || offManual;
@@ -1064,7 +1064,7 @@ function paintPay(){
     if(k==="wallet") d = S.user ? `رصيدك ${fmt(bal)}${t.total&&bal<t.total?" · لا يكفي":""}` : "سجّل الدخول لاستعمال المحفظة";
     if(k==="crypto") d = t.base ? `المبلغ ≈ ${usd(t.base)} USD · دفع تلقائي عالمي` : desc;
     if(k==="flexy") d = `رسوم تحويل ${Math.round(S.flexyFee*100)}%${t.base?` · المجموع ${fmt(Math.round(t.base*(1+S.flexyFee)))}`:""}`;
-    if(k==="chargily" && !CARD_ENABLED) return `<button type="button" class="pr" disabled><span class="pi">${ic(icon)}</span><span class="pt"><b>${name}</b><small>قريباً</small></span><span class="rd"></span></button>`;
+    if(k==="chargily" && !S.cardOn) return `<button type="button" class="pr" disabled><span class="pi">${ic(icon)}</span><span class="pt"><b>${name}</b><small>متوقفة مؤقتاً للصيانة</small></span><span class="rd"></span></button>`;
     return `<button type="button" class="pr" data-method="${k}" aria-pressed="${S.sel.method===k}" ${off?"disabled":""}><span class="pi">${ic(icon)}</span><span class="pt"><b>${name}</b><small>${d}</small></span><span class="rd"></span></button>`;
   }).join("");
 }
@@ -1125,6 +1125,7 @@ function paintSum(){
 async function placeOrder(){
   if(S.maint?.on && !S.profile?.is_admin) return toast(S.maint.msg||"المتجر في صيانة مؤقتة، سنعود قريباً.",false);
   const g=curG(), p=curP(); if(!g||!p) return;
+  if(S.sel.method==="chargily" && !S.cardOn) return toast("بوابة Chargily في صيانة مؤقتة، اختر طريقة دفع أخرى.",false);
   if((S.sel.method==="baridimob"||S.sel.method==="ccp") && curTotal().total<500) return toast("الحد الأدنى للدفع عبر بريدي موب وCCP هو 500 دج.",false);
   if(!S.user){ try{ localStorage.setItem("ais_draft_order", JSON.stringify({gameId:g.id,pkgId:p.id,method:S.sel.method,pid:S.sel.pid.trim(),pesEmail:S.pes.email.trim(),ts:Date.now()})); }catch(_){} S.after="game/"+g.id; return nav("auth"); }
   const isCard=g.input_type==="gift_card", pid=S.sel.pid.trim();
@@ -1702,8 +1703,8 @@ function openTopup(amt){
   showModal(`<h3>شحن المحفظة · ${Number(amt).toLocaleString("en")} دج</h3>
     <div class="muted">البطاقة والـ USDT فوريان، وبريدي موب / CCP / فليكسي بعد تأكيد الوصول.</div>
     <p class="err" id="topErr" hidden></p>
-    <button class="btn primary block" data-wpay="edahabia" data-wamt="${amt}" type="button">${ic("card")}البطاقة الذهبية (Edahabia)</button>
-    <button class="btn primary block" data-wpay="cib" data-wamt="${amt}" type="button">${ic("card")}بطاقة CIB</button>
+    ${S.cardOn ? `<button class="btn primary block" data-wpay="edahabia" data-wamt="${amt}" type="button">${ic("card")}البطاقة الذهبية (Edahabia)</button>
+    <button class="btn primary block" data-wpay="cib" data-wamt="${amt}" type="button">${ic("card")}بطاقة CIB</button>` : `<button class="btn ghost block" disabled type="button">${ic("card")}البطاقة الذهبية / CIB (صيانة مؤقتة)</button>`}
     <button class="btn ghost block" data-wpay="crypto" data-wamt="${amt}" type="button">${ic("coin")}العملات الرقمية (${usd(amt)} USD)</button>
     <button class="btn ghost block" data-wmanual="baridimob" data-wamt="${amt}" type="button">${ic("phone")}بريدي موب (BaridiMob)</button>
     <button class="btn ghost block" data-wmanual="ccp" data-wamt="${amt}" type="button">${ic("doc")}بريد الجزائر (CCP)</button>
@@ -2087,7 +2088,7 @@ async function renderAdmin(){
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="crGo" type="button">إضافة الرصيد</button><button class="btn ghost" id="resTog" type="button">🏷️ تبديل رتبة تاجر (جملة)</button></div></div>`;
   } else if(t==="banner"){
     const [stRows, gsRes] = await Promise.all([
-      q(sb.from("app_settings").select("*").in("key",["site_banner","flash_deal","maintenance_mode"])),
+      q(sb.from("app_settings").select("*").in("key",["site_banner","flash_deal","maintenance_mode","chargily_enabled"])),
       q(sb.from("games").select("id,name,is_active").order("sort_order"))
     ]);
     const stMap={}; (stRows||[]).forEach(r=>stMap[r.key]=r);
@@ -2106,6 +2107,8 @@ async function renderAdmin(){
       <div class="item"><b>🛠️ وضع الصيانة السريعة</b>
       <div class="field"><label for="mtMsg">رسالة الصيانة للزبائن</label><input id="mtMsg" value="${esc(stMap.maintenance_mode?.text_value||"المتجر في صيانة مؤقتة، سنعود خلال دقائق.")}"></div>
       <button class="btn ${mtOn?"bad":"ghost"}" id="mtTog" data-on="${mtOn?1:0}" type="button">${mtOn?"الصيانة مفعّلة (إيقاف الصيانة)":"تفعيل وضع الصيانة الآن"}</button></div>
+      <div class="item"><b>💳 بوابة Chargily (الذهبية / CIB)</b><span class="muted">أوقفها مؤقتاً بضغطة زر إذا كان هناك عطل من مصدر Chargily.</span>
+      <button class="btn ${S.cardOn?"ghost":"bad"}" id="chgTog" data-on="${S.cardOn?1:0}" type="button">${S.cardOn?"بوابة Chargily مفعّلة (إيقاف مؤقت)":"بوابة Chargily متوقفة (إعادة تفعيل)"}</button></div>
       <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
   } else if(t==="bans"){
     const [flagged, secLogs] = await Promise.all([
@@ -2227,6 +2230,11 @@ $("#admBody").addEventListener("click", async e=>{
     await q(sb.from("app_settings").upsert({key:"flash_deal",value:0,text_value:""}));
     S.flash=null; paintFlash(); toast("تم إيقاف عرض الفلاش");
   }, t);
+  if(t.id==="chgTog") return run(async()=>{
+    const nxt=t.dataset.on!=="1";
+    await q(sb.from("app_settings").upsert({key:"chargily_enabled",value:nxt?1:0,text_value:""}));
+    S.cardOn=nxt; toast(nxt?"تم تفعيل بوابة Chargily ✅":"تم إيقاف بوابة Chargily مؤقتاً ⚠️"); await renderAdmin();
+  }, t);
   if(t.id==="mtTog") return run(async()=>{
     const nxt=t.dataset.on!=="1", msg=$("#mtMsg").value.trim()||"المتجر في صيانة مؤقتة، سنعود خلال دقائق.";
     await q(sb.from("app_settings").upsert({key:"maintenance_mode",value:nxt?1:0,text_value:msg}));
@@ -2249,7 +2257,7 @@ $("#admBody").addEventListener("click", async e=>{
     const msg=$("#tgBcastMsg").value.trim();
     if(!msg) return toast("اكتب نص الرسالة أولاً.",false);
     if(!confirm("إرسال هذه الرسالة لجميع الزبائن المرتبطين ببوت تيليجرام؟")) return;
-    const res=await sb.functions.invoke("telegram-notify",{body:{broadcast:true,message:msg}});
+    const {data:sess}=await sb.auth.getSession(); const tk=sess?.session?.access_token; const res=await sb.functions.invoke("telegram-notify",{body:{broadcast:true,message:msg},headers:tk?{Authorization:"Bearer "+tk}:{}});
     if(res.error || !res.data?.ok) return toast("تعذر إرسال البث: "+(res.data?.error||res.error?.message||"خطأ غير معروف"),false);
     $("#tgBcastMsg").value="";
     toast(`تم إرسال الرسالة إلى ${res.data.sent||0} زبون ✅`);
@@ -2359,7 +2367,7 @@ async function loadCatalog(){
   const [games,pk,st]=await Promise.all([
     q(sb.from("games").select("*").eq("is_active",true).order("sort_order")),
     q(sb.from("packages").select("id,game_id,name,amount,price_dzd,price_usd,bonus_text,sort_order").eq("is_active",true).order("sort_order")),
-    q(sb.from("app_settings").select("*").in("key",["flexy_fee","site_banner","flash_deal","maintenance_mode"]))
+    q(sb.from("app_settings").select("*").in("key",["flexy_fee","site_banner","flash_deal","maintenance_mode","chargily_enabled"]))
   ]);
   S.games=games; S.packages=pk; S.flash=null; S.maint={on:false,msg:""};
   for(const r of st){
@@ -2367,6 +2375,7 @@ async function loadCatalog(){
     if(r.key==="site_banner") S.banner=String(r.text_value||"").trim();
     if(r.key==="flash_deal" && r.text_value){ try{ S.flash=JSON.parse(r.text_value); }catch(_){} }
     if(r.key==="maintenance_mode"){ S.maint={on:Number(r.value)===1,msg:String(r.text_value||"").trim()}; }
+    if(r.key==="chargily_enabled"){ S.cardOn=Number(r.value)!==0; }
   }
   try{ const {data:rvs,error:re}=await sb.from("reviews").select("order_id,user_name,game_name,rating,comment,created_at").order("created_at",{ascending:false}).limit(8); if(!re && rvs){ S.reviews=rvs; } }catch(_){}
   try{ const {data:stData,error:stErr}=await sb.rpc("get_card_stock"); if(!stErr && Array.isArray(stData)){ S.stock={}; stData.forEach(x=>S.stock[x.package_id]=Number(x.stock_count)); } }catch(_){}
