@@ -1223,11 +1223,12 @@ async function checkReceiptOCR(file, amt, txRef, method){
     const txt=(out?.data?.text||"").toLowerCase().replace(/\s+/g," ");
     if(txt.trim().length < 10) return { ok: false, txRef: null };
     if(/(payez|contre ce ch|ch[eè]que|a l'ordre|ordre de|zone blanche)/.test(txt)) return { ok: false, txRef: null };
+    if(/(relev[eé]\s*d.{0,3}identit[eé]|identit[eé]\s*postale|date de naissance|num[eé]ro d.{0,3}identification|\bnin\b|intitul[eé]\s*:|carte d.{0,3}identit[eé])/.test(txt)) return { ok: false, txRef: null };
     const isBM = method==="baridimob", isCCP = method==="ccp";
     if(isBM && /(sfp\s*0?1|guichet|bureau de poste)/.test(txt) && !/baridimob|baridi/.test(txt)) return { ok: false, txRef: null };
     if(isCCP && /baridimob/.test(txt)) return { ok: false, txRef: null };
     const bmKw = ["baridimob","baridi","rip","007999","montant","transaction","reference","référence","succes","succès","dzd","recu","reçu"];
-    const ccpKw = ["algerie poste","algérie poste","ccp","versement","mandat","sfp","bureau","guichet","montant","dzd","004257","recu","reçu"];
+    const ccpKw = ["algerie poste","algérie poste","ccp","versement","mandat","sfp","bureau","guichet","montant","dzd","004550","recu","reçu"];
     const hasCtx = (isBM ? bmKw : isCCP ? ccpKw : [...bmKw, ...ccpKw]).some(k=>txt.includes(k));
     const hasStoreAcc = ["45509797","0045509797","979761","mezag","elkhalil"].some(k=>txt.includes(k));
     const amtStr = String(Math.round(Number(amt||0)));
@@ -1246,7 +1247,8 @@ async function checkReceiptOCR(file, amt, txRef, method){
         if(Date.now() - dtMs > 72*3600e3 || dtMs - Date.now() > 36*3600e3) isOldDate = true;
       }
     }
-    return { ok: hasCtx && (hasStoreAcc || hasExactAmt), txRef: foundRef, isOldDate };
+    const hasTxProof = hasExactAmt || /(montant|versement|mandat|transaction|op[eé]ration|r[eé]f[eé]rence|succ[eè]s|effectu[eé]|pay[eé]|valid[eé]|dzd|sfp)/.test(txt);
+    return { ok: hasCtx && hasTxProof && (hasStoreAcc || hasExactAmt), txRef: foundRef, isOldDate };
   }catch(_){
     return { ok: false, txRef: null };
   }
