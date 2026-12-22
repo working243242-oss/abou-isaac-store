@@ -657,7 +657,7 @@ const usd = dzd => (Math.ceil(Number(dzd)/USD_RATE*100)/100).toFixed(2);
 const CARD_ENABLED = true;    // الدفع ببطاقة الذهبية / CIB عبر Chargily (يتطلب نشر الدالتين وتنفيذ patch2.sql)
 const STORE_PHONE = "0558 80 55 31";        // الصيغة التي تظهر للزبون
 const STORE_CITY = "الجزائر";
-const ACCOUNT = { name:"MEZAG IBRAHIM ELKHALIL", rip:"00799999004257066366", ccp:"0042570663", cle:"66", flexy:"0562829690" };
+const ACCOUNT = { name:"MEZAG IBRAHIM ELKHALIL", rip:"00799999004550979761", ccp:"0045509797", cle:"17", flexy:"0562829690" };
 const TIERS = [["bronze","برونزي",0,0],["silver","فضي",2000,1],["gold","ذهبي",8000,1.5],["diamond","ماسي",20000,2]];
 const FAQ = [
   ["أين أجد الـ ID الخاص بي؟","افتح اللعبة ثم ملفك الشخصي، وستجد الرقم تحت اسمك. انسخه كما هو بدون مسافات."],
@@ -1229,12 +1229,12 @@ async function checkReceiptOCR(file, amt, txRef, method){
     const bmKw = ["baridimob","baridi","rip","007999","montant","transaction","reference","référence","succes","succès","dzd","recu","reçu"];
     const ccpKw = ["algerie poste","algérie poste","ccp","versement","mandat","sfp","bureau","guichet","montant","dzd","004257","recu","reçu"];
     const hasCtx = (isBM ? bmKw : isCCP ? ccpKw : [...bmKw, ...ccpKw]).some(k=>txt.includes(k));
-    const hasStoreAcc = ["42570663","0042570663","066366","mezag","elkhalil"].some(k=>txt.includes(k));
+    const hasStoreAcc = ["45509797","0045509797","979761","mezag","elkhalil"].some(k=>txt.includes(k));
     const amtStr = String(Math.round(Number(amt||0)));
     const hasExactAmt = Number(amt)>=100 && new RegExp("(^|\\D)"+amtStr+"(\\D|$)").test(txt);
     let foundRef = null;
     const refM = txt.match(/(?:op[eé]ration|r[eé]f[eé]rence|transaction|n[°o]\s*op|ref)[:\s#-]*([a-z0-9-]{6,20})/i);
-    if(refM && !/^(007999|004257|42570663)/.test(refM[1])) foundRef = refM[1].toUpperCase();
+    if(refM && !/^(007999|004550|45509797)/.test(refM[1])) foundRef = refM[1].toUpperCase();
     let isOldDate = false;
     const dm = txt.match(/(?:^|\D)(0?[1-9]|[12][0-9]|3[01])[\/-](0?[1-9]|1[0-2])[\/-](202[0-9])(?:\D|$)/) || txt.match(/(?:^|\D)(202[0-9])[\/-](0?[1-9]|1[0-2])[\/-](0?[1-9]|[12][0-9]|3[01])(?:\D|$)/);
     if(dm){
