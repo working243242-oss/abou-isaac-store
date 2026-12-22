@@ -1344,7 +1344,13 @@ async function openPay(orderId){
     if(!txRef && ocrRes?.txRef){ txRef=ocrRes.txRef; if($("#rcRef")) $("#rcRef").value=txRef; }
     send.textContent=origTxt;
     try{
-      await rpc("verify_receipt_guard",{p_image_hash:imgHash,p_tx_ref:txRef,p_is_valid_ocr:ocrOk,p_is_old_date:!!ocrRes?.isOldDate});
+      const gRes = await rpc("verify_receipt_guard",{p_image_hash:imgHash,p_tx_ref:txRef,p_is_valid_ocr:ocrOk,p_is_old_date:!!ocrRes?.isOldDate});
+      if(gRes && gRes.ok === false){
+        if(gRes.banned || gRes.error === "ACCOUNT_BANNED"){
+          notifyTg({title:"🚨 حظر تلقائي لحساب (محاولة تلاعب بالوصل)",game:o.packages?.games?.name||"",amount:fmt(o.total_price),player:S.user?.email||S.user?.id||"",orderId:o.id});
+        }
+        throw new Error(gRes.error || "INVALID_RECEIPT_IMAGE");
+      }
     }catch(gErr){
       const gm=String(gErr?.message||gErr||"");
       if(gm.includes("ACCOUNT_BANNED")){
