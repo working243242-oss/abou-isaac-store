@@ -922,7 +922,10 @@ function renderHome(){
   if(rvSec && rvBox){
     const rvs=S.reviews||[];
     rvSec.hidden=!rvs.length;
-    rvBox.innerHTML = rvs.map(r=>`<div class="rev"><div class="rev-top"><b>${esc(r.user_name||"زبون")}</b><span class="rev-stars" aria-label="${r.rating} من 5">${"★".repeat(Math.max(1,Math.min(5,Number(r.rating)||5)))}${"☆".repeat(5-Math.max(1,Math.min(5,Number(r.rating)||5)))}</span></div>${r.comment?`<div class="rev-txt">${esc(r.comment)}</div>`:""}<div class="rev-meta">${esc(r.game_name||"")} · ${dt(r.created_at)}</div></div>`).join("");
+    const avg=rvs.length?(rvs.reduce((a,b)=>a+(Number(b.rating)||5),0)/rvs.length).toFixed(1):"5.0";
+    const rvHdr=rvSec.querySelector("h2");
+    if(rvHdr) rvHdr.innerHTML=`آراء الزبائن <span class="badge ok" style="font-size:.74rem;margin-inline-start:6px;vertical-align:middle">★ ${avg} · ${rvs.length}</span>`;
+    rvBox.innerHTML = rvs.map(r=>`<div class="rev"><div class="rev-top"><b>${esc(r.user_name||"زبون")} <span class="badge ok" style="font-size:.66rem;padding:2px 7px;margin-inline-start:4px">✓ موثّق</span></b><span class="rev-stars" aria-label="${r.rating} من 5">${"★".repeat(Math.max(1,Math.min(5,Number(r.rating)||5)))}${"☆".repeat(5-Math.max(1,Math.min(5,Number(r.rating)||5)))}</span></div>${r.comment?`<div class="rev-txt">${esc(r.comment)}</div>`:""}<div class="rev-meta">${esc(r.game_name||"")} · ${dt(r.created_at)}</div></div>`).join("");
   }
   $("#faqHome").innerHTML = faqHtml(FAQ.slice(0,3));
   $$("[data-foot]").forEach(f=>f.innerHTML=footHtml());
@@ -1043,9 +1046,17 @@ function openGame(id){
       <div class="step"><h3>اختر الباقة</h3>
         <div class="idrow" style="margin-bottom:10px"><input id="budgetIn" type="number" inputmode="numeric" min="0" placeholder="ميزانيتك بالدينار (مثال: 1000)" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px"><button type="button" class="btn ghost sm" id="budgetBtn">اقترح باقة</button></div>
         <div class="pgrid" id="pgrid"></div></div>
+      <div class="step">
+        <label class="chk" style="font-weight:700"><input id="giftChk" type="checkbox"> 🎁 هذا الطلب هدية لشخص آخر (يظهر على الفاتورة)</label>
+        <div id="giftBox" hidden style="display:grid;gap:8px;margin-top:10px">
+          <input id="giftTo" maxlength="32" placeholder="اسم المُهدى إليه (مثال: أمين)" style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--txt);font-family:inherit;font-size:.92rem">
+          <input id="giftMsg" maxlength="90" placeholder="رسالة قصيرة (مثال: بصحتك ومبروك عليك!)" style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--txt);font-family:inherit;font-size:.92rem">
+        </div>
+      </div>
       <div class="step"><h3>اختر طريقة الدفع</h3><div class="prs" id="prs"></div></div>
     </div>`;
   paintChips(); paintPkgs(); paintPay(); idState(); if(isFF(g) && /^[0-9]{6,15}$/.test(S.sel.pid.trim())) checkFfId();
+  const gc=$("#giftChk"), gb=$("#giftBox"); if(gc && gb) gc.onchange=()=>{ gb.hidden=!gc.checked; };
 }
 function paintChips(){
   const box=$("#savedChips"); if(!box) return;
@@ -1176,7 +1187,12 @@ async function placeOrder(){
   const id = await run(()=>rpc("create_order",{p_package:p.id,p_player:rawPlayer,p_server:null,p_method:S.sel.method}), $("#sumBtn"));
   if(!id) return;
   try{ localStorage.setItem("ais_last_ord", JSON.stringify({pkg:p.id,pl:rawPlayer,ts:Date.now()})); }catch(_){} try{ localStorage.removeItem("ais_draft_order"); }catch(_){}
-  notifyTg({ title:"طلب جديد في المتجر", game:g.name, pkg:p.name, amount:fmt(curTotal().total), method:PAY[S.sel.method]||S.sel.method, player:rawPlayer||"بطاقة رقمية", orderId:id, actionable:S.sel.method==="wallet", isWallet:S.sel.method==="wallet" });
+  let giftNote="";
+  if($("#giftChk")?.checked){
+    const gTo=($("#giftTo")?.value||"").trim().slice(0,32), gMsg=($("#giftMsg")?.value||"").trim().slice(0,90);
+    if(gTo||gMsg){ try{ localStorage.setItem("ais_gift_"+id, JSON.stringify({to:gTo,msg:gMsg})); }catch(_){} giftNote=` | 🎁 هدية${gTo?" إلى "+gTo:""}${gMsg?": "+gMsg:""}`; }
+  }
+  notifyTg({ title:"طلب جديد في المتجر", game:g.name, pkg:p.name, amount:fmt(curTotal().total), method:PAY[S.sel.method]||S.sel.method, player:(rawPlayer||"بطاقة رقمية")+giftNote, orderId:id, actionable:S.sel.method==="wallet", isWallet:S.sel.method==="wallet" });
   if(isCard && Object.prototype.hasOwnProperty.call(S.stock, p.id)){
     S.stock[p.id] = Math.max(0, Number(S.stock[p.id]) - 1);
     if(S.stock[p.id] <= 1){
@@ -1465,7 +1481,8 @@ async function renderOrders(){
     if(o.fulfillment_status==="completed" && !S.myReviews[o.id]) acts.push(`<button class="btn ghost sm" data-rev="${o.id}" type="button">⭐ قيّم الطلب</button>`);
     if(isPES(g) && o.payment_status==="paid" && ["queued","processing"].includes(o.fulfillment_status)) acts.push(`<a class="btn primary sm" target="_blank" rel="noopener" href="${wa(`مرحباً، طلبي لبيس موبايل #${o.id.slice(0,8)}\nرمز التحقق (OTP) هو: `)}">${ic("wa")}إرسال رمز OTP</a>`);
     if(o.packages) acts.push(`<button class="btn ghost sm" data-reorder="${o.id}" type="button">${ic("refresh")}أعد الطلب</button>`);
-    acts.push(`<a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(`مرحباً، أحتاج مساعدة بخصوص الطلب #${o.id.slice(0,8)}\n${o.packages?.name||""}\nالمبلغ: ${fmt(o.total_price)}`)}">${ic("headset")}مساعدة</a>`);
+    const helpDispId=o.player_id && o.player_id.includes(" | ") ? o.player_id.split(" | ")[0] : (o.player_id||"");
+    acts.push(`<a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(`مرحباً، أحتاج مساعدة بخصوص الطلب #${o.id.slice(0,8)}\nاللعبة: ${g?.name||"—"}\nالباقة: ${o.packages?.name||"—"}${helpDispId?`\nالـ ID: ${helpDispId}`:""}\nالمبلغ: ${fmt(o.total_price)}`)}">${ic("headset")}مساعدة</a>`);
     const dispId = o.player_id && o.player_id.includes(" | ") ? o.player_id.split(" | ")[0] : o.player_id;
     const pname = dispId && !o.player_id.includes(" | ") ? ffName(dispId) : "";
     return `<div class="item"><div class="row"><b>${esc(o.packages?.name||"")}</b><b>${fmt(o.total_price)}</b></div>
@@ -1683,7 +1700,9 @@ function openRegionGuide(){
 }
 function openOrderInvoice(orderId){
   const o=(S.orders||[]).find(x=>x.id===orderId); if(!o) return;
-  const W=1080, H=1420, c=document.createElement("canvas"); c.width=W; c.height=H;
+  let gift=null; try{ gift=JSON.parse(localStorage.getItem("ais_gift_"+o.id)||"null"); }catch(_){}
+  const gOff=(gift && (gift.to||gift.msg)) ? 116 : 0;
+  const W=1080, H=1420+gOff, c=document.createElement("canvas"); c.width=W; c.height=H;
   const ctx=c.getContext("2d");
   const FONT='"IBM Plex Sans Arabic",system-ui,-apple-system,sans-serif';
   const MONO='ui-monospace,Menlo,Consolas,monospace';
@@ -1702,7 +1721,7 @@ function openOrderInvoice(orderId){
   ctx.fillStyle=glow2; ctx.fillRect(0,0,W,H);
 
   // Ticket card geometry with perforated side notches
-  const CX=56, CY=52, CW=W-112, CH=H-104, CR=40, NR=20, NOTCH1=430, NOTCH2=1136;
+  const CX=56, CY=52, CW=W-112, CH=H-104, CR=40, NR=20, NOTCH1=430, NOTCH2=1136+gOff;
   const ticketPath=()=>{
     ctx.beginPath();
     ctx.moveTo(CX+CR,CY);
@@ -1883,8 +1902,23 @@ function openOrderInvoice(orderId){
     ry+=rowH;
   });
 
+  // Optional Gift Message Card inside receipt
+  if(gOff){
+    const gy=976, gh=96;
+    rr(CX+64,gy,CW-128,gh,22);
+    ctx.fillStyle="rgba(236,72,153,0.12)"; ctx.fill();
+    ctx.strokeStyle="rgba(244,114,182,0.45)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.direction="rtl"; ctx.textAlign="center";
+    ctx.fillStyle="#fbcfe8"; ctx.font=`700 24px ${FONT}`;
+    ctx.fillText(gift.to ? `هدية مخصّصة إلى: ${gift.to}` : "هدية مخصّصة", W/2, gy+38);
+    if(gift.msg){
+      ctx.fillStyle="#f1f5f9"; ctx.font=`500 22px ${FONT}`;
+      const gm=String(gift.msg); ctx.fillText(gm.length>46?gm.slice(0,45)+"…":gm, W/2, gy+74);
+    }
+  }
+
   // Premium Gold Total Card (explicit LTR number + separate Arabic currency label)
-  const ty=978, th=122;
+  const ty=978+gOff, th=122;
   rr(CX+64,ty,CW-128,th,26);
   const tg=ctx.createLinearGradient(CX+64,ty,CX+CW-64,ty+th);
   tg.addColorStop(0,"rgba(255,182,39,0.20)"); tg.addColorStop(1,"rgba(255,120,31,0.09)");
@@ -1913,7 +1947,7 @@ function openOrderInvoice(orderId){
   ctx.beginPath(); ctx.moveTo(CX+34,NOTCH2); ctx.lineTo(CX+CW-34,NOTCH2); ctx.stroke(); ctx.restore();
 
   // Deterministic vector verification barcode seeded from order ID
-  const bcW=560, bcH=56, bcX=W/2-bcW/2, bcY=1174;
+  const bcW=560, bcH=56, bcX=W/2-bcW/2, bcY=1174+gOff;
   let seed=0;
   for(let i=0;i<o.id.length;i++) seed=((seed*31)+o.id.charCodeAt(i))>>>0;
   const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
@@ -1929,18 +1963,18 @@ function openOrderInvoice(orderId){
   // Verification code & clean footer
   ctx.textAlign="center"; ctx.direction="ltr";
   ctx.fillStyle="#94a3b8"; ctx.font=`600 19px ${MONO}`;
-  ctx.fillText(`REF · ${ordCode} · VERIFIED`, W/2, 1262);
+  ctx.fillText(`REF · ${ordCode} · VERIFIED`, W/2, 1262+gOff);
   ctx.direction="rtl"; ctx.fillStyle="#e2e8f0"; ctx.font=`600 24px ${FONT}`;
-  ctx.fillText("شكراً لثقتكم في متجرنا", W/2, 1304);
+  ctx.fillText("شكراً لثقتكم في متجرنا", W/2, 1304+gOff);
   ctx.direction="ltr"; ctx.fillStyle="#8b95bb"; ctx.font=`500 21px ${FONT}`;
-  ctx.fillText(`abouisaacstore.com  ·  ${STORE_PHONE}`, W/2, 1338);
+  ctx.fillText(`abouisaacstore.com  ·  ${STORE_PHONE}`, W/2, 1338+gOff);
 
   const url=c.toDataURL("image/png");
   showModal(`<h3>فاتورة الطلب <span dir="ltr" style="color:var(--accent);font-family:${MONO}">#${esc(o.id.slice(0,8).toUpperCase())}</span></h3>
     <img src="${url}" alt="فاتورة الطلب" style="width:100%;max-height:58vh;object-fit:contain;border-radius:18px;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45)">
     <a class="btn primary block" href="${url}" download="abou-isaac-${esc(o.id.slice(0,8))}.png">تحميل الفاتورة كصورة</a>
     <button class="btn ghost block" id="invShareImgBtn" type="button">📤 مشاركة صورة الفاتورة</button>
-    <a class="btn wa block" target="_blank" rel="noopener" href="${wa(`🎁 تم شحن ${o.packages?.name||"الباقة"} (${o.packages?.games?.name||""}) بنجاح عبر ${STORE_NAME}!
+    <a class="btn wa block" target="_blank" rel="noopener" href="${wa(`🎁 ${gift?.to?`هدية إلى ${gift.to}!\n`:""}${gift?.msg?`«${gift.msg}»\n`:""}تم شحن ${o.packages?.name||"الباقة"} (${o.packages?.games?.name||""}) بنجاح عبر ${STORE_NAME}!
 المعرف: ${dispId}
 رقم الفاتورة: #${o.id.slice(0,8).toUpperCase()}`)}" >${ic("wa")}🎁 مشاركة الفاتورة كهدية (واتساب)</a>
     <button class="btn ghost block" data-close type="button">إغلاق</button>`);
