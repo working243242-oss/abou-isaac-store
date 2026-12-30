@@ -528,6 +528,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
         <button type="button" class="fchip" data-gcat="all" aria-pressed="true">الكل</button>
         <button type="button" class="fchip" data-gcat="games" aria-pressed="false">ألعاب</button>
         <button type="button" class="fchip" data-gcat="cards" aria-pressed="false">بطاقات رقمية</button>
+        <button type="button" class="fchip" data-gcat="bundles" aria-pressed="false">باقات مجمّعة</button>
       </div>
       <div class="games" id="games"></div>
     </div>
@@ -762,10 +763,34 @@ function needLogin(why){
 }
 
 /* ---------- الأعلى ---------- */
+async function openNotifCenter(){
+  localStorage.setItem("ais_notif_seen", String(Date.now()));
+  const items=[];
+  if(S.banner) items.push(`<div class="item" style="border-color:rgba(255,182,39,.45)"><b>📢 إعلان المتجر</b><div class="muted" style="margin-top:4px">${esc(S.banner)}</div></div>`);
+  if(S.flash && S.flash.text && new Date(S.flash.ends_at).getTime()>Date.now()) items.push(`<div class="item" style="border-color:rgba(16,185,129,.45)"><b>⚡ عرض فلاش نشط</b><div class="muted" style="margin-top:4px">${esc(S.flash.text)}</div></div>`);
+  if(S.user){
+    let ords=S.orders||[], txs=[];
+    try{ if(!ords.length) ords=await q(sb.from("orders").select("id,total_price,payment_status,fulfillment_status,created_at,packages(name)").order("created_at",{ascending:false}).limit(5)); }catch(_){}
+    try{ txs=await q(sb.from("wallet_transactions").select("*").order("created_at",{ascending:false}).limit(5)); }catch(_){}
+    (ords||[]).slice(0,5).forEach(o=>{
+      const st=o.fulfillment_status==="completed"||o.fulfillment_status==="delivered"?"✅ مكتمل":o.fulfillment_status==="rejected"?"❌ مرفوض":o.payment_status==="paid"?"⏳ قيد الشحن":"💳 بانتظار الدفع";
+      items.push(`<div class="item"><div class="row"><b>${esc(o.packages?.name||"طلب")}</b><span class="muted">${st}</span></div><div class="muted" style="font-size:.78rem">#${esc(String(o.id).slice(0,8))} · ${fmt(o.total_price)} · ${dt(o.created_at)}</div></div>`);
+    });
+    (txs||[]).filter(t=>Number(t.amount)>0).slice(0,4).forEach(t=>{
+      items.push(`<div class="item"><div class="row"><b>💸 إيداع / تحويل وارد</b><b style="color:#34d399">+${fmt(t.amount)}</b></div><div class="muted" style="font-size:.78rem">${esc(t.note||t.type||"")}${t.created_at?" · "+dt(t.created_at):""}</div></div>`);
+    });
+  }
+  showModal(`<h3>🔔 الإشعارات</h3>
+    <div style="display:grid;gap:8px;max-height:55vh;overflow:auto">${items.length?items.join(""):`<div class="empty">لا توجد إشعارات جديدة حالياً.</div>`}</div>
+    <button class="btn primary block" data-close type="button" style="margin-top:10px">إغلاق</button>`);
+  paintTop();
+}
 function paintTop(){
   const a=[];
   if(S.user && S.profile) a.push(`<button type="button" class="chipbtn" data-go="wallet" aria-label="محفظتي">${ic("wallet")}<span>${fmt(S.profile.wallet_balance)}</span></button>`);
   else a.push(`<button type="button" class="chipbtn pri" data-login="${S.route.v==="auth"?"home":(S.route.v+(S.route.a?"/"+S.route.a:""))}">${ic("user")}<span class="lbl">دخول</span></button>`);
+  const _hasNotif = !!(S.banner || (S.flash && S.flash.text && new Date(S.flash.ends_at).getTime()>Date.now()) || (S.orders||[]).some(o=>new Date(o.created_at).getTime()>(Number(localStorage.getItem("ais_notif_seen")||0))));
+  a.push(`<button type="button" class="ibtn" id="notifBellBtn" aria-label="الإشعارات" style="position:relative">🔔${_hasNotif?'<span style="position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid #16143b"></span>':""}</button>`);
   a.push(`<button type="button" class="ibtn" data-go="support" aria-label="الدعم">${ic("headset")}</button>`);
   $("#acts").innerHTML = a.join("");
 }
@@ -907,6 +932,16 @@ function paintGames(){
   const key=S.q.trim().toLowerCase();
   $$("#gcats .fchip").forEach(b=>b.setAttribute("aria-pressed", b.dataset.gcat===S.gcat));
   if(!S.loaded){ $("#games").innerHTML=`<div class="sk"></div><div class="sk"></div>`; return; }
+  if(S.gcat==="bundles"){
+    const bPkgs=S.packages.filter(p=>/باقة|عرض|مجمع|مجمّع|bundle|combo/i.test(p.name||"") && (!key || (p.name||"").toLowerCase().includes(key)));
+    const picks=bPkgs.length?bPkgs:S.packages.slice().sort((a,b)=>Number(b.price_dzd)-Number(a.price_dzd)).slice(0,6);
+    $("#games").innerHTML = picks.length ? picks.map(p=>{
+      const g=S.games.find(x=>x.id===p.game_id); if(!g) return "";
+      const img=gImg(g);
+      return `<button type="button" class="gt${img?" has-img":""}" style="--g:${gTheme(g)}" data-bgame="${esc(g.id)}" data-bpkg="${esc(p.id)}">${img?`<img class="gt-img" src="${img}" alt="${esc(g.name)}" loading="lazy">`:`<span class="gmark">${ic("gem")}</span>`}<span class="ginfo"><b>${esc(p.name)}</b><span class="muted">${esc(g.name)} · ${fmt(p.price_dzd)}</span><span class="badge ok" style="margin-top:4px;font-size:.7rem">${bPkgs.length?"🎁 باقة عرض":"⭐ باقة قيمة"}</span></span></button>`;
+    }).join("") : `<div class="empty">لا توجد باقات مجمّعة متاحة حالياً.</div>`;
+    return;
+  }
   const list=S.games.filter(g=>(S.gcat==="all" || (S.gcat==="cards" ? g.input_type==="gift_card" : g.input_type!=="gift_card")) && (!key || g.name.toLowerCase().includes(key)));
   $("#games").innerHTML = list.length ? list.map(g=>{
     const ps=S.packages.filter(p=>p.game_id===g.id).map(p=>Number(p.price_dzd));
@@ -1343,17 +1378,19 @@ async function openPay(orderId){
     const ocrOk = !!(ocrRes && ocrRes.ok);
     if(!txRef && ocrRes?.txRef){ txRef=ocrRes.txRef; if($("#rcRef")) $("#rcRef").value=txRef; }
     send.textContent=origTxt;
+    let _banSent = false;
     try{
       const gRes = await rpc("verify_receipt_guard",{p_image_hash:imgHash,p_tx_ref:txRef,p_is_valid_ocr:ocrOk,p_is_old_date:!!ocrRes?.isOldDate});
       if(gRes && gRes.ok === false){
         if(gRes.banned || gRes.error === "ACCOUNT_BANNED"){
+          _banSent = true;
           notifyTg({title:"🚨 حظر تلقائي لحساب (محاولة تلاعب بالوصل)",game:o.packages?.games?.name||"",amount:fmt(o.total_price),player:S.user?.email||S.user?.id||"",orderId:o.id});
         }
         throw new Error(gRes.error || "INVALID_RECEIPT_IMAGE");
       }
     }catch(gErr){
       const gm=String(gErr?.message||gErr||"");
-      if(gm.includes("ACCOUNT_BANNED")){
+      if(!_banSent && gm.includes("ACCOUNT_BANNED")){
         notifyTg({title:"🚨 حظر تلقائي لحساب (محاولة تلاعب بالوصل)",game:o.packages?.games?.name||"",amount:fmt(o.total_price),player:S.user?.email||S.user?.id||"",orderId:o.id});
       }
       throw gErr;
@@ -1376,6 +1413,15 @@ async function openPay(orderId){
 function openPolicy(k){
   const p=POLICIES[k]; if(!p) return;
   showModal(`<h3>${p.t}</h3><div class="pol">${p.b.map(x=>`<p>${esc(x)}</p>`).join("")}</div><a class="btn wa block" target="_blank" rel="noopener" href="${wa("مرحباً، عندي سؤال بخصوص: "+p.t)}">${ic("wa")}اسألنا على واتساب</a><button class="btn ghost block" data-close type="button">إغلاق</button>`);
+  const sh=$("#invShareImgBtn");
+  if(sh) sh.onclick=async()=>{
+    try{
+      const blob=await (await fetch(url)).blob();
+      const file=new File([blob], `abou-isaac-${o.id.slice(0,8)}.png`, {type:"image/png"});
+      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:`فاتورة #${o.id.slice(0,8)}`, text:`تم الشحن بنجاح عبر ${STORE_NAME}`}); return; }
+    }catch(_){}
+    toast("اضغط على «تحميل الفاتورة كصورة» لحفظها ومشاركتها");
+  };
 }
 
 /* ---------- الطلبات ---------- */
@@ -1494,6 +1540,10 @@ async function renderWallet(){
       <div class="row"><b>📱 إيداع عبر Flexy</b><span class="badge wait">خصم ${feePct}% · حجز 15 دقيقة</span></div>
       <span class="muted">أدخل المبلغ الذي سترسله بالفليكسي (من 100 إلى 50,000 دج)، واحجز الرقم لمدة 15 دقيقة:</span>
       <div class="idrow" style="margin-top:6px"><input id="wFlexyIn" type="number" inputmode="numeric" min="100" max="50000" value="1000" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px" dir="ltr"><button class="btn primary" id="wFlexyBook" type="button">احجز رقم فليكسي</button></div>
+      <div style="display:flex;gap:6px;margin-top:8px" id="wFlexyMode">
+        <button class="fchip" type="button" data-fmode="send" aria-pressed="true" style="padding:4px 10px;font-size:.78rem">أرسل مبلغ</button>
+        <button class="fchip" type="button" data-fmode="net" aria-pressed="false" style="padding:4px 10px;font-size:.78rem">أريد صافي في المحفظة</button>
+      </div>
       <div class="muted" id="wFlexyNet" style="margin-top:6px;font-weight:700">يصل لرصيدك: ${(1000*(1-S.flexyFee)).toLocaleString("en")} دج</div>
     </div>
     <div class="item">
@@ -1509,10 +1559,25 @@ async function renderWallet(){
     <div class="sh"><h2>المعاملات</h2></div>
     <div class="list">${tx.length ? tx.map(t=>{ const note=String(t.note||"").trim(); const isTrIn=note.startsWith("تحويل وارد"), isTrOut=note.startsWith("تحويل رصيد"); const w=isTrIn?["💸 تحويل رصيد وارد","ok"]:isTrOut?["💸 تحويل رصيد صادر","no"]:(WT[t.type]||[t.type,"wait"]); return `<div class="item"><div class="row"><b>${w[0]}</b><b style="color:${t.amount<0?"var(--bad)":"var(--ok)"}" dir="ltr">${t.amount>0?"+":""}${Number(t.amount).toLocaleString("en")} دج</b></div>${note?`<span class="muted" style="font-size:.86rem">${esc(note)}</span>`:""}<span class="muted" dir="ltr">${dt(t.created_at)}</span></div>`; }).join("") : `<div class="empty">${ic("wallet")}<div>لا توجد معاملات بعد.</div></div>`}</div>`;
   const fin=$("#wFlexyIn"), fnet=$("#wFlexyNet"), fbtn=$("#wFlexyBook");
-  if(fin && fnet){
-    fin.oninput=()=>{ const v=Number(fin.value||0); fnet.textContent = v>=100 ? `يصل لرصيدك: ${(Math.round(v*(1-S.flexyFee)*100)/100).toLocaleString("en")} دج` : "الحد الأدنى للإيداع 100 دج"; };
-  }
-  if(fbtn && fin) fbtn.onclick=()=>bookFlexyTopup(fin.value, fbtn);
+  let fMode="send";
+  const calcFlexy=()=>{
+    if(!fin||!fnet) return 0;
+    const v=Number(fin.value||0);
+    if(fMode==="net"){
+      const req=Math.ceil(v/(1-S.flexyFee));
+      fnet.textContent = v>=100 ? `المطلوب إرساله فليكسي: ${req.toLocaleString("en")} دج (ليصلك ${v.toLocaleString("en")} دج صافي)` : "أدخل الصافي المطلوب (100 دج فأكثر)";
+      return req;
+    }
+    fnet.textContent = v>=100 ? `يصل لرصيدك: ${(Math.round(v*(1-S.flexyFee)*100)/100).toLocaleString("en")} دج` : "الحد الأدنى للإيداع 100 دج";
+    return v;
+  };
+  $$("#wFlexyMode [data-fmode]").forEach(b=>b.onclick=()=>{
+    fMode=b.dataset.fmode;
+    $$("#wFlexyMode [data-fmode]").forEach(x=>x.setAttribute("aria-pressed", x.dataset.fmode===fMode));
+    calcFlexy();
+  });
+  if(fin && fnet) fin.oninput=calcFlexy;
+  if(fbtn && fin) fbtn.onclick=()=>bookFlexyTopup(calcFlexy(), fbtn);
   const dbtn=$("#wDailyBtn"), rbtn=$("#wRedeemBtn"), tbtn=$("#wTrGo");
   if(dbtn) dbtn.onclick=async()=>{
     const res=await run(()=>rpc("claim_daily_points",{p_device_id:getDevId()}), dbtn);
@@ -1652,6 +1717,7 @@ function openOrderInvoice(orderId){
   showModal(`<h3>فاتورة الطلب #${esc(o.id.slice(0,8))}</h3>
     <img src="${url}" alt="فاتورة الطلب" style="width:100%;border-radius:16px;border:1px solid var(--line)">
     <a class="btn primary block" href="${url}" download="abou-isaac-${esc(o.id.slice(0,8))}.png">تحميل الفاتورة كصورة</a>
+    <button class="btn ghost block" id="invShareImgBtn" type="button">📤 مشاركة صورة الفاتورة</button>
     <a class="btn wa block" target="_blank" rel="noopener" href="${wa(`🎁 تم شحن ${o.packages?.name||"الباقة"} (${o.packages?.games?.name||""}) بنجاح عبر ${STORE_NAME}!\nالمعرف: ${dispId}\nرقم الفاتورة: #${o.id.slice(0,8).toUpperCase()}`)}" >${ic("wa")}🎁 مشاركة الفاتورة كهدية (واتساب)</a>
     <button class="btn ghost block" data-close type="button">إغلاق</button>`);
 }
@@ -2291,6 +2357,7 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-copy]"))) return copyText(x.dataset.copy, x);
   if((x=T.closest("[data-go]"))) return nav(x.dataset.go);
   if((x=T.closest("[data-login]"))){ S.after = x.dataset.login==="auth" ? "home" : x.dataset.login; return nav("auth"); }
+  if((x=T.closest("[data-bgame]"))){ S.prefill={pkgId:x.dataset.bpkg}; return nav("game/"+x.dataset.bgame); }
   if((x=T.closest("[data-game]"))) return nav("game/"+x.dataset.game);
   if((x=T.closest("[data-gcat]"))){ S.gcat=x.dataset.gcat; return paintGames(); }
   if((x=T.closest("[data-pick]"))){ S.sel.pkgId=x.dataset.pick; paintPkgs(); paintPay(); paintSum(); return; }
@@ -2329,6 +2396,7 @@ document.addEventListener("click", e=>{
   if((x=T.closest("[data-delchip]"))){
     return run(async()=>{ await q(sb.from("saved_player_ids").delete().eq("id",x.dataset.delchip)); await loadSaved(); paintChips(); toast("تم الحذف"); }, x);
   }
+  if(T.closest("#notifBellBtn")) return openNotifCenter();
   if(T.closest("#pinMenuBtn")) return openPinModal();
   if(T.closest("#tgBindBtn")) return openTgBindModal();
   if(T.closest("#editProfBtn")) return openEditProfileModal();
