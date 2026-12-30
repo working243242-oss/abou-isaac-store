@@ -789,7 +789,8 @@ function paintTop(){
   const a=[];
   if(S.user && S.profile) a.push(`<button type="button" class="chipbtn" data-go="wallet" aria-label="محفظتي">${ic("wallet")}<span>${fmt(S.profile.wallet_balance)}</span></button>`);
   else a.push(`<button type="button" class="chipbtn pri" data-login="${S.route.v==="auth"?"home":(S.route.v+(S.route.a?"/"+S.route.a:""))}">${ic("user")}<span class="lbl">دخول</span></button>`);
-  const _hasNotif = !!(S.banner || (S.flash && S.flash.text && new Date(S.flash.ends_at).getTime()>Date.now()) || (S.orders||[]).some(o=>new Date(o.created_at).getTime()>(Number(localStorage.getItem("ais_notif_seen")||0))));
+  let _seenNotif=0; try{ _seenNotif=Number(localStorage.getItem("ais_notif_seen")||0); }catch(_){}
+  const _hasNotif = !!(S.banner || (S.flash && S.flash.text && new Date(S.flash.ends_at).getTime()>Date.now()) || (S.orders||[]).some(o=>new Date(o.created_at).getTime()>_seenNotif));
   a.push(`<button type="button" class="ibtn" id="notifBellBtn" aria-label="الإشعارات" style="position:relative">🔔${_hasNotif?'<span style="position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid #16143b"></span>':""}</button>`);
   a.push(`<button type="button" class="ibtn" data-go="support" aria-label="الدعم">${ic("headset")}</button>`);
   $("#acts").innerHTML = a.join("");
@@ -2043,7 +2044,7 @@ function openReviewModal(orderId){
   }, $("#revGo"));
 }
 function openTopup(amt){
-  const flexyAmt = Math.ceil(Number(amt)*(1+S.flexyFee));
+  const flexyAmt = Math.ceil(Number(amt)/(1-S.flexyFee));
   showModal(`<h3>شحن المحفظة · ${Number(amt).toLocaleString("en")} دج</h3>
     <div class="muted">البطاقة والـ USDT فوريان، وبريدي موب / CCP / فليكسي بعد تأكيد الوصول.</div>
     <p class="err" id="topErr" hidden></p>
@@ -2211,7 +2212,7 @@ async function answerSupBot(raw){
   }
 
   if(has(["دفع","بريدي","ccp","ذهبيه","cib","chargily","شارجيلي","usdt","بينانس","اقل","حد"])){
-    appendBotMsg("b", `💳 <b>طرق الدفع المتاحة في المتجر:</b><br>• <b>المحفظة:</b> فوري بدون رسوم (لأي مبلغ).<br>${CARD_ENABLED?"• <b>الذهبية / CIB (Chargily):</b> دفع إلكتروني فوري لأي مبلغ.<br>":""}• <b>بريدي موب و CCP:</b> متاح للطلبات من <b>500 دج فأكثر</b> مع رفع وصل دفع حديث وواضح.<br>• <b>USDT (BEP20):</b> بسعر صرف ${USD_RATE} دج/دولار.<div class="botacts"><button type="button" class="btn primary sm" data-go="wallet">شحن المحفظة</button></div>`);
+    appendBotMsg("b", `💳 <b>طرق الدفع المتاحة في المتجر:</b><br>• <b>المحفظة:</b> فوري بدون رسوم (لأي مبلغ).<br>${S.cardOn?"• <b>الذهبية / CIB (Chargily):</b> دفع إلكتروني فوري لأي مبلغ.<br>":""}• <b>بريدي موب و CCP:</b> متاح للطلبات من <b>500 دج فأكثر</b> مع رفع وصل دفع حديث وواضح.<br>• <b>USDT (BEP20):</b> بسعر صرف ${USD_RATE} دج/دولار.<div class="botacts"><button type="button" class="btn primary sm" data-go="wallet">شحن المحفظة</button></div>`);
     return;
   }
 
