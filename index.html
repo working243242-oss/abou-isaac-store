@@ -1683,102 +1683,266 @@ function openRegionGuide(){
 }
 function openOrderInvoice(orderId){
   const o=(S.orders||[]).find(x=>x.id===orderId); if(!o) return;
-  const W=900, H=1060, c=document.createElement("canvas"); c.width=W; c.height=H;
+  const W=1080, H=1420, c=document.createElement("canvas"); c.width=W; c.height=H;
   const ctx=c.getContext("2d");
+  const FONT='"IBM Plex Sans Arabic",system-ui,-apple-system,sans-serif';
+  const MONO='ui-monospace,Menlo,Consolas,monospace';
   const rr=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
 
+  // Backdrop
   const bg=ctx.createLinearGradient(0,0,W,H);
-  bg.addColorStop(0,"#0d0a2a"); bg.addColorStop(0.55,"#1a1450"); bg.addColorStop(1,"#0f1b44");
+  bg.addColorStop(0,"#070a18"); bg.addColorStop(0.5,"#111736"); bg.addColorStop(1,"#080d22");
   ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
 
-  // Subtle glow orbs
-  const g1=ctx.createRadialGradient(180,140,20,180,140,320);
-  g1.addColorStop(0,"rgba(99,102,241,0.28)"); g1.addColorStop(1,"rgba(99,102,241,0)");
-  ctx.fillStyle=g1; ctx.fillRect(0,0,W,H);
-  const g2=ctx.createRadialGradient(760,920,20,760,920,300);
-  g2.addColorStop(0,"rgba(255,182,39,0.20)"); g2.addColorStop(1,"rgba(255,182,39,0)");
-  ctx.fillStyle=g2; ctx.fillRect(0,0,W,H);
+  const glow1=ctx.createRadialGradient(220,180,20,220,180,440);
+  glow1.addColorStop(0,"rgba(99,102,241,0.22)"); glow1.addColorStop(1,"rgba(99,102,241,0)");
+  ctx.fillStyle=glow1; ctx.fillRect(0,0,W,H);
+  const glow2=ctx.createRadialGradient(880,1080,20,880,1080,420);
+  glow2.addColorStop(0,"rgba(245,158,11,0.16)"); glow2.addColorStop(1,"rgba(245,158,11,0)");
+  ctx.fillStyle=glow2; ctx.fillRect(0,0,W,H);
 
-  // Main card
-  rr(44,44,W-88,H-88,36);
-  ctx.fillStyle="rgba(22,19,58,0.92)"; ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,0.16)"; ctx.lineWidth=2.5; ctx.stroke();
+  // Ticket card geometry with perforated side notches
+  const CX=56, CY=52, CW=W-112, CH=H-104, CR=40, NR=20, NOTCH1=430, NOTCH2=1136;
+  const ticketPath=()=>{
+    ctx.beginPath();
+    ctx.moveTo(CX+CR,CY);
+    ctx.lineTo(CX+CW-CR,CY);
+    ctx.arcTo(CX+CW,CY,CX+CW,CY+CR,CR);
+    ctx.lineTo(CX+CW,NOTCH1-NR);
+    ctx.arc(CX+CW,NOTCH1,NR,-Math.PI/2,Math.PI/2,true);
+    ctx.lineTo(CX+CW,NOTCH2-NR);
+    ctx.arc(CX+CW,NOTCH2,NR,-Math.PI/2,Math.PI/2,true);
+    ctx.lineTo(CX+CW,CY+CH-CR);
+    ctx.arcTo(CX+CW,CY+CH,CX+CW-CR,CY+CH,CR);
+    ctx.lineTo(CX+CR,CY+CH);
+    ctx.arcTo(CX,CY+CH,CX,CY+CH-CR,CR);
+    ctx.lineTo(CX,NOTCH2+NR);
+    ctx.arc(CX,NOTCH2,NR,Math.PI/2,-Math.PI/2,true);
+    ctx.lineTo(CX,NOTCH1+NR);
+    ctx.arc(CX,NOTCH1,NR,Math.PI/2,-Math.PI/2,true);
+    ctx.lineTo(CX,CY+CR);
+    ctx.arcTo(CX,CY,CX+CR,CY,CR);
+    ctx.closePath();
+  };
 
-  // Top gold accent strip
-  const bar=ctx.createLinearGradient(90,0,W-90,0);
-  bar.addColorStop(0,"#ff9a1f"); bar.addColorStop(0.5,"#ffd166"); bar.addColorStop(1,"#38bdf8");
-  rr(120,44,W-240,8,4); ctx.fillStyle=bar; ctx.fill();
+  // Soft outer shadow + ticket fill
+  ctx.save();
+  ctx.shadowColor="rgba(0,0,0,0.48)"; ctx.shadowBlur=44; ctx.shadowOffsetY=18;
+  ticketPath();
+  const cardBg=ctx.createLinearGradient(CX,CY,CX,CY+CH);
+  cardBg.addColorStop(0,"rgba(24,29,64,0.98)");
+  cardBg.addColorStop(0.5,"rgba(18,22,50,0.98)");
+  cardBg.addColorStop(1,"rgba(15,18,42,0.98)");
+  ctx.fillStyle=cardBg; ctx.fill();
+  ctx.restore();
 
-  // Diamond logo badge
-  ctx.save(); ctx.translate(W/2,126);
-  const lg=ctx.createLinearGradient(-38,-38,38,38);
-  lg.addColorStop(0,"#ff9a1f"); lg.addColorStop(1,"#ff5c1a");
-  rr(-38,-38,76,76,20); ctx.fillStyle=lg; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(22,-4); ctx.lineTo(0,22); ctx.lineTo(-22,-4); ctx.closePath();
-  ctx.fillStyle="#7dd3fc"; ctx.fill(); ctx.restore();
+  // Clip subtle watermark & top accent inside ticket
+  ctx.save(); ticketPath(); ctx.clip();
+  // Diagonal faint security watermark
+  ctx.save();
+  ctx.translate(W/2, H/2); ctx.rotate(-Math.PI/6);
+  ctx.direction="ltr"; ctx.textAlign="center"; ctx.fillStyle="rgba(255,255,255,0.022)";
+  ctx.font=`700 44px ${FONT}`;
+  for(let wy=-560;wy<=560;wy+=170){
+    for(let wx=-460;wx<=460;wx+=340){
+      ctx.fillText("ABOU ISAAC", wx, wy);
+    }
+  }
+  ctx.restore();
 
-  // Store name & status pill
-  ctx.textAlign="center";
-  ctx.fillStyle="#ffffff"; ctx.font="bold 40px sans-serif";
-  ctx.fillText(STORE_NAME, W/2, 222);
-  ctx.fillStyle="#a9a5d2"; ctx.font="22px sans-serif";
-  ctx.fillText("فاتورة إلكترونية موثّقة", W/2, 258);
+  // Top gradient stripe
+  const topBar=ctx.createLinearGradient(CX,0,CX+CW,0);
+  topBar.addColorStop(0,"#f59e0b"); topBar.addColorStop(0.5,"#fde68a"); topBar.addColorStop(1,"#38bdf8");
+  ctx.fillStyle=topBar; ctx.fillRect(CX,CY,CW,12);
+  ctx.restore();
 
-  rr(W/2-135,280,270,48,24);
+  // Ticket outline
+  ticketPath(); ctx.strokeStyle="rgba(255,255,255,0.16)"; ctx.lineWidth=2.5; ctx.stroke();
+
+  // Hero logo emblem (faceted diamond)
+  ctx.save(); ctx.translate(W/2,158);
+  ctx.shadowColor="rgba(255,140,26,0.42)"; ctx.shadowBlur=28;
+  const lg=ctx.createLinearGradient(-52,-52,52,52);
+  lg.addColorStop(0,"#ffb627"); lg.addColorStop(1,"#ff5c1a");
+  rr(-52,-52,104,104,28); ctx.fillStyle=lg; ctx.fill();
+  ctx.shadowBlur=0;
+  // Diamond facets
+  ctx.beginPath(); ctx.moveTo(0,-28); ctx.lineTo(29,-6); ctx.lineTo(0,29); ctx.lineTo(-29,-6); ctx.closePath();
+  ctx.fillStyle="#7dd3fc"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0,-28); ctx.lineTo(29,-6); ctx.lineTo(0,-6); ctx.closePath();
+  ctx.fillStyle="#e0f2fe"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0,-6); ctx.lineTo(29,-6); ctx.lineTo(0,29); ctx.closePath();
+  ctx.fillStyle="#38bdf8"; ctx.fill();
+  ctx.restore();
+
+  // Store name & subtitle
+  ctx.textAlign="center"; ctx.direction="ltr";
+  ctx.fillStyle="#ffffff"; ctx.font=`700 46px ${FONT}`;
+  ctx.fillText(STORE_NAME, W/2, 270);
+  ctx.direction="rtl"; ctx.fillStyle="#9da4c9"; ctx.font=`500 25px ${FONT}`;
+  ctx.fillText("إيصال دفع إلكتروني موثّق", W/2, 310);
+
+  // Verified Status Pill with custom vector checkmark (zero emoji/bidi glitch)
+  const pillW=312, pillH=56, pillX=W/2-pillW/2, pillY=338;
+  rr(pillX,pillY,pillW,pillH,28);
   ctx.fillStyle="rgba(16,185,129,0.16)"; ctx.fill();
-  ctx.strokeStyle="rgba(52,211,153,0.55)"; ctx.lineWidth=2; ctx.stroke();
-  ctx.fillStyle="#34d399"; ctx.font="bold 23px sans-serif";
-  ctx.fillText("✓ مدفوع ومكتمل", W/2, 312);
+  ctx.strokeStyle="rgba(52,211,153,0.62)"; ctx.lineWidth=2.2; ctx.stroke();
+  // Vector check circle on right side of pill
+  const ckX=pillX+pillW-34, ckY=pillY+pillH/2;
+  ctx.beginPath(); ctx.arc(ckX,ckY,15,0,Math.PI*2);
+  ctx.fillStyle="#10b981"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(ckX-7,ckY); ctx.lineTo(ckX-2,ckY+5.5); ctx.lineTo(ckX+7.5,ckY-5.5);
+  ctx.strokeStyle="#06281e"; ctx.lineWidth=3.4; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.stroke();
+  // Arabic status label centered in remaining left portion
+  ctx.direction="rtl"; ctx.textAlign="center";
+  ctx.fillStyle="#6ee7b7"; ctx.font=`700 25px ${FONT}`;
+  ctx.fillText("مدفوع ومكتمل", pillX+(pillW-52)/2+8, pillY+37);
 
-  // Dashed ticket divider
-  ctx.save(); ctx.setLineDash([10,10]); ctx.strokeStyle="rgba(255,255,255,0.22)"; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(86,360); ctx.lineTo(W-86,360); ctx.stroke(); ctx.restore();
+  // Perforated dashed tear line #1
+  ctx.save(); ctx.setLineDash([12,10]); ctx.strokeStyle="rgba(255,255,255,0.20)"; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.moveTo(CX+34,NOTCH1); ctx.lineTo(CX+CW-34,NOTCH1); ctx.stroke(); ctx.restore();
 
-  const dispId = o.player_id && o.player_id.includes(" | ") ? o.player_id.split(" | ")[0] : (o.player_id || "بطاقة رقمية");
+  // Quick summary cards: Order ID (right) + Date (left)
+  const ordCode="#"+o.id.slice(0,8).toUpperCase();
+  const dispId=o.player_id && o.player_id.includes(" | ") ? o.player_id.split(" | ")[0] : (o.player_id || "بطاقة رقمية");
+  const isFulfilled=(o.fulfillment_status==="completed" || !o.fulfillment_status);
+  const sumY=468, sumH=104, sumGap=20, sumW=(CW-128-sumGap)/2;
+
+  // Right card: Order ID
+  const rx=CX+64+sumW+sumGap;
+  rr(rx,sumY,sumW,sumH,22);
+  ctx.fillStyle="rgba(255,255,255,0.045)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.09)"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#8f97bf"; ctx.font=`500 20px ${FONT}`;
+  ctx.fillText("رقم الطلب", rx+sumW-24, sumY+36);
+  ctx.direction="ltr"; ctx.textAlign="right"; ctx.fillStyle="#ffd166"; ctx.font=`700 30px ${MONO}`;
+  ctx.fillText(ordCode, rx+sumW-24, sumY+78);
+
+  // Left card: Date & Time
+  const lx=CX+64;
+  rr(lx,sumY,sumW,sumH,22);
+  ctx.fillStyle="rgba(255,255,255,0.045)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.09)"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#8f97bf"; ctx.font=`500 20px ${FONT}`;
+  ctx.fillText("تاريخ العملية", lx+sumW-24, sumY+36);
+  ctx.direction="ltr"; ctx.textAlign="right"; ctx.fillStyle="#f1f5f9"; ctx.font=`600 24px ${FONT}`;
+  ctx.fillText(dt(o.created_at), lx+sumW-24, sumY+76);
+
+  // Helper: split "100 جوهرة" -> separate LTR number + RTL Arabic unit to prevent iOS Safari bidi reversal
+  const drawValueLeft=(text,x,y,maxLen)=>{
+    const raw=String(text||"—");
+    const s=raw.length>maxLen ? raw.slice(0,maxLen-1)+"…" : raw;
+    const m=s.match(/^([\d,.]+)\s+([\u0600-\u06FF].*)$/);
+    ctx.textAlign="left"; ctx.fillStyle="#ffffff";
+    if(m){
+      ctx.direction="ltr"; ctx.font=`700 27px ${FONT}`;
+      const numW=ctx.measureText(m[1]).width;
+      ctx.fillText(m[1], x, y);
+      ctx.direction="rtl"; ctx.textAlign="left"; ctx.font=`600 26px ${FONT}`;
+      ctx.fillText(m[2], x+numW+10, y);
+    }else{
+      const hasAr=/[\u0600-\u06FF]/.test(s);
+      ctx.direction=hasAr ? "rtl" : "ltr";
+      ctx.font=hasAr ? `600 26px ${FONT}` : `700 26px ${MONO}`;
+      ctx.fillText(s, x, y);
+    }
+  };
+
+  // Clean hairline-separated detail rows
   const rows=[
-    ["رقم الطلب", "#"+o.id.slice(0,8).toUpperCase()],
-    ["التاريخ", dt(o.created_at)],
-    ["اللعبة / القسم", o.packages?.games?.name || "—"],
-    ["الباقة", o.packages?.name || "—"],
-    ["الحساب / المعرّف", String(dispId)],
-    ["طريقة الدفع", PAY[o.payment_method] || o.payment_method]
+    ["اللعبة / القسم", o.packages?.games?.name || "—", false],
+    ["الباقة", o.packages?.name || "—", false],
+    ["معرّف الحساب", String(dispId), true],
+    ["طريقة الدفع", PAY[o.payment_method] || o.payment_method || "—", false],
+    ["حالة الطلب", isFulfilled ? "تم التسليم بنجاح" : "قيد التنفيذ", "status"]
   ];
-  let y=406;
-  rows.forEach(([k,v])=>{
-    rr(84,y,W-168,62,16);
-    ctx.fillStyle="rgba(255,255,255,0.045)"; ctx.fill();
-    ctx.textAlign="right"; ctx.fillStyle="#a9a5d2"; ctx.font="23px sans-serif";
-    ctx.fillText(k, W-112, y+40);
-    ctx.textAlign="left"; ctx.fillStyle="#ffffff"; ctx.font="bold 24px sans-serif";
-    const sv=String(v); ctx.fillText(sv.length>28?sv.slice(0,26)+"…":sv, 112, y+40);
-    y+=72;
+  let ry=610;
+  const rowX=CX+68, rowW=CW-136, rowH=70;
+  rows.forEach(([label,val,mode],idx)=>{
+    // Right Arabic label
+    ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#9da4c9"; ctx.font=`500 24px ${FONT}`;
+    ctx.fillText(label, rowX+rowW, ry+43);
+    // Left value
+    if(mode==="status"){
+      const dotColor=isFulfilled ? "#34d399" : "#fbbf24";
+      ctx.beginPath(); ctx.arc(rowX+8, ry+35, 7, 0, Math.PI*2);
+      ctx.fillStyle=dotColor; ctx.fill();
+      ctx.direction="rtl"; ctx.textAlign="left"; ctx.fillStyle=dotColor; ctx.font=`700 24px ${FONT}`;
+      ctx.fillText(val, rowX+26, ry+43);
+    }else if(mode===true){
+      ctx.direction="ltr"; ctx.textAlign="left"; ctx.fillStyle="#ffffff"; ctx.font=`700 25px ${MONO}`;
+      const sv=String(val);
+      ctx.fillText(sv.length>26 ? sv.slice(0,25)+"…" : sv, rowX, ry+43);
+    }else{
+      drawValueLeft(val, rowX, ry+43, 28);
+    }
+    if(idx<rows.length-1){
+      ctx.strokeStyle="rgba(255,255,255,0.075)"; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(rowX, ry+rowH); ctx.lineTo(rowX+rowW, ry+rowH); ctx.stroke();
+    }
+    ry+=rowH;
   });
 
-  // Total highlight box
-  y+=12;
-  rr(84,y,W-168,94,20);
-  const tg=ctx.createLinearGradient(84,y,W-84,y+94);
-  tg.addColorStop(0,"rgba(255,182,39,0.20)"); tg.addColorStop(1,"rgba(255,120,31,0.12)");
+  // Premium Gold Total Card (explicit LTR number + separate Arabic currency label)
+  const ty=978, th=122;
+  rr(CX+64,ty,CW-128,th,26);
+  const tg=ctx.createLinearGradient(CX+64,ty,CX+CW-64,ty+th);
+  tg.addColorStop(0,"rgba(255,182,39,0.20)"); tg.addColorStop(1,"rgba(255,120,31,0.09)");
   ctx.fillStyle=tg; ctx.fill();
-  ctx.strokeStyle="rgba(255,182,39,0.55)"; ctx.lineWidth=2.5; ctx.stroke();
-  ctx.textAlign="right"; ctx.fillStyle="#fde68a"; ctx.font="bold 26px sans-serif";
-  ctx.fillText("المبلغ الإجمالي", W-114, y+57);
-  ctx.textAlign="left"; ctx.fillStyle="#ffb627"; ctx.font="bold 38px sans-serif";
-  ctx.fillText(fmt(o.total_price), 114, y+60);
+  ctx.strokeStyle="rgba(255,194,71,0.58)"; ctx.lineWidth=2.5; ctx.stroke();
 
-  // Footer
-  ctx.textAlign="center";
-  ctx.fillStyle="#d4d2f0"; ctx.font="bold 22px sans-serif";
-  ctx.fillText("شكراً لثقتكم في "+STORE_NAME+"!", W/2, H-108);
-  ctx.fillStyle="#8e8ab8"; ctx.font="20px sans-serif";
-  ctx.fillText("abouisaacstore.com  ·  "+STORE_PHONE, W/2, H-72);
+  // Right side labels
+  ctx.direction="rtl"; ctx.textAlign="right";
+  ctx.fillStyle="#fde68a"; ctx.font=`700 29px ${FONT}`;
+  ctx.fillText("المبلغ الإجمالي", CX+CW-96, ty+52);
+  ctx.fillStyle="rgba(253,230,138,0.68)"; ctx.font=`500 20px ${FONT}`;
+  ctx.fillText("شامل جميع الرسوم", CX+CW-96, ty+88);
+
+  // Left side amount (never reversed!)
+  const amtNum=Number(o.total_price||0).toLocaleString("en-US");
+  ctx.direction="ltr"; ctx.textAlign="left";
+  ctx.fillStyle="#ffb627"; ctx.font=`700 52px ${FONT}`;
+  const amtW=ctx.measureText(amtNum).width;
+  ctx.fillText(amtNum, CX+96, ty+79);
+  ctx.direction="rtl"; ctx.textAlign="left";
+  ctx.fillStyle="#fde68a"; ctx.font=`700 28px ${FONT}`;
+  ctx.fillText("دج", CX+96+amtW+12, ty+76);
+
+  // Perforated dashed tear line #2
+  ctx.save(); ctx.setLineDash([12,10]); ctx.strokeStyle="rgba(255,255,255,0.20)"; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.moveTo(CX+34,NOTCH2); ctx.lineTo(CX+CW-34,NOTCH2); ctx.stroke(); ctx.restore();
+
+  // Deterministic vector verification barcode seeded from order ID
+  const bcW=560, bcH=56, bcX=W/2-bcW/2, bcY=1174;
+  let seed=0;
+  for(let i=0;i<o.id.length;i++) seed=((seed*31)+o.id.charCodeAt(i))>>>0;
+  const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
+  ctx.fillStyle="rgba(226,232,240,0.78)";
+  let bx=bcX;
+  while(bx<bcX+bcW-8){
+    const bw=rnd()>0.62 ? 6 : (rnd()>0.3 ? 4 : 2);
+    const gap=rnd()>0.65 ? 6 : 4;
+    if(bx+bw<=bcX+bcW) ctx.fillRect(bx, bcY, bw, bcH);
+    bx+=bw+gap;
+  }
+
+  // Verification code & clean footer
+  ctx.textAlign="center"; ctx.direction="ltr";
+  ctx.fillStyle="#94a3b8"; ctx.font=`600 19px ${MONO}`;
+  ctx.fillText(`REF · ${ordCode} · VERIFIED`, W/2, 1262);
+  ctx.direction="rtl"; ctx.fillStyle="#e2e8f0"; ctx.font=`600 24px ${FONT}`;
+  ctx.fillText("شكراً لثقتكم في متجرنا", W/2, 1304);
+  ctx.direction="ltr"; ctx.fillStyle="#8b95bb"; ctx.font=`500 21px ${FONT}`;
+  ctx.fillText(`abouisaacstore.com  ·  ${STORE_PHONE}`, W/2, 1338);
 
   const url=c.toDataURL("image/png");
-  showModal(`<h3>فاتورة الطلب #${esc(o.id.slice(0,8))}</h3>
-    <img src="${url}" alt="فاتورة الطلب" style="width:100%;max-height:54vh;object-fit:contain;border-radius:16px;border:1px solid var(--line)">
+  showModal(`<h3>فاتورة الطلب <span dir="ltr" style="color:var(--accent);font-family:${MONO}">#${esc(o.id.slice(0,8).toUpperCase())}</span></h3>
+    <img src="${url}" alt="فاتورة الطلب" style="width:100%;max-height:58vh;object-fit:contain;border-radius:18px;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45)">
     <a class="btn primary block" href="${url}" download="abou-isaac-${esc(o.id.slice(0,8))}.png">تحميل الفاتورة كصورة</a>
     <button class="btn ghost block" id="invShareImgBtn" type="button">📤 مشاركة صورة الفاتورة</button>
-    <a class="btn wa block" target="_blank" rel="noopener" href="${wa(`🎁 تم شحن ${o.packages?.name||"الباقة"} (${o.packages?.games?.name||""}) بنجاح عبر ${STORE_NAME}!\nالمعرف: ${dispId}\nرقم الفاتورة: #${o.id.slice(0,8).toUpperCase()}`)}" >${ic("wa")}🎁 مشاركة الفاتورة كهدية (واتساب)</a>
+    <a class="btn wa block" target="_blank" rel="noopener" href="${wa(`🎁 تم شحن ${o.packages?.name||"الباقة"} (${o.packages?.games?.name||""}) بنجاح عبر ${STORE_NAME}!
+المعرف: ${dispId}
+رقم الفاتورة: #${o.id.slice(0,8).toUpperCase()}`)}" >${ic("wa")}🎁 مشاركة الفاتورة كهدية (واتساب)</a>
     <button class="btn ghost block" data-close type="button">إغلاق</button>`);
   const sh=$("#invShareImgBtn");
   if(sh) sh.onclick=async()=>{
