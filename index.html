@@ -426,6 +426,27 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
 .botchip:active{transform:scale(.97);border-color:var(--pri)}
 .botin{display:flex;gap:8px}
 .botin input{flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--txt);font-family:inherit;font-size:.92rem}
+
+/* Light Theme + Status Bar + Fav Heart + Unit Savings */
+html.light{--bg:#f4f6fb;--bg2:#e8edf7;--card:#ffffff;--card2:#eef2f9;--fg:#0f172a;--txt:#0f172a;--muted:#475569;--line:rgba(15,23,42,.12);--glass:rgba(255,255,255,.88)}
+html.light body{background:linear-gradient(180deg,#f6f8fc 0%,#eaf0f9 100%);color:#0f172a}
+html.light .bar,html.light .bnav{background:rgba(255,255,255,.88)!important;border-color:rgba(15,23,42,.1)!important;box-shadow:0 8px 28px rgba(15,23,42,.08)}
+html.light .item,html.light .pk,html.light .gt,html.light .tr,html.light .stbox,html.light .rev,html.light .faq details,html.light .sheet{background:#ffffff;border-color:rgba(15,23,42,.12);color:#0f172a}
+html.light .hero{background:linear-gradient(145deg,#1e1b4b,#312e81 60%,#1e3a5f)!important;color:#fff}
+html.light input,html.light select,html.light textarea{background:#f1f5f9!important;color:#0f172a!important;border-color:rgba(15,23,42,.16)!important}
+html.light .chipbtn,html.light .ibtn,html.light .fchip{background:rgba(255,255,255,.92);color:#0f172a;border-color:rgba(15,23,42,.14)}
+html.light .fchip[aria-pressed="true"]{background:#0f172a;color:#fff}
+html.light .tk-pill{background:#fff;border-color:rgba(15,23,42,.1);color:#1e293b}
+html.light .brand{color:#0f172a}
+html.light .gt:not(.has-img) .gb small,html.light .muted{color:#475569}
+.top-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.live-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:.78rem;font-weight:700;background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.4);color:var(--ok)}
+.live-pill.off{background:rgba(245,158,11,.12);border-color:rgba(251,191,36,.4);color:#fbbf24}
+.theme-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:99px;font-size:.78rem;font-weight:700;background:var(--card2);border:1px solid var(--line);color:var(--txt);cursor:pointer;font-family:inherit}
+.fav-btn{position:absolute;top:8px;left:8px;z-index:4;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,12,30,.58);color:#fff;display:grid;place-items:center;font-size:.95rem;cursor:pointer;padding:0;line-height:1}
+.fav-btn.on{background:rgba(244,63,94,.9);border-color:#fda4af}
+.gt{position:relative}
+.unit-save{display:block;font-size:.7rem;font-weight:700;color:#34d399;margin-top:2px}
 </style>
 </head>
 <body>
@@ -491,6 +512,10 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
     <div class="sbanner" id="siteBanner" hidden><span id="siteBannerTxt"></span><button type="button" id="siteBannerX" aria-label="إغلاق">×</button></div>
     <div class="flashbar" id="flashBanner" hidden><span id="flashBannerTxt"></span><b id="flashTimer" dir="ltr">00:00:00</b></div>
     <div class="maintbox" id="maintBanner" hidden></div>
+    <div class="top-meta">
+      <span class="live-pill" id="liveStatusPill">🟢 متاح الآن · تنفيذ سريع</span>
+      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="تغيير المظهر">☀️ نهاري</button>
+    </div>
     <div class="hero">
       <canvas id="hero3d" aria-hidden="true"></canvas>
       <div class="art" aria-hidden="true" style="opacity:.18"><svg class="ic"><use href="#i-gem"/></svg><svg class="ic"><use href="#i-coin"/></svg></div>
@@ -529,6 +554,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 40px v
         <button type="button" class="fchip" data-gcat="games" aria-pressed="false">ألعاب</button>
         <button type="button" class="fchip" data-gcat="cards" aria-pressed="false">بطاقات رقمية</button>
         <button type="button" class="fchip" data-gcat="bundles" aria-pressed="false">باقات مجمّعة</button>
+        <button type="button" class="fchip" data-gcat="favs" aria-pressed="false">♥ المفضلة</button>
       </div>
       <div class="games" id="games"></div>
     </div>
@@ -946,14 +972,16 @@ function paintGames(){
     }).join("") : `<div class="empty">لا توجد باقات مجمّعة متاحة حالياً.</div>`;
     return;
   }
-  const list=S.games.filter(g=>(S.gcat==="all" || (S.gcat==="cards" ? g.input_type==="gift_card" : g.input_type!=="gift_card")) && (!key || g.name.toLowerCase().includes(key)));
+  const favs=getFavGames();
+  const list=S.games.filter(g=>(S.gcat==="all" || (S.gcat==="favs" ? favs.includes(g.id) : (S.gcat==="cards" ? g.input_type==="gift_card" : g.input_type!=="gift_card"))) && (!key || g.name.toLowerCase().includes(key)));
   $("#games").innerHTML = list.length ? list.map(g=>{
     const ps=S.packages.filter(p=>p.game_id===g.id).map(p=>Number(p.price_dzd));
     const from = ps.length ? `ابتداءً من ${fmt(Math.min(...ps))}` : "قريباً";
     const img=gImg(g);
+    const isFav=favs.includes(g.id);
     const badge=isFF(g)?"⚡ شحن فوري":isPES(g)?"⚽ كوينز كونامي":"🎮 بطاقة رقمية";
-    return `<button type="button" class="gt${img?" has-img":""}" style="--g:${gTheme(g)}" data-game="${esc(g.id)}">${img?`<img class="gt-img" src="${img}" alt="${esc(g.name)}" loading="lazy">`:`<span class="gi">${ic(gIcon(g))}</span>`}<span class="gt-tag">${badge}</span><span class="gb"><b>${esc(g.name)}</b><small>${from}</small></span><span class="go">${ic("left")}</span></button>`;
-  }).join("") : `<div class="empty" style="grid-column:1/-1">${ic("search")}<div>لا توجد نتائج لبحثك.</div></div>`;
+    return `<button type="button" class="gt${img?" has-img":""}" style="--g:${gTheme(g)}" data-game="${esc(g.id)}"><span class="fav-btn${isFav?" on":""}" role="button" tabindex="0" data-favgame="${esc(g.id)}" aria-label="${isFav?"إزالة من المفضلة":"إضافة للمفضلة"}">${isFav?"♥":"♡"}</span>${img?`<img class="gt-img" src="${img}" alt="${esc(g.name)}" loading="lazy">`:`<span class="gi">${ic(gIcon(g))}</span>`}<span class="gt-tag">${badge}</span><span class="gb"><b>${esc(g.name)}</b><small>${from}</small></span><span class="go">${ic("left")}</span></button>`;
+  }).join("") : `<div class="empty" style="grid-column:1/-1">${ic("search")}<div>${S.gcat==="favs"?"لم تضف أي لعبة للمفضلة بعد. اضغط على ♡ على أي لعبة لحفظها هنا.":"لا توجد نتائج لبحثك."}</div></div>`;
 }
 
 /* ---------- صفحة اللعبة ---------- */
@@ -1068,13 +1096,13 @@ function paintPkgs(){
   const g=curG(), grid=$("#pgrid"); if(!grid) return;
   const ps=S.packages.filter(p=>p.game_id===g.id);
   const popIdx = ps.length >= 4 ? 2 : ps.length >= 2 ? 1 : -1;
-  let bestValId="";
-  if(ps.length>=3){
+  let bestValId="", maxUnitPrice=0;
+  if(ps.length>=2){
     let minU=Infinity;
     ps.forEach(x=>{
       const amt=Number(x.amount||0), ep=effPrice(x);
       const oos=g.input_type==="gift_card" && Object.prototype.hasOwnProperty.call(S.stock,x.id) && S.stock[x.id]<=0;
-      if(!oos && amt>0 && ep>0){ const u=ep/amt; if(u<minU){ minU=u; bestValId=x.id; } }
+      if(!oos && amt>0 && ep>0){ const u=ep/amt; if(u<minU){ minU=u; if(ps.length>=3) bestValId=x.id; } if(u>maxUnitPrice) maxUnitPrice=u; }
     });
   }
   grid.innerHTML = ps.length ? ps.map((p,idx)=>{
@@ -1089,7 +1117,7 @@ function paintPkgs(){
     return `<button type="button" class="pk" data-pick="${esc(p.id)}" aria-pressed="${S.sel.pkgId===p.id}"${outOfStock?' disabled style="opacity:.5;cursor:not-allowed"':""}>
       ${tagTxt?`<span class="tag${isHot?" hot":""}">${esc(tagTxt)}</span>`:""}
       <span class="a">${ic(gIcon(g))}${p.amount?Number(p.amount).toLocaleString("en"):esc(p.name)}</span>
-      <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${(isResP||hasOffer)?`<del style="opacity:.5;font-size:.78rem;margin-inline-end:5px">${fmt(isResP?p.price_dzd:p.old_price_dzd)}</del>`:""}${fmt(ep)}</span></button>`; }).join("")
+      <span class="u">${p.amount?esc(p.name.replace(/^[\d,\s]+/,"")):"&nbsp;"}</span><span class="p">${(isResP||hasOffer)?`<del style="opacity:.5;font-size:.78rem;margin-inline-end:5px">${fmt(isResP?p.price_dzd:p.old_price_dzd)}</del>`:""}${fmt(ep)}</span>${(!outOfStock && maxUnitPrice>0 && Number(p.amount||0)>0 && ep>0 && Math.round((1-(ep/Number(p.amount))/maxUnitPrice)*100)>=3)?`<span class="unit-save">أوفر ${Math.round((1-(ep/Number(p.amount))/maxUnitPrice)*100)}% مقارنة بالأصغر</span>`:""}</button>`; }).join("")
     : `<div class="empty" style="grid-column:1/-1">${ic("gamepad")}<div>لا توجد باقات لهذه اللعبة حالياً.</div></div>`;
   const oosPkgs = ps.filter(p=>g.input_type==="gift_card" && Object.prototype.hasOwnProperty.call(S.stock,p.id) && S.stock[p.id]<=0);
   let oosBox = $("#oosAlertBox");
@@ -2454,6 +2482,10 @@ async function renderAdmin(){
       <button class="btn ${mtOn?"bad":"ghost"}" id="mtTog" data-on="${mtOn?1:0}" type="button">${mtOn?"الصيانة مفعّلة (إيقاف الصيانة)":"تفعيل وضع الصيانة الآن"}</button></div>
       <div class="item"><b>💳 بوابة Chargily (الذهبية / CIB)</b><span class="muted">أوقفها مؤقتاً بضغطة زر إذا كان هناك عطل من مصدر Chargily.</span>
       <button class="btn ${S.cardOn?"ghost":"bad"}" id="chgTog" data-on="${S.cardOn?1:0}" type="button">${S.cardOn?"بوابة Chargily مفعّلة (إيقاف مؤقت)":"بوابة Chargily متوقفة (إعادة تفعيل)"}</button></div>
+      <div class="item"><b>🎨 مولّد ستوري إنستغرام / تيك توك (1080×1920)</b><span class="muted">اختر باقة وولّد صورة إعلانية عمودية جاهزة للنشر بضغطة واحدة.</span>
+      <div class="field"><label for="stPkgSel">الباقة</label><select id="stPkgSel">${S.packages.map(pk=>{ const gg=S.games.find(x=>x.id===pk.game_id); return `<option value="${esc(pk.id)}">${esc((gg?.name||"")+" — "+pk.name+" ("+fmt(pk.price_dzd)+")")}</option>`; }).join("")}</select></div>
+      <div class="field"><label for="stHead">عنوان العرض (اختياري)</label><input id="stHead" maxlength="36" value="عرض اليوم الحصري" placeholder="مثال: شحن فوري بأفضل سعر"></div>
+      <button class="btn primary" id="stGenBtn" type="button">🎨 توليد صورة ستوري الآن</button></div>
       <div class="item"><b>تفعيل / إخفاء الألعاب والبطاقات</b>` + gsRes.map(gm=>`<div class="row"><span>${esc(gm.name)}</span><button type="button" class="mini" data-gtog="${gm.id}" data-act="${gm.is_active?1:0}">${gm.is_active?"مفعّلة (إخفاء)":"معطّلة (تفعيل)"}</button></div>`).join("") + `</div>`;
   } else if(t==="bans"){
     const [flagged, secLogs] = await Promise.all([
@@ -3017,6 +3049,133 @@ if(typeof _gFromUrl!=="undefined" && _gFromUrl){ const dg=S.games.find(x=>x.slug
 
 boot();
 document.addEventListener("change",e=>{ if(e.target.id==="saveId"){ const o=$("#saveOpts"); if(o) o.hidden=!e.target.checked; } });
+
+/* ---------- المظهر، حالة المتجر، المفضلة، ومولّد الستوري ---------- */
+function getFavGames(){ try{ const a=JSON.parse(localStorage.getItem("ais_fav_games")||"[]"); return Array.isArray(a)?a:[]; }catch(_){ return []; } }
+function toggleFavGame(gid){
+  const list=getFavGames(), idx=list.indexOf(gid);
+  if(idx>=0) list.splice(idx,1); else list.push(gid);
+  try{ localStorage.setItem("ais_fav_games", JSON.stringify(list)); }catch(_){}
+  paintGames();
+  toast(idx>=0 ? "تمت الإزالة من المفضلة" : "تمت الإضافة إلى المفضلة ♥");
+}
+function applyTheme(t){
+  const light = t==="light";
+  document.documentElement.classList.toggle("light", light);
+  const b=$("#themeToggleBtn");
+  if(b) b.textContent = light ? "🌙 ليلي" : "☀️ نهاري";
+}
+function initLiveStatus(){
+  const el=$("#liveStatusPill"); if(!el) return;
+  try{
+    const hr=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Algiers",hour:"2-digit",hour12:false}).format(new Date()));
+    const online = hr>=8 || hr<1;
+    el.classList.toggle("off", !online);
+    el.textContent = online ? "🟢 متاح الآن · تنفيذ سريع" : "🌙 خارج أوقات العمل · يُنفّذ صباحاً";
+  }catch(_){}
+}
+function openStoryMaker(pkgId, headline){
+  const pk=S.packages.find(x=>x.id===pkgId); if(!pk) return toast("اختر باقة أولاً",false);
+  const g=S.games.find(x=>x.id===pk.game_id);
+  const W=1080, H=1920, c=document.createElement("canvas"); c.width=W; c.height=H;
+  const ctx=c.getContext("2d");
+  const FONT='"IBM Plex Sans Arabic",system-ui,-apple-system,sans-serif';
+  const rr=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
+
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,"#07091b"); bg.addColorStop(0.5,"#1a1450"); bg.addColorStop(1,"#0b1938");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  const g1=ctx.createRadialGradient(240,340,40,240,340,560);
+  g1.addColorStop(0,"rgba(255,154,31,0.28)"); g1.addColorStop(1,"rgba(255,154,31,0)");
+  ctx.fillStyle=g1; ctx.fillRect(0,0,W,H);
+  const g2=ctx.createRadialGradient(840,1480,40,840,1480,580);
+  g2.addColorStop(0,"rgba(56,189,248,0.24)"); g2.addColorStop(1,"rgba(56,189,248,0)");
+  ctx.fillStyle=g2; ctx.fillRect(0,0,W,H);
+
+  // Brand top emblem
+  ctx.save(); ctx.translate(W/2,240);
+  const lg=ctx.createLinearGradient(-72,-72,72,72); lg.addColorStop(0,"#ffb627"); lg.addColorStop(1,"#ff5c1a");
+  rr(-72,-72,144,144,38); ctx.fillStyle=lg; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0,-38); ctx.lineTo(40,-8); ctx.lineTo(0,40); ctx.lineTo(-40,-8); ctx.closePath();
+  ctx.fillStyle="#7dd3fc"; ctx.fill(); ctx.restore();
+  ctx.textAlign="center"; ctx.direction="ltr"; ctx.fillStyle="#ffffff"; ctx.font=`700 56px ${FONT}`;
+  ctx.fillText(STORE_NAME, W/2, 396);
+
+  // Headline pill
+  rr(W/2-280,468,560,84,42);
+  ctx.fillStyle="rgba(255,182,39,0.18)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,194,71,0.68)"; ctx.lineWidth=3; ctx.stroke();
+  ctx.direction="rtl"; ctx.fillStyle="#fde68a"; ctx.font=`700 36px ${FONT}`;
+  ctx.fillText((headline||"عرض اليوم الحصري").slice(0,32), W/2, 523);
+
+  // Main offer card
+  rr(86,630,W-172,700,48);
+  ctx.fillStyle="rgba(18,22,52,0.88)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.18)"; ctx.lineWidth=3; ctx.stroke();
+  ctx.direction="rtl"; ctx.fillStyle="#a5b4fc"; ctx.font=`600 42px ${FONT}`;
+  ctx.fillText(g?.name || "شحن رقمي", W/2, 760);
+  ctx.fillStyle="#ffffff"; ctx.font=`700 72px ${FONT}`;
+  ctx.fillText(pk.name || "", W/2, 890);
+
+  // Big price badge (separated LTR number + Arabic unit)
+  rr(180,990,W-360,210,36);
+  const pg=ctx.createLinearGradient(180,990,W-180,1200);
+  pg.addColorStop(0,"#ff9a1f"); pg.addColorStop(1,"#ff5c1a");
+  ctx.fillStyle=pg; ctx.fill();
+  const prNum=Number(effPrice(pk)).toLocaleString("en-US");
+  ctx.direction="ltr"; ctx.font=`700 96px ${FONT}`;
+  const nw=ctx.measureText(prNum).width;
+  const uw=110, totW=nw+18+uw, sx=W/2-totW/2;
+  ctx.textAlign="left"; ctx.fillStyle="#0f172a";
+  ctx.fillText(prNum, sx, 1126);
+  ctx.direction="rtl"; ctx.font=`700 58px ${FONT}`;
+  ctx.fillText("دج", sx+nw+18, 1120);
+
+  // Trust features
+  ctx.textAlign="center"; ctx.direction="rtl"; ctx.fillStyle="#e2e8f0"; ctx.font=`600 36px ${FONT}`;
+  ctx.fillText("شحن رسمي بالـ ID فقط  ·  تسليم سريع", W/2, 1460);
+  ctx.fillStyle="#94a3b8"; ctx.font=`500 30px ${FONT}`;
+  ctx.fillText("بريدي موب  ·  CCP  ·  فليكسي  ·  الذهبية / CIB", W/2, 1530);
+
+  // Footer CTA pill
+  rr(160,1640,W-320,118,59);
+  ctx.fillStyle="rgba(255,255,255,0.12)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.34)"; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.direction="ltr"; ctx.fillStyle="#ffffff"; ctx.font=`700 44px ${FONT}`;
+  ctx.fillText("abouisaacstore.com", W/2, 1714);
+
+  const url=c.toDataURL("image/png");
+  showModal(`<h3>صورة ستوري جاهزة (1080×1920)</h3>
+    <img src="${url}" alt="صورة ستوري" style="width:100%;max-height:56vh;object-fit:contain;border-radius:16px;border:1px solid var(--line)">
+    <a class="btn primary block" href="${url}" download="story-${esc(pk.id.slice(0,8))}.png">تحميل الصورة (PNG)</a>
+    <button class="btn ghost block" id="stShareBtn" type="button">📤 مشاركة مباشرة</button>
+    <button class="btn ghost block" data-close type="button">إغلاق</button>`);
+  const sh=$("#stShareBtn");
+  if(sh) sh.onclick=async()=>{
+    try{
+      const blob=await (await fetch(url)).blob();
+      const file=new File([blob], `story-${pk.id.slice(0,8)}.png`, {type:"image/png"});
+      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:STORE_NAME}); return; }
+    }catch(_){}
+    toast("اضغط على «تحميل الصورة (PNG)» لحفظها ونشرها");
+  };
+}
+document.addEventListener("click", e=>{
+  const fav=e.target.closest("[data-favgame]");
+  if(fav){ e.preventDefault(); e.stopPropagation(); toggleFavGame(fav.dataset.favgame); return; }
+  if(e.target.closest("#themeToggleBtn")){
+    const nxt=document.documentElement.classList.contains("light")?"dark":"light";
+    try{ localStorage.setItem("ais_theme", nxt); }catch(_){}
+    applyTheme(nxt); return;
+  }
+  if(e.target.closest("#stGenBtn")){
+    openStoryMaker($("#stPkgSel")?.value, $("#stHead")?.value); return;
+  }
+}, true);
+try{ applyTheme(localStorage.getItem("ais_theme")||"dark"); }catch(_){}
+initLiveStatus();
+setInterval(initLiveStatus, 60000);
+
 </script>
 </body>
 </html>
