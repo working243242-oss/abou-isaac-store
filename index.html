@@ -513,7 +513,7 @@ html.light .gt:not(.has-img) .gb small,html.light .muted{color:#475569}
     <div class="flashbar" id="flashBanner" hidden><span id="flashBannerTxt"></span><b id="flashTimer" dir="ltr">00:00:00</b></div>
     <div class="maintbox" id="maintBanner" hidden></div>
     <div class="top-meta">
-      <span class="live-pill" id="liveStatusPill">🟢 متاح الآن · تنفيذ سريع</span>
+      <span class="live-pill" id="liveStatusPill">🟢 تلقائي 24/7 · الدعم والتأكيد اليدوي متاح</span>
       <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="تغيير المظهر">☀️ نهاري</button>
     </div>
     <div class="hero">
@@ -1405,7 +1405,7 @@ async function openPay(orderId){
   else body=`<b>أرسل فليكسي بقيمة ${fmt(o.total_price)} إلى الرقم:</b>${prow("الرقم",ACCOUNT.flexy)}<span class="muted">المبلغ يشمل رسوم التحويل. بعد الإرسال أكّد الدفع على واتساب.</span>`;
   const txt = wa(`طلب رقم ${o.id.slice(0,8)} - ${name}\nالمبلغ: ${fmt(o.total_price)}\nطريقة الدفع: ${PAY[m]}`);
   showModal(`<h3>أكمل الدفع</h3><div class="muted">${esc(name)} · ${fmt(o.total_price)}</div><div class="payinfo">${body}</div>
-    ${manual?`<div class="pes-note">${ic("doc")}<span>تأكد أن صورة الوصل واضحة وتُظهر <b>المبلغ والتاريخ ورقم العملية</b> لتسريع القبول (فحص تلقائي v2 🛡️).</span></div><div class="field"><label for="rcFile">صورة الوصل</label><input id="rcFile" type="file" accept="image/*"></div>
+    ${manual?`${(()=>{ const st=dzManualStatus(); return !st.online ? `<div class="pes-note" style="border-color:rgba(251,191,36,.4);background:rgba(245,158,11,.1)"><span>⏱️ التأكيد اليدوي متاح من <b>17:00 إلى 00:00</b> (بعد <b dir="ltr">${st.shortEta}</b>) — ارفع وصلك الآن وسيُراجع فور فتح الدعم، بينما الدفع بالمحفظة أو البطاقة فوري 24/7.</span></div>` : ""; })()}<div class="pes-note">${ic("doc")}<span>تأكد أن صورة الوصل واضحة وتُظهر <b>المبلغ والتاريخ ورقم العملية</b> لتسريع القبول (فحص تلقائي v2 🛡️).</span></div><div class="field"><label for="rcFile">صورة الوصل</label><input id="rcFile" type="file" accept="image/*"></div>
       <div class="field"><label for="rcRef">رقم العملية (اختياري، يسرّع القبول)</label><input id="rcRef" dir="ltr" autocomplete="off"></div>
       <p class="err" id="rcErr" hidden></p><button class="btn primary block" id="rcSend" type="button">إرسال الوصل</button>`:""}
     <a class="btn ${manual?"ghost":"wa"} block" target="_blank" rel="noopener" href="${txt}">${ic("wa")}${manual?"أرسل الوصل أيضاً على واتساب":m==="crypto"?"أرسل إثبات التحويل على واتساب":"أكّد الدفع على واتساب"}</a>
@@ -3065,14 +3065,25 @@ function applyTheme(t){
   const b=$("#themeToggleBtn");
   if(b) b.textContent = light ? "🌙 ليلي" : "☀️ نهاري";
 }
+function dzManualStatus(){
+  try{
+    const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Algiers",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date());
+    const hr=Number((parts.find(x=>x.type==="hour")||{}).value||0)%24;
+    const mn=Number((parts.find(x=>x.type==="minute")||{}).value||0);
+    if(hr>=17 && hr<24) return { online:true, label:"🟢 تلقائي 24/7 · الدعم والتأكيد اليدوي متاح", shortEta:"" };
+    const rem=Math.max(1, (17*60)-(hr*60+mn));
+    const hh=String(Math.floor(rem/60)).padStart(2,"0"), mm=String(rem%60).padStart(2,"0");
+    const eta=`${hh}:${mm}`;
+    return { online:false, label:`⚡ تلقائي 24/7 · التأكيد اليدوي بعد ${eta}`, shortEta:eta };
+  }catch(_){
+    return { online:true, label:"🟢 تلقائي 24/7 · الدعم والتأكيد اليدوي متاح", shortEta:"" };
+  }
+}
 function initLiveStatus(){
   const el=$("#liveStatusPill"); if(!el) return;
-  try{
-    const hr=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Algiers",hour:"2-digit",hour12:false}).format(new Date()));
-    const online = hr>=8 || hr<1;
-    el.classList.toggle("off", !online);
-    el.textContent = online ? "🟢 متاح الآن · تنفيذ سريع" : "🌙 خارج أوقات العمل · يُنفّذ صباحاً";
-  }catch(_){}
+  const st=dzManualStatus();
+  el.classList.toggle("off", !st.online);
+  el.textContent = st.label;
 }
 function openStoryMaker(pkgId, headline){
   const pk=S.packages.find(x=>x.id===pkgId); if(!pk) return toast("اختر باقة أولاً",false);
