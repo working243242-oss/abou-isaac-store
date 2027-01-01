@@ -1458,15 +1458,6 @@ async function openPay(orderId){
 function openPolicy(k){
   const p=POLICIES[k]; if(!p) return;
   showModal(`<h3>${p.t}</h3><div class="pol">${p.b.map(x=>`<p>${esc(x)}</p>`).join("")}</div><a class="btn wa block" target="_blank" rel="noopener" href="${wa("مرحباً، عندي سؤال بخصوص: "+p.t)}">${ic("wa")}اسألنا على واتساب</a><button class="btn ghost block" data-close type="button">إغلاق</button>`);
-  const sh=$("#invShareImgBtn");
-  if(sh) sh.onclick=async()=>{
-    try{
-      const blob=await (await fetch(url)).blob();
-      const file=new File([blob], `abou-isaac-${o.id.slice(0,8)}.png`, {type:"image/png"});
-      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:`فاتورة #${o.id.slice(0,8)}`, text:`تم الشحن بنجاح عبر ${STORE_NAME}`}); return; }
-    }catch(_){}
-    toast("اضغط على «تحميل الفاتورة كصورة» لحفظها ومشاركتها");
-  };
 }
 
 /* ---------- الطلبات ---------- */
@@ -2001,12 +1992,15 @@ function openOrderInvoice(orderId){
   const url=c.toDataURL("image/png");
   showModal(`<h3>فاتورة الطلب <span dir="ltr" style="color:var(--accent);font-family:${MONO}">#${esc(o.id.slice(0,8).toUpperCase())}</span></h3>
     <img src="${url}" alt="فاتورة الطلب" style="width:100%;max-height:58vh;object-fit:contain;border-radius:18px;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45)">
-    <a class="btn primary block" href="${url}" download="abou-isaac-${esc(o.id.slice(0,8))}.png">تحميل الفاتورة كصورة</a>
+    <a class="btn primary block" href="${url}" download="abou-isaac-${esc(o.id.slice(0,8))}.png">تحميل الفاتورة كصورة (PNG)</a>
+    <button class="btn ghost block" id="invPdfBtn" type="button">📄 طباعة / حفظ الفاتورة كـ PDF</button>
     <button class="btn ghost block" id="invShareImgBtn" type="button">📤 مشاركة صورة الفاتورة</button>
     <a class="btn wa block" target="_blank" rel="noopener" href="${wa(`🎁 ${gift?.to?`هدية إلى ${gift.to}!\n`:""}${gift?.msg?`«${gift.msg}»\n`:""}تم شحن ${o.packages?.name||"الباقة"} (${o.packages?.games?.name||""}) بنجاح عبر ${STORE_NAME}!
 المعرف: ${dispId}
 رقم الفاتورة: #${o.id.slice(0,8).toUpperCase()}`)}" >${ic("wa")}🎁 مشاركة الفاتورة كهدية (واتساب)</a>
     <button class="btn ghost block" data-close type="button">إغلاق</button>`);
+  const pb=$("#invPdfBtn");
+  if(pb) pb.onclick=()=>openPrintImage(url, `فاتورة #${o.id.slice(0,8).toUpperCase()}`);
   const sh=$("#invShareImgBtn");
   if(sh) sh.onclick=async()=>{
     try{
@@ -2543,7 +2537,10 @@ async function renderAdmin(){
       <div class="item">
         <div class="row"><span class="muted">صافي ربح اليوم (تقديري)</span><b style="color:var(--ok)">${fmt(Math.max(0,todayGross-todayCost))}</b></div>
         <div class="row"><span class="muted">إجمالي آخر ${rows.length} يوم (${cnt} طلب)</span><b style="font-size:1.15rem">${fmt(sum)}</b></div>
-        <button class="btn ghost sm" id="csvSalesBtn" type="button">📥 تصدير المبيعات والأرباح (Excel / CSV)</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+          <button class="btn primary sm" id="pdfSalesBtn" type="button">📄 تقرير الأرباح الاحترافي (صورة / PDF)</button>
+          <button class="btn ghost sm" id="csvSalesBtn" type="button">📥 تصدير Excel / CSV</button>
+        </div>
       </div>
       ${top3.length?`<div class="item"><b>🏆 أكثر الباقات تحقيقاً للربح</b>${top3.map(([n,v])=>`<div class="row"><span class="muted">${esc(n)} (${v.c} طلب)</span><b style="color:var(--ok)">${fmt(v.p)}</b></div>`).join("")}</div>`:""}
       ${payTop.length?`<div class="item"><b>💳 طرق الدفع الأكثر استخداماً</b>${payTop.map(([m,c])=>`<div class="row"><span class="muted">${esc(PAY[m]||m)}</span><b>${fmt(payRev[m]||0)} · ${c} (${Math.round(c*100/totalComp)}%)</b></div>`).join("")}</div>`:""}`
@@ -3085,6 +3082,201 @@ function initLiveStatus(){
   el.classList.toggle("off", !st.online);
   el.textContent = st.label;
 }
+function openPrintImage(dataUrl, title){
+  const w=window.open("","_blank");
+  if(!w) return toast("اسمح بفتح النوافذ المنبثقة لطباعة/حفظ PDF",false);
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title||STORE_NAME)}</title><style>body{margin:0;background:#070a18;display:grid;place-items:center;min-height:100vh}img{max-width:100%;max-height:100vh;height:auto;display:block}@media print{body{background:#fff}img{max-width:100%;max-height:100%;page-break-inside:avoid}}</style></head><body><img src="${dataUrl}" onload="setTimeout(function(){window.print()},250)"></body></html>`);
+  w.document.close();
+}
+
+function openSalesReportCard(){
+  const rows=S.admSalesComp||[];
+  if(!rows.length) return toast("لا توجد مبيعات مكتملة لإنشاء التقرير",false);
+  const W=1080, H=1540, c=document.createElement("canvas"); c.width=W; c.height=H;
+  const ctx=c.getContext("2d");
+  const FONT='"IBM Plex Sans Arabic",system-ui,-apple-system,sans-serif';
+  const MONO='ui-monospace,Menlo,Consolas,monospace';
+  const rr=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
+
+  // Compute live metrics
+  let totalRev=0, totalCost=0;
+  const byPkg={}, byPay={}, byDay={};
+  rows.forEach(o=>{
+    const pr=Number(o.total_price||0), cs=Number(o.packages?.cost_dzd||0);
+    const prof=Math.max(0, pr-cs);
+    totalRev+=pr; totalCost+=cs;
+    const pn=o.packages?.name||"طلب رقمي";
+    if(!byPkg[pn]) byPkg[pn]={c:0,rev:0,prof:0};
+    byPkg[pn].c++; byPkg[pn].rev+=pr; byPkg[pn].prof+=prof;
+    const pm=o.payment_method||"other";
+    if(!byPay[pm]) byPay[pm]={c:0,rev:0};
+    byPay[pm].c++; byPay[pm].rev+=pr;
+    const d=String(o.created_at||"").slice(5,10);
+    if(d) byDay[d]=(byDay[d]||0)+pr;
+  });
+  const netProfit=Math.max(0, totalRev-totalCost);
+  const topPkgs=Object.entries(byPkg).sort((a,b)=>b[1].prof-a[1].prof).slice(0,5);
+  const topPays=Object.entries(byPay).sort((a,b)=>b[1].rev-a[1].rev).slice(0,5);
+  const days=Object.entries(byDay).sort((a,b)=>a[0].localeCompare(b[0])).slice(-7);
+  const marginPct=totalRev>0?Math.round((netProfit/totalRev)*100):0;
+
+  // Executive backdrop + subtle dot grid
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,"#050814"); bg.addColorStop(0.45,"#0d1430"); bg.addColorStop(1,"#060b1b");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="rgba(255,255,255,0.025)";
+  for(let gy=40;gy<H;gy+=44){ for(let gx=40;gx<W;gx+=44){ ctx.fillRect(gx,gy,2,2); } }
+  const gl1=ctx.createRadialGradient(180,160,30,180,160,460);
+  gl1.addColorStop(0,"rgba(56,189,248,0.16)"); gl1.addColorStop(1,"rgba(56,189,248,0)");
+  ctx.fillStyle=gl1; ctx.fillRect(0,0,W,H);
+  const gl2=ctx.createRadialGradient(920,1240,30,920,1240,480);
+  gl2.addColorStop(0,"rgba(245,158,11,0.14)"); gl2.addColorStop(1,"rgba(245,158,11,0)");
+  ctx.fillStyle=gl2; ctx.fillRect(0,0,W,H);
+
+  // Outer card frame
+  rr(44,44,W-88,H-88,36);
+  ctx.fillStyle="rgba(16,21,46,0.92)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.13)"; ctx.lineWidth=2; ctx.stroke();
+  const topStripe=ctx.createLinearGradient(44,0,W-44,0);
+  topStripe.addColorStop(0,"#f59e0b"); topStripe.addColorStop(0.5,"#38bdf8"); topStripe.addColorStop(1,"#10b981");
+  rr(88,44,W-176,8,4); ctx.fillStyle=topStripe; ctx.fill();
+
+  // Header
+  ctx.save(); ctx.translate(W-132,130);
+  const lg=ctx.createLinearGradient(-38,-38,38,38); lg.addColorStop(0,"#ffb627"); lg.addColorStop(1,"#ff5c1a");
+  rr(-38,-38,76,76,20); ctx.fillStyle=lg; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(22,-4); ctx.lineTo(0,22); ctx.lineTo(-22,-4); ctx.closePath();
+  ctx.fillStyle="#7dd3fc"; ctx.fill(); ctx.restore();
+
+  ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#ffffff"; ctx.font=`700 36px ${FONT}`;
+  ctx.fillText("التقرير المالي للمبيعات والأرباح", W-196, 124);
+  ctx.direction="ltr"; ctx.textAlign="right"; ctx.fillStyle="#94a3b8"; ctx.font=`500 22px ${FONT}`;
+  const dzNow=new Date().toLocaleString("en-GB",{timeZone:"Africa/Algiers",dateStyle:"medium",timeStyle:"short"});
+  ctx.fillText(`${STORE_NAME}  ·  ${dzNow}`, W-196, 160);
+
+  // Subtle badge left
+  rr(84,104,200,52,26);
+  ctx.fillStyle="rgba(16,185,129,0.14)"; ctx.fill();
+  ctx.strokeStyle="rgba(52,211,153,0.45)"; ctx.lineWidth=1.8; ctx.stroke();
+  ctx.direction="rtl"; ctx.textAlign="center"; ctx.fillStyle="#6ee7b7"; ctx.font=`700 21px ${FONT}`;
+  ctx.fillText(`هامش ربح ${marginPct}%`, 184, 138);
+
+  // Divider
+  ctx.strokeStyle="rgba(255,255,255,0.10)"; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(84,202); ctx.lineTo(W-84,202); ctx.stroke();
+
+  // 3 KPI Cards
+  const kpiGap=18, kpiW=(W-168-kpiGap*2)/3, kpiY=232, kpiH=156;
+  const kpis=[
+    ["الطلبات المكتملة", String(rows.length), "طلب", "#fbbf24"],
+    ["صافي الربح التقديري", netProfit.toLocaleString("en-US"), "دج", "#34d399"],
+    ["إجمالي المبيعات", totalRev.toLocaleString("en-US"), "دج", "#38bdf8"]
+  ];
+  kpis.forEach(([lbl,num,unit,col],i)=>{
+    const kx=84+i*(kpiW+kpiGap);
+    rr(kx,kpiY,kpiW,kpiH,24);
+    ctx.fillStyle="rgba(255,255,255,0.045)"; ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,0.10)"; ctx.lineWidth=1.5; ctx.stroke();
+    rr(kx+24,kpiY,kpiW-48,5,3); ctx.fillStyle=col; ctx.fill();
+    ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#9da4c9"; ctx.font=`500 20px ${FONT}`;
+    ctx.fillText(lbl, kx+kpiW-22, kpiY+46);
+    // Separated LTR number + RTL unit
+    ctx.direction="ltr"; ctx.textAlign="right"; ctx.fillStyle=col; ctx.font=`700 40px ${FONT}`;
+    ctx.fillText(num, kx+kpiW-22, kpiY+104);
+    ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#cbd5e1"; ctx.font=`600 19px ${FONT}`;
+    ctx.fillText(unit, kx+kpiW-22, kpiY+136);
+  });
+
+  // Daily Revenue Mini Bar Chart
+  const chY=420, chH=270;
+  rr(84,chY,W-168,chH,24);
+  ctx.fillStyle="rgba(255,255,255,0.035)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.09)"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#e2e8f0"; ctx.font=`700 24px ${FONT}`;
+  ctx.fillText("تطوّر المبيعات (آخر الأيام النشطة)", W-116, chY+44);
+  if(days.length){
+    const maxV=Math.max(1, ...days.map(x=>x[1]));
+    const plotX=124, plotW=W-248, plotBase=chY+chH-48, maxBarH=132;
+    const slot=plotW/days.length, bw=Math.min(68, slot*0.58);
+    days.forEach(([d,v],idx)=>{
+      const bh=Math.max(14, Math.round((v/maxV)*maxBarH));
+      const bx=plotX+idx*slot+(slot-bw)/2, by=plotBase-bh;
+      const bgb=ctx.createLinearGradient(0,by,0,plotBase);
+      bgb.addColorStop(0,"#38bdf8"); bgb.addColorStop(1,"#4f46e5");
+      rr(bx,by,bw,bh,10); ctx.fillStyle=bgb; ctx.fill();
+      ctx.direction="ltr"; ctx.textAlign="center"; ctx.fillStyle="#cbd5e1"; ctx.font=`600 16px ${MONO}`;
+      ctx.fillText(v>=1000?`${(v/1000).toFixed(1)}k`:String(Math.round(v)), bx+bw/2, by-10);
+      ctx.fillStyle="#8b95bb"; ctx.font=`500 16px ${MONO}`;
+      ctx.fillText(d, bx+bw/2, plotBase+24);
+    });
+  }
+
+  // Top 5 Profitable Packages Table
+  const tbY=722, tbH=360;
+  rr(84,tbY,W-168,tbH,24);
+  ctx.fillStyle="rgba(255,255,255,0.035)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.09)"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#fde68a"; ctx.font=`700 24px ${FONT}`;
+  ctx.fillText("أكثر الباقات تحقيقاً للربح", W-116, tbY+46);
+  let ry=tbY+82;
+  topPkgs.forEach(([name,v],i)=>{
+    if(i>0){ ctx.strokeStyle="rgba(255,255,255,0.07)"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(116,ry-10); ctx.lineTo(W-116,ry-10); ctx.stroke(); }
+    ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#f1f5f9"; ctx.font=`600 22px ${FONT}`;
+    const nm=name.length>26?name.slice(0,25)+"…":name;
+    ctx.fillText(`${i+1}. ${nm}`, W-116, ry+22);
+    ctx.fillStyle="#94a3b8"; ctx.font=`500 19px ${FONT}`;
+    ctx.fillText(`${v.c} طلب`, 360, ry+22);
+    ctx.direction="ltr"; ctx.textAlign="left"; ctx.fillStyle="#34d399"; ctx.font=`700 23px ${FONT}`;
+    const pn=v.prof.toLocaleString("en-US"); const pw=ctx.measureText(pn).width;
+    ctx.fillText(pn, 118, ry+22);
+    ctx.direction="rtl"; ctx.fillStyle="#a7f3d0"; ctx.font=`600 18px ${FONT}`;
+    ctx.fillText("دج", 118+pw+8, ry+22);
+    ry+=54;
+  });
+
+  // Payment Methods Breakdown with progress bars
+  const pmY=1114, pmH=290;
+  rr(84,pmY,W-168,pmH,24);
+  ctx.fillStyle="rgba(255,255,255,0.035)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.09)"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#e2e8f0"; ctx.font=`700 24px ${FONT}`;
+  ctx.fillText("توزيع طرق الدفع", W-116, pmY+44);
+  let py=pmY+78;
+  topPays.forEach(([m,v])=>{
+    const pct=totalRev>0?Math.round((v.rev/totalRev)*100):0;
+    ctx.direction="rtl"; ctx.textAlign="right"; ctx.fillStyle="#cbd5e1"; ctx.font=`600 20px ${FONT}`;
+    ctx.fillText(`${PAY[m]||m} (${v.c})`, W-116, py+16);
+    ctx.direction="ltr"; ctx.textAlign="left"; ctx.fillStyle="#fbbf24"; ctx.font=`700 20px ${FONT}`;
+    ctx.fillText(`${v.rev.toLocaleString("en-US")} DZD · ${pct}%`, 116, py+16);
+    rr(116,py+26,W-232,10,5); ctx.fillStyle="rgba(255,255,255,0.08)"; ctx.fill();
+    rr(116,py+26,Math.max(12,(W-232)*(pct/100)),10,5);
+    const pg=ctx.createLinearGradient(116,0,W-116,0); pg.addColorStop(0,"#f59e0b"); pg.addColorStop(1,"#38bdf8");
+    ctx.fillStyle=pg; ctx.fill();
+    py+=44;
+  });
+
+  // Footer
+  ctx.textAlign="center"; ctx.direction="ltr"; ctx.fillStyle="#64748b"; ctx.font=`500 20px ${MONO}`;
+  ctx.fillText(`abouisaacstore.com  ·  CONFIDENTIAL ADMIN REPORT  ·  ${STORE_PHONE}`, W/2, H-84);
+
+  const url=c.toDataURL("image/png");
+  showModal(`<h3>تقرير المبيعات والأرباح الاحترافي</h3>
+    <img src="${url}" alt="تقرير الأرباح" style="width:100%;max-height:58vh;object-fit:contain;border-radius:16px;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45)">
+    <a class="btn primary block" href="${url}" download="abou-isaac-report.png">تحميل التقرير كصورة عالية الدقة (PNG)</a>
+    <button class="btn ghost block" id="repPdfBtn" type="button">📄 طباعة / حفظ التقرير كـ PDF</button>
+    <button class="btn ghost block" id="repShareBtn" type="button">📤 مشاركة التقرير</button>
+    <button class="btn ghost block" data-close type="button">إغلاق</button>`);
+  const rp=$("#repPdfBtn"); if(rp) rp.onclick=()=>openPrintImage(url, "تقرير المبيعات والأرباح - Abou Isaac Store");
+  const rs=$("#repShareBtn"); if(rs) rs.onclick=async()=>{
+    try{
+      const blob=await (await fetch(url)).blob();
+      const file=new File([blob], "abou-isaac-report.png", {type:"image/png"});
+      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"تقرير المبيعات والأرباح"}); return; }
+    }catch(_){}
+    toast("اضغط «تحميل التقرير كصورة عالية الدقة» لحفظه ومشاركته");
+  };
+}
+
 function openStoryMaker(pkgId, headline){
   const pk=S.packages.find(x=>x.id===pkgId); if(!pk) return toast("اختر باقة أولاً",false);
   const g=S.games.find(x=>x.id===pk.game_id);
@@ -3093,74 +3285,131 @@ function openStoryMaker(pkgId, headline){
   const FONT='"IBM Plex Sans Arabic",system-ui,-apple-system,sans-serif';
   const rr=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
 
+  // Rich cinematic esports backdrop
   const bg=ctx.createLinearGradient(0,0,W,H);
-  bg.addColorStop(0,"#07091b"); bg.addColorStop(0.5,"#1a1450"); bg.addColorStop(1,"#0b1938");
+  bg.addColorStop(0,"#050716"); bg.addColorStop(0.45,"#151042"); bg.addColorStop(1,"#06132d");
   ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
-  const g1=ctx.createRadialGradient(240,340,40,240,340,560);
-  g1.addColorStop(0,"rgba(255,154,31,0.28)"); g1.addColorStop(1,"rgba(255,154,31,0)");
+
+  // Perspective grid lines (subtle)
+  ctx.strokeStyle="rgba(129,140,248,0.08)"; ctx.lineWidth=1.5;
+  for(let gx=-100;gx<=W+100;gx+=90){ ctx.beginPath(); ctx.moveTo(W/2,640); ctx.lineTo(gx,H); ctx.stroke(); }
+  for(let gy=760;gy<H;gy+=110){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+
+  // Volumetric corner glows
+  const g1=ctx.createRadialGradient(200,320,30,200,320,620);
+  g1.addColorStop(0,"rgba(255,148,26,0.34)"); g1.addColorStop(1,"rgba(255,148,26,0)");
   ctx.fillStyle=g1; ctx.fillRect(0,0,W,H);
-  const g2=ctx.createRadialGradient(840,1480,40,840,1480,580);
-  g2.addColorStop(0,"rgba(56,189,248,0.24)"); g2.addColorStop(1,"rgba(56,189,248,0)");
+  const g2=ctx.createRadialGradient(880,1480,30,880,1480,640);
+  g2.addColorStop(0,"rgba(56,189,248,0.30)"); g2.addColorStop(1,"rgba(56,189,248,0)");
   ctx.fillStyle=g2; ctx.fillRect(0,0,W,H);
 
-  // Brand top emblem
-  ctx.save(); ctx.translate(W/2,240);
-  const lg=ctx.createLinearGradient(-72,-72,72,72); lg.addColorStop(0,"#ffb627"); lg.addColorStop(1,"#ff5c1a");
-  rr(-72,-72,144,144,38); ctx.fillStyle=lg; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(0,-38); ctx.lineTo(40,-8); ctx.lineTo(0,40); ctx.lineTo(-40,-8); ctx.closePath();
+  // Top frosted brand pill
+  rr(W/2-290,152,580,116,58);
+  ctx.fillStyle="rgba(255,255,255,0.07)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.20)"; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.save(); ctx.translate(W/2-215,210);
+  ctx.shadowColor="rgba(255,140,26,0.55)"; ctx.shadowBlur=22;
+  const lg=ctx.createLinearGradient(-36,-36,36,36); lg.addColorStop(0,"#ffb627"); lg.addColorStop(1,"#ff5c1a");
+  rr(-36,-36,72,72,20); ctx.fillStyle=lg; ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(22,-4); ctx.lineTo(0,22); ctx.lineTo(-22,-4); ctx.closePath();
   ctx.fillStyle="#7dd3fc"; ctx.fill(); ctx.restore();
-  ctx.textAlign="center"; ctx.direction="ltr"; ctx.fillStyle="#ffffff"; ctx.font=`700 56px ${FONT}`;
-  ctx.fillText(STORE_NAME, W/2, 396);
+  ctx.direction="ltr"; ctx.textAlign="center"; ctx.fillStyle="#ffffff"; ctx.font=`700 44px ${FONT}`;
+  ctx.fillText(STORE_NAME, W/2+32, 226);
 
-  // Headline pill
-  rr(W/2-280,468,560,84,42);
-  ctx.fillStyle="rgba(255,182,39,0.18)"; ctx.fill();
-  ctx.strokeStyle="rgba(255,194,71,0.68)"; ctx.lineWidth=3; ctx.stroke();
-  ctx.direction="rtl"; ctx.fillStyle="#fde68a"; ctx.font=`700 36px ${FONT}`;
-  ctx.fillText((headline||"عرض اليوم الحصري").slice(0,32), W/2, 523);
+  // Dynamic glossy headline badge
+  rr(W/2-300,326,600,90,45);
+  const hb=ctx.createLinearGradient(W/2-300,326,W/2+300,416);
+  hb.addColorStop(0,"rgba(245,158,11,0.25)"); hb.addColorStop(1,"rgba(234,88,12,0.22)");
+  ctx.fillStyle=hb; ctx.fill();
+  ctx.strokeStyle="rgba(253,224,71,0.72)"; ctx.lineWidth=3; ctx.stroke();
+  ctx.direction="rtl"; ctx.fillStyle="#fef08a"; ctx.font=`700 38px ${FONT}`;
+  ctx.fillText((headline||"عرض اليوم الحصري").slice(0,30), W/2, 384);
 
-  // Main offer card
-  rr(86,630,W-172,700,48);
-  ctx.fillStyle="rgba(18,22,52,0.88)"; ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,0.18)"; ctx.lineWidth=3; ctx.stroke();
-  ctx.direction="rtl"; ctx.fillStyle="#a5b4fc"; ctx.font=`600 42px ${FONT}`;
-  ctx.fillText(g?.name || "شحن رقمي", W/2, 760);
-  ctx.fillStyle="#ffffff"; ctx.font=`700 72px ${FONT}`;
-  ctx.fillText(pk.name || "", W/2, 890);
+  // 3D Glass Hero Showcase Card
+  ctx.save(); ctx.shadowColor="rgba(0,0,0,0.55)"; ctx.shadowBlur=60; ctx.shadowOffsetY=24;
+  rr(76,496,W-152,820,52);
+  const cg=ctx.createLinearGradient(76,496,76,1316);
+  cg.addColorStop(0,"rgba(30,36,80,0.92)"); cg.addColorStop(1,"rgba(12,16,42,0.96)");
+  ctx.fillStyle=cg; ctx.fill(); ctx.restore();
+  rr(76,496,W-152,820,52); ctx.strokeStyle="rgba(255,255,255,0.20)"; ctx.lineWidth=3; ctx.stroke();
+  // Specular top accent line
+  const sp=ctx.createLinearGradient(160,0,W-160,0);
+  sp.addColorStop(0,"rgba(255,182,39,0)"); sp.addColorStop(0.5,"#fde68a"); sp.addColorStop(1,"rgba(56,189,248,0)");
+  rr(160,496,W-320,7,4); ctx.fillStyle=sp; ctx.fill();
 
-  // Big price badge (separated LTR number + Arabic unit)
-  rr(180,990,W-360,210,36);
-  const pg=ctx.createLinearGradient(180,990,W-180,1200);
-  pg.addColorStop(0,"#ff9a1f"); pg.addColorStop(1,"#ff5c1a");
-  ctx.fillStyle=pg; ctx.fill();
+  // Game pill + title
+  rr(W/2-190,564,380,60,30);
+  ctx.fillStyle="rgba(56,189,248,0.16)"; ctx.fill();
+  ctx.strokeStyle="rgba(56,189,248,0.48)"; ctx.lineWidth=2; ctx.stroke();
+  ctx.direction="rtl"; ctx.textAlign="center"; ctx.fillStyle="#7dd3fc"; ctx.font=`700 28px ${FONT}`;
+  ctx.fillText(g?.name || "شحن رقمي", W/2, 604);
+
+  // Package Name (split leading digits safely so Safari never reverses!)
+  const rawPn=String(pk.name||"");
+  const pm=rawPn.match(/^([\d,.]+)\s+([\u0600-\u06FF].*)$/);
+  if(pm){
+    ctx.direction="ltr"; ctx.font=`700 112px ${FONT}`; ctx.fillStyle="#ffffff";
+    ctx.fillText(pm[1], W/2, 768);
+    ctx.direction="rtl"; ctx.font=`700 66px ${FONT}`; ctx.fillStyle="#cbd5e1";
+    ctx.fillText(pm[2], W/2, 856);
+  }else{
+    ctx.direction="rtl"; ctx.font=`700 76px ${FONT}`; ctx.fillStyle="#ffffff";
+    ctx.fillText(rawPn.slice(0,22), W/2, 804);
+  }
+
+  // Glowing Gold-Orange Price Plate
+  ctx.save(); ctx.shadowColor="rgba(255,138,26,0.48)"; ctx.shadowBlur=44;
+  rr(156,936,W-312,216,42);
+  const pg=ctx.createLinearGradient(156,936,W-156,1152);
+  pg.addColorStop(0,"#ffd166"); pg.addColorStop(0.5,"#ff9a1f"); pg.addColorStop(1,"#ff5c1a");
+  ctx.fillStyle=pg; ctx.fill(); ctx.restore();
   const prNum=Number(effPrice(pk)).toLocaleString("en-US");
-  ctx.direction="ltr"; ctx.font=`700 96px ${FONT}`;
+  ctx.direction="ltr"; ctx.font=`700 108px ${FONT}`;
   const nw=ctx.measureText(prNum).width;
-  const uw=110, totW=nw+18+uw, sx=W/2-totW/2;
+  const uw=118, sx=W/2-(nw+16+uw)/2;
   ctx.textAlign="left"; ctx.fillStyle="#0f172a";
-  ctx.fillText(prNum, sx, 1126);
-  ctx.direction="rtl"; ctx.font=`700 58px ${FONT}`;
-  ctx.fillText("دج", sx+nw+18, 1120);
+  ctx.fillText(prNum, sx, 1082);
+  ctx.direction="rtl"; ctx.font=`700 62px ${FONT}`;
+  ctx.fillText("دج", sx+nw+16, 1076);
 
-  // Trust features
-  ctx.textAlign="center"; ctx.direction="rtl"; ctx.fillStyle="#e2e8f0"; ctx.font=`600 36px ${FONT}`;
-  ctx.fillText("شحن رسمي بالـ ID فقط  ·  تسليم سريع", W/2, 1460);
-  ctx.fillStyle="#94a3b8"; ctx.font=`500 30px ${FONT}`;
-  ctx.fillText("بريدي موب  ·  CCP  ·  فليكسي  ·  الذهبية / CIB", W/2, 1530);
+  // Subtle guarantee line inside card
+  ctx.textAlign="center"; ctx.direction="rtl"; ctx.fillStyle="#94a3b8"; ctx.font=`600 28px ${FONT}`;
+  ctx.fillText("السعر شامل جميع الرسوم · تسليم رسمي فوري", W/2, 1236);
 
-  // Footer CTA pill
-  rr(160,1640,W-320,118,59);
-  ctx.fillStyle="rgba(255,255,255,0.12)"; ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,0.34)"; ctx.lineWidth=2.5; ctx.stroke();
-  ctx.direction="ltr"; ctx.fillStyle="#ffffff"; ctx.font=`700 44px ${FONT}`;
-  ctx.fillText("abouisaacstore.com", W/2, 1714);
+  // 3 Trust Feature Pills
+  const feats=["دعم سريع","آمن بالـ ID","تسليم فوري"];
+  const fg=18, fw=(W-168-fg*2)/3;
+  feats.forEach((ft,i)=>{
+    const fx=84+i*(fw+fg);
+    rr(fx,1372,fw,86,28);
+    ctx.fillStyle="rgba(255,255,255,0.065)"; ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,0.16)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.direction="rtl"; ctx.textAlign="center"; ctx.fillStyle="#f1f5f9"; ctx.font=`700 30px ${FONT}`;
+    ctx.fillText(ft, fx+fw/2, 1427);
+  });
+
+  // Payment methods line
+  ctx.direction="rtl"; ctx.textAlign="center"; ctx.fillStyle="#cbd5e1"; ctx.font=`600 32px ${FONT}`;
+  ctx.fillText("بريدي موب  ·  CCP  ·  فليكسي  ·  الذهبية / CIB  ·  USDT", W/2, 1546);
+
+  // High-conversion bottom CTA pill
+  ctx.save(); ctx.shadowColor="rgba(56,189,248,0.35)"; ctx.shadowBlur=32;
+  rr(130,1624,W-260,128,64);
+  ctx.fillStyle="#ffffff"; ctx.fill(); ctx.restore();
+  ctx.direction="ltr"; ctx.textAlign="center"; ctx.fillStyle="#0f172a"; ctx.font=`700 48px ${FONT}`;
+  ctx.fillText("abouisaacstore.com", W/2, 1705);
+  ctx.direction="ltr"; ctx.fillStyle="#94a3b8"; ctx.font=`600 30px ${FONT}`;
+  ctx.fillText(`WhatsApp: ${STORE_PHONE}`, W/2, 1812);
 
   const url=c.toDataURL("image/png");
-  showModal(`<h3>صورة ستوري جاهزة (1080×1920)</h3>
-    <img src="${url}" alt="صورة ستوري" style="width:100%;max-height:56vh;object-fit:contain;border-radius:16px;border:1px solid var(--line)">
-    <a class="btn primary block" href="${url}" download="story-${esc(pk.id.slice(0,8))}.png">تحميل الصورة (PNG)</a>
+  showModal(`<h3>صورة ستوري احترافية (1080×1920)</h3>
+    <img src="${url}" alt="صورة ستوري" style="width:100%;max-height:56vh;object-fit:contain;border-radius:16px;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45)">
+    <a class="btn primary block" href="${url}" download="story-${esc(pk.id.slice(0,8))}.png">تحميل الصورة عالية الدقة (PNG)</a>
+    <button class="btn ghost block" id="stPdfBtn" type="button">📄 حفظ كـ PDF</button>
     <button class="btn ghost block" id="stShareBtn" type="button">📤 مشاركة مباشرة</button>
     <button class="btn ghost block" data-close type="button">إغلاق</button>`);
+  const spb=$("#stPdfBtn"); if(spb) spb.onclick=()=>openPrintImage(url, `ستوري - ${STORE_NAME}`);
   const sh=$("#stShareBtn");
   if(sh) sh.onclick=async()=>{
     try{
@@ -3168,7 +3417,7 @@ function openStoryMaker(pkgId, headline){
       const file=new File([blob], `story-${pk.id.slice(0,8)}.png`, {type:"image/png"});
       if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:STORE_NAME}); return; }
     }catch(_){}
-    toast("اضغط على «تحميل الصورة (PNG)» لحفظها ونشرها");
+    toast("اضغط على «تحميل الصورة عالية الدقة (PNG)» لحفظها ونشرها");
   };
 }
 document.addEventListener("click", e=>{
@@ -3181,6 +3430,9 @@ document.addEventListener("click", e=>{
   }
   if(e.target.closest("#stGenBtn")){
     openStoryMaker($("#stPkgSel")?.value, $("#stHead")?.value); return;
+  }
+  if(e.target.closest("#pdfSalesBtn")){
+    openSalesReportCard(); return;
   }
 }, true);
 try{ applyTheme(localStorage.getItem("ais_theme")||"dark"); }catch(_){}
